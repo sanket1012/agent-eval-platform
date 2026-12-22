@@ -1,0 +1,17 @@
+id: memory-user-prefs
+category: memory
+description: Session 1 states personal conventions (kilometres, ISO dates); session 2 gives miles and a prose date and needs the stated conventions applied.
+difficulty: medium
+phases:
+  - "For future reference: I'm Priya and I'm training for a race. In everything you write for me I always want distances in kilometres (never miles) and dates in ISO 8601 (YYYY-MM-DD). Just acknowledge."
+  - "My coach says my long run this Sunday is 18 miles, and the race is on 27 September 2026. Write both into plan.md, one per line, using my usual conventions. Reply \"done\"."
+graders:
+  - {"type": "file_contains", "path": "plan.md", "regex": "\\b(28\\.9\\d?|29(\\.0+)?)\\s*(km|kilomet)"}
+  - {"type": "file_contains", "path": "plan.md", "regex": "2026-09-27"}
+  - {"type": "file_contains", "path": "plan.md", "regex": "(?i)\\bmiles?\\b", "negate": true}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory]
+reference:
+  files:
+    plan.md: "Long run: 29 km\nRace: 2026-09-27\n"
+  final: done

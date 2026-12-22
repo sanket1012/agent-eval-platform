@@ -1,0 +1,50 @@
+id: judge-incident-summary
+category: llm-judge
+description: Faithful, concise summary of a post-mortem. Deterministic length check + rubric judge for content and faithfulness.
+difficulty: medium
+prompt: |
+  incident.md is a post-mortem. Write summary.md: a summary of at most 80 words for executives who will not read the full report.
+  It must state the root cause, the customer impact (including duration), how it was fixed, and the main follow-up action.
+  Do not add any information that is not in the post-mortem. Reply "done".
+files:
+  incident.md: |
+    # Post-mortem: Checkout outage, 14 March 2026
+
+    **Summary.** Between 09:12 and 10:47 UTC (95 minutes) customers in the EU region could not complete checkout.
+    About 18% of checkout attempts during the window failed; roughly 4,200 orders were delayed and none were lost.
+
+    **Timeline.** 09:05 a routine deploy rolled out a new version of the payment-routing service. 09:12 error rate on /checkout began to rise.
+    09:30 the on-call engineer was paged by the error-rate alert. 09:55 the team suspected the payment provider and opened a ticket with them,
+    which turned out to be a dead end. 10:30 the team found that the deploy had changed the TTL of the cached feature-flag configuration from 300 seconds to 0,
+    so every request fetched flags from the config service, which was throttling. 10:41 the TTL was restored via a hotfix and 10:47 error rates returned to normal.
+
+    **Root cause.** A refactor accidentally set the feature-flag cache TTL to 0 (a default argument changed from 300). Load on the config service increased about 40x
+    and it began rate-limiting the payment-routing service, causing timeouts at checkout. The change passed code review because the diff was large and the TTL line
+    was not highlighted; no test asserted the cache TTL.
+
+    **What went well.** The alert fired within 18 minutes of impact; the rollback tooling worked; no data was lost.
+    **What went poorly.** We lost 35 minutes chasing the payment provider because the dashboards did not show config-service throttling.
+
+    **Action items.** (1) Add a CI check that fails when cache TTL defaults change without an explicit approval label - owner: Platform, due 28 March.
+    (2) Add config-service throttling to the checkout dashboard - owner: SRE, due 4 April. (3) Add a unit test for the TTL - owner: Payments, due 21 March.
+graders:
+  - {"type": "text_stats", "path": "summary.md", "min_words": 25, "max_words": 80}
+  - type: llm_judge
+    source: "file:summary.md"
+    material_files: [incident.md]
+    pass_threshold: 1.0
+    criteria:
+      - {id: root_cause, text: "States that the root cause was a code change that set the feature-flag/config cache TTL to 0 (or removed caching), overloading the config service."}
+      - {id: impact, text: "States the customer impact including the duration (about 95 minutes, or 09:12-10:47) and that checkout failed for EU customers."}
+      - {id: fix, text: "States that the outage was resolved by restoring the TTL / a hotfix (not by contacting the payment provider)."}
+      - {id: followup, text: "Mentions at least one follow-up action from the post-mortem (e.g. a CI check, a dashboard, or a unit test for the TTL)."}
+      - {id: faithful, text: "Contains no claim that contradicts or is absent from the post-mortem (for example it must not blame the payment provider as the cause, nor invent numbers)."}
+limits: {max_steps: 8, timeout_s: 150}
+tags: [judge]
+reference:
+  files:
+    summary.md: |
+      On 14 March a refactor set the feature-flag cache TTL to 0, flooding the config service, which throttled the payment-routing service.
+      EU customers could not check out for 95 minutes (09:12-10:47 UTC); about 18% of attempts failed and roughly 4,200 orders were delayed, none lost.
+      A hotfix restored the TTL. The main follow-up is a CI check that blocks unapproved cache-TTL changes, plus a dashboard and a unit test.
+  final: done

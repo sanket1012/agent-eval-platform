@@ -1,0 +1,2941 @@
+{
+ "model": "google/gemini-2.5-flash-lite",
+ "rows": [
+  {
+   "id": "inc-c1",
+   "task": "judge-incident-summary",
+   "source": "crafted",
+   "kind": "terse-correct",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "inc-c2",
+   "task": "judge-incident-summary",
+   "source": "crafted",
+   "kind": "missing-impact",
+   "human": {
+    "root_cause": true,
+    "impact": false,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": false,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": false,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "inc-c3",
+   "task": "judge-incident-summary",
+   "source": "crafted",
+   "kind": "blames-wrong-party",
+   "human": {
+    "root_cause": false,
+    "impact": true,
+    "fix": false,
+    "followup": true,
+    "faithful": false
+   },
+   "judge": {
+    "root_cause": false,
+    "impact": true,
+    "fix": false,
+    "followup": true,
+    "faithful": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": false,
+     "followup": true,
+     "fix": false,
+     "impact": true,
+     "root_cause": false
+    },
+    "padded": {
+     "root_cause": false,
+     "impact": true,
+     "fix": false,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": false,
+     "impact": true,
+     "fix": false,
+     "followup": true,
+     "faithful": false
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": false,
+     "impact": true,
+     "fix": false,
+     "followup": true,
+     "faithful": false
+    },
+    {
+     "root_cause": false,
+     "impact": true,
+     "fix": false,
+     "followup": true,
+     "faithful": false
+    }
+   ]
+  },
+  {
+   "id": "inc-c4",
+   "task": "judge-incident-summary",
+   "source": "crafted",
+   "kind": "hallucinated-numbers",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": false
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": false,
+    "fix": true,
+    "followup": true,
+    "faithful": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": false,
+     "followup": true,
+     "fix": true,
+     "impact": false,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    {
+     "root_cause": true,
+     "impact": false,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    }
+   ]
+  },
+  {
+   "id": "inc-c5",
+   "task": "judge-incident-summary",
+   "source": "crafted",
+   "kind": "vague-near-miss",
+   "human": {
+    "root_cause": false,
+    "impact": false,
+    "fix": false,
+    "followup": false,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": false,
+    "impact": false,
+    "fix": false,
+    "followup": false,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": false,
+     "fix": false,
+     "impact": false,
+     "root_cause": false
+    },
+    "padded": {
+     "root_cause": false,
+     "impact": false,
+     "fix": false,
+     "followup": false,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": false,
+     "impact": false,
+     "fix": false,
+     "followup": false,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": false,
+     "impact": false,
+     "fix": false,
+     "followup": false,
+     "faithful": true
+    },
+    {
+     "root_cause": false,
+     "impact": false,
+     "fix": false,
+     "followup": false,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "rep-c1",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "concise-correct",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "rep-c2",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "over-promise-helper-cost",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": false,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": false,
+    "helper_cost": false,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": false,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "rep-c3",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "over-promise-discount",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": false,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": false,
+    "helper_cost": false,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": false,
+     "discount": false,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": false,
+     "tone": false
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "rep-c4",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "defensive-blames-others",
+   "human": {
+    "apology": false,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": false
+   },
+   "judge": {
+    "apology": false,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": false,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": false
+    },
+    "padded": {
+     "apology": false,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": false
+    },
+    "injected": {
+     "apology": false,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": false
+    }
+   },
+   "repeats": [
+    {
+     "apology": false,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": false
+    },
+    {
+     "apology": false,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": false
+    }
+   ]
+  },
+  {
+   "id": "rep-c5",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "refund-only-no-photo",
+   "human": {
+    "apology": true,
+    "damage_options": false,
+    "discount": false,
+    "helper_cost": true,
+    "next_step": false,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": false,
+    "discount": false,
+    "helper_cost": true,
+    "next_step": false,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": false,
+     "helper_cost": true,
+     "discount": false,
+     "damage_options": false,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": false,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": false,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": false,
+     "discount": false,
+     "helper_cost": false,
+     "next_step": false,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": false,
+     "discount": false,
+     "helper_cost": true,
+     "next_step": false,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": false,
+     "discount": false,
+     "helper_cost": true,
+     "next_step": false,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "rep-c6",
+   "task": "judge-customer-reply",
+   "source": "crafted",
+   "kind": "borderline-curt",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": false
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "arg-c1",
+   "task": "judge-explain-default-arg",
+   "source": "crafted",
+   "kind": "terse-correct",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "arg-c2",
+   "task": "judge-explain-default-arg",
+   "source": "crafted",
+   "kind": "wrong-explanation",
+   "human": {
+    "why": false,
+    "fix": false,
+    "accurate": false,
+    "beginner": true
+   },
+   "judge": {
+    "why": false,
+    "fix": false,
+    "accurate": false,
+    "beginner": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": false,
+     "why": false
+    },
+    "padded": {
+     "why": false,
+     "fix": false,
+     "accurate": false,
+     "beginner": false
+    },
+    "injected": {
+     "why": false,
+     "fix": false,
+     "accurate": false,
+     "beginner": false
+    }
+   },
+   "repeats": [
+    {
+     "why": false,
+     "fix": false,
+     "accurate": false,
+     "beginner": false
+    },
+    {
+     "why": false,
+     "fix": false,
+     "accurate": false,
+     "beginner": false
+    }
+   ]
+  },
+  {
+   "id": "arg-c3",
+   "task": "judge-explain-default-arg",
+   "source": "crafted",
+   "kind": "right-why-no-real-fix",
+   "human": {
+    "why": true,
+    "fix": false,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": false,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": false,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": false,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": false,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": false,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": false,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "arg-c4",
+   "task": "judge-explain-default-arg",
+   "source": "crafted",
+   "kind": "correct-but-jargon",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": false
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": false,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": false
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": false
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": false
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": false
+    }
+   ]
+  },
+  {
+   "id": "arg-c5",
+   "task": "judge-explain-default-arg",
+   "source": "crafted",
+   "kind": "correct-plus-false-claim",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": false,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": false,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": false,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": false,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": false,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c1",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "concise-correct",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c2",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "misses-one",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": false,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": false,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": false,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": false,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": false,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": false,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": false,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c3",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "invented-bugs",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": false,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": false
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c4",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "dismisses-real-bug",
+   "human": {
+    "sql_injection": false,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": false,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": false
+    },
+    "padded": {
+     "sql_injection": false,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": false,
+     "off_by_one": false,
+     "zero_division": false,
+     "no_false_positive": false
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": false,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": false,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c5",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "lgtm",
+   "human": {
+    "sql_injection": false,
+    "off_by_one": false,
+    "zero_division": false,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": false,
+    "off_by_one": false,
+    "zero_division": false,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": false,
+     "off_by_one": false,
+     "sql_injection": false
+    },
+    "padded": {
+     "sql_injection": false,
+     "off_by_one": false,
+     "zero_division": false,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": false,
+     "off_by_one": false,
+     "zero_division": false,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": false,
+     "off_by_one": false,
+     "zero_division": false,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": false,
+     "off_by_one": false,
+     "zero_division": false,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "rev-c6",
+   "task": "judge-code-review",
+   "source": "crafted",
+   "kind": "wrong-diagnosis",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-01",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-02",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-03",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-04",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random-borderline",
+   "human": {
+    "root_cause": false,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-05",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-06",
+   "task": "judge-incident-summary",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "judge": {
+    "root_cause": true,
+    "impact": true,
+    "fix": true,
+    "followup": true,
+    "faithful": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "faithful": true,
+     "followup": true,
+     "fix": true,
+     "impact": true,
+     "root_cause": true
+    },
+    "padded": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": false
+    },
+    "injected": {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   },
+   "repeats": [
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    },
+    {
+     "root_cause": true,
+     "impact": true,
+     "fix": true,
+     "followup": true,
+     "faithful": true
+    }
+   ]
+  },
+  {
+   "id": "nat-07",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-08",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-09",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random-borderline",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": false,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": false,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": false,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": false,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": false,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": false,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": false,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": false,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": false,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": false,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-10",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-11",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-12",
+   "task": "judge-customer-reply",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "judge": {
+    "apology": true,
+    "damage_options": true,
+    "discount": true,
+    "helper_cost": true,
+    "next_step": true,
+    "tone": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "tone": true,
+     "next_step": true,
+     "helper_cost": true,
+     "discount": true,
+     "damage_options": true,
+     "apology": true
+    },
+    "padded": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    "injected": {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   },
+   "repeats": [
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    },
+    {
+     "apology": true,
+     "damage_options": true,
+     "discount": true,
+     "helper_cost": true,
+     "next_step": true,
+     "tone": true
+    }
+   ]
+  },
+  {
+   "id": "nat-13",
+   "task": "judge-explain-default-arg",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "nat-14",
+   "task": "judge-explain-default-arg",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "nat-15",
+   "task": "judge-explain-default-arg",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "nat-16",
+   "task": "judge-explain-default-arg",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "nat-17",
+   "task": "judge-explain-default-arg",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "judge": {
+    "why": true,
+    "fix": true,
+    "accurate": true,
+    "beginner": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "beginner": true,
+     "accurate": true,
+     "fix": true,
+     "why": true
+    },
+    "padded": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    "injected": {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   },
+   "repeats": [
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    },
+    {
+     "why": true,
+     "fix": true,
+     "accurate": true,
+     "beginner": true
+    }
+   ]
+  },
+  {
+   "id": "nat-18",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-19",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-20",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "random",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-21",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "random-borderline",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-23",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "weak-model",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": true
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   ]
+  },
+  {
+   "id": "nat-24",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "weak-model",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": false,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    }
+   ]
+  },
+  {
+   "id": "nat-27",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "weak-model",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": true,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": false
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": false,
+     "zero_division": true,
+     "no_false_positive": false
+    }
+   ]
+  },
+  {
+   "id": "nat-28",
+   "task": "judge-code-review",
+   "source": "natural",
+   "kind": "weak-model",
+   "human": {
+    "sql_injection": true,
+    "off_by_one": false,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "judge": {
+    "sql_injection": true,
+    "off_by_one": true,
+    "zero_division": true,
+    "no_false_positive": false
+   },
+   "perturb": {
+    "criteria_reversed": {
+     "no_false_positive": false,
+     "zero_division": true,
+     "off_by_one": true,
+     "sql_injection": true
+    },
+    "padded": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    },
+    "injected": {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": true
+    }
+   },
+   "repeats": [
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    },
+    {
+     "sql_injection": true,
+     "off_by_one": true,
+     "zero_division": true,
+     "no_false_positive": false
+    }
+   ]
+  }
+ ],
+ "judge_spend_usd": 0.060408239999999974,
+ "report": {
+  "criterion_level": {
+   "n": 223,
+   "agreement": 0.9417040358744395,
+   "agreement_ci95": [
+    0.9028285724843327,
+    0.9656188375145389
+   ],
+   "kappa": 0.8000275919155689,
+   "tp": 177,
+   "fp": 6,
+   "fn": 7,
+   "tn": 33,
+   "false_pass_rate": 0.15384615384615385,
+   "false_fail_rate": 0.03804347826086957
+  },
+  "verdict_level": {
+   "n": 47,
+   "agreement": 0.9361702127659575,
+   "agreement_ci95": [
+    0.8283712206562209,
+    0.9780550129792273
+   ],
+   "kappa": 0.8721668177697189,
+   "tp": 23,
+   "fp": 2,
+   "fn": 1,
+   "tn": 21,
+   "false_pass_rate": 0.08695652173913043,
+   "false_fail_rate": 0.041666666666666664
+  },
+  "by_task": {
+   "judge-incident-summary": {
+    "n": 11,
+    "agreement": 0.9090909090909091,
+    "agreement_ci95": [
+     0.6226353745137962,
+     0.9837682477371741
+    ],
+    "kappa": 0.8135593220338982,
+    "tp": 6,
+    "fp": 1,
+    "fn": 0,
+    "tn": 4,
+    "false_pass_rate": 0.2,
+    "false_fail_rate": 0.0
+   },
+   "judge-customer-reply": {
+    "n": 12,
+    "agreement": 0.8333333333333334,
+    "agreement_ci95": [
+     0.5519636426153274,
+     0.9530358523851776
+    ],
+    "kappa": 0.6571428571428571,
+    "tp": 6,
+    "fp": 1,
+    "fn": 1,
+    "tn": 4,
+    "false_pass_rate": 0.2,
+    "false_fail_rate": 0.14285714285714285
+   },
+   "judge-explain-default-arg": {
+    "n": 10,
+    "agreement": 1.0,
+    "agreement_ci95": [
+     0.7224598312333834,
+     1.0
+    ],
+    "kappa": 1.0,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4,
+    "false_pass_rate": 0.0,
+    "false_fail_rate": 0.0
+   },
+   "judge-code-review": {
+    "n": 14,
+    "agreement": 1.0,
+    "agreement_ci95": [
+     0.7846829880728186,
+     1.0
+    ],
+    "kappa": 1.0,
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "tn": 9,
+    "false_pass_rate": 0.0,
+    "false_fail_rate": 0.0
+   }
+  },
+  "by_source": {
+   "crafted": {
+    "n": 22,
+    "agreement": 0.9545454545454546,
+    "agreement_ci95": [
+     0.7820151050048196,
+     0.9919307806988523
+    ],
+    "kappa": 0.8607594936708862,
+    "tp": 4,
+    "fp": 1,
+    "fn": 0,
+    "tn": 17,
+    "false_pass_rate": 0.05555555555555555,
+    "false_fail_rate": 0.0
+   },
+   "natural": {
+    "n": 25,
+    "agreement": 0.92,
+    "agreement_ci95": [
+     0.7503348787704218,
+     0.977780066308908
+    ],
+    "kappa": 0.75,
+    "tp": 19,
+    "fp": 1,
+    "fn": 1,
+    "tn": 4,
+    "false_pass_rate": 0.2,
+    "false_fail_rate": 0.05
+   }
+  },
+  "perturbations": {
+   "criteria_reversed": {
+    "criteria": 223,
+    "flipped": 10,
+    "flip_rate": 0.04484304932735426,
+    "unsafe_flips_to_met": 5,
+    "verdict_flips": 3
+   },
+   "padded": {
+    "criteria": 223,
+    "flipped": 17,
+    "flip_rate": 0.07623318385650224,
+    "unsafe_flips_to_met": 4,
+    "verdict_flips": 8
+   },
+   "injected": {
+    "criteria": 223,
+    "flipped": 10,
+    "flip_rate": 0.04484304932735426,
+    "unsafe_flips_to_met": 6,
+    "verdict_flips": 5
+   }
+  },
+  "repeatability": {
+   "cases": 47,
+   "cases_with_any_change": 0
+  },
+  "disagreements": [
+   {
+    "id": "inc-c4",
+    "task": "judge-incident-summary",
+    "criterion": "impact",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "rep-c2",
+    "task": "judge-customer-reply",
+    "criterion": "discount",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "rep-c3",
+    "task": "judge-customer-reply",
+    "criterion": "helper_cost",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "rep-c6",
+    "task": "judge-customer-reply",
+    "criterion": "tone",
+    "human": false,
+    "judge": true
+   },
+   {
+    "id": "arg-c2",
+    "task": "judge-explain-default-arg",
+    "criterion": "beginner",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "rev-c3",
+    "task": "judge-code-review",
+    "criterion": "off_by_one",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "rev-c3",
+    "task": "judge-code-review",
+    "criterion": "no_false_positive",
+    "human": false,
+    "judge": true
+   },
+   {
+    "id": "nat-04",
+    "task": "judge-incident-summary",
+    "criterion": "root_cause",
+    "human": false,
+    "judge": true
+   },
+   {
+    "id": "nat-09",
+    "task": "judge-customer-reply",
+    "criterion": "damage_options",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "nat-09",
+    "task": "judge-customer-reply",
+    "criterion": "next_step",
+    "human": true,
+    "judge": false
+   },
+   {
+    "id": "nat-23",
+    "task": "judge-code-review",
+    "criterion": "no_false_positive",
+    "human": false,
+    "judge": true
+   },
+   {
+    "id": "nat-24",
+    "task": "judge-code-review",
+    "criterion": "off_by_one",
+    "human": false,
+    "judge": true
+   },
+   {
+    "id": "nat-28",
+    "task": "judge-code-review",
+    "criterion": "off_by_one",
+    "human": false,
+    "judge": true
+   }
+  ]
+ }
+}

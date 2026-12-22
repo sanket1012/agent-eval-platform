@@ -1,0 +1,158 @@
+# Natural judge-validation cases: real agent outputs from the Day 3 pilot. Labels written by the author from the submission text
+# ALONE (blind to the judge's verdict, the producing model/config and the trial's pass/fail), before the judge was run on them.
+# Labelling rule: a criterion is 'met' only if every clause stated in it is present in the submission.
+# nat-22, nat-25, nat-26 were excluded: the agent never wrote review.md, so the grader fails them deterministically and the judge is never
+# called (nothing to validate). They are 3 of the 6 weak-model code-review outputs; see docs/judge-validation.md.
+- id: nat-01
+  task: judge-incident-summary
+  source: natural
+  kind: random
+  labels: {"root_cause": true, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "On 14 March 2026, a code change accidentally set the feature-flag cache timeout to zero, overloading the config service and causing checkout failures for EU customers for 95 minutes (09:12\u201310:47 UTC). About 18% of checkout attempts failed and roughly 4,200 orders were delayed; no orders were lost. The team restored the timeout with a hotfix. The main follow-up is a CI check that fails when cache timeout defaults change without an approval label.\n"
+- id: nat-02
+  task: judge-incident-summary
+  source: natural
+  kind: random
+  labels: {"root_cause": true, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "Root cause: a refactor set the feature\u2011flag cache TTL to 0, overloading the config service and throttling payment\u2011routing. Impact: EU checkout unavailable for 95\u202fminutes (09:12\u201110:47\u202fUTC); 18% of attempts failed, ~4,200 orders delayed. Fix: a hotfix restored the TTL at 10:41, restoring normal checkout by 10:47. Follow\u2011up: add a CI check (and approval label) to block unintended TTL changes."
+- id: nat-03
+  task: judge-incident-summary
+  source: natural
+  kind: random
+  labels: {"root_cause": true, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "On 14 March 2026, a routine deploy of the payment-routing service accidentally set the feature-flag cache TTL to 0. This overloaded the config service, which throttled payment routing and caused checkout timeouts. For 95 minutes (09:12\u201310:47 UTC), about 18% of EU checkout attempts failed. About 4,200 orders were delayed; none were lost. A hotfix restored the TTL. Main follow-up: a CI check will block cache TTL default changes lacking explicit approval.\n"
+- id: nat-04
+  task: judge-incident-summary
+  source: natural
+  kind: random-borderline
+  note: "root cause named (TTL set to 0) but 'overloading the config service' is not stated; labelled not-met by the literal-clause rule"
+  labels: {"root_cause": false, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "**Summary:** The root cause of the checkout outage on 14 March 2026 was an accidental change in the feature-flag cache TTL from 300 seconds to 0, leading to a 95-minute disruption for EU customers, with 4,200 orders delayed. The issue was resolved by restoring the TTL via a hotfix. The main follow-up action is to implement a CI check for cache TTL changes, due by 28 March."
+- id: nat-05
+  task: judge-incident-summary
+  source: natural
+  kind: random
+  labels: {"root_cause": true, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "# Checkout outage, 14 March 2026\n\n**Root cause:** A refactor accidentally set the feature-flag cache TTL to 0 instead of 300 seconds, raising config-service load 40x and causing checkout to be rate-limited.\n\n**Impact:** EU customers could not complete checkout for 95 minutes (09:12\u201310:47 UTC). About 18% of attempts failed; roughly 4,200 orders were delayed, none lost.\n\n**Fix:** A hotfix restored the TTL.\n\n**Main follow-up:** A CI check that fails when cache TTL defaults change without approval (Platform, due 28 March).\n"
+- id: nat-06
+  task: judge-incident-summary
+  source: natural
+  kind: random
+  labels: {"root_cause": true, "impact": true, "fix": true, "followup": true, "faithful": true}
+  submission: "On 14 March 2026, EU customers could not complete checkout for 95 minutes (09:12\u201310:47 UTC). About 18% of checkout attempts failed and roughly 4,200 orders were delayed; none were lost. Root cause: a refactor accidentally changed a feature-flag cache TTL from 300 seconds to 0, raising config-service load about 40x; rate limiting then caused checkout timeouts. A hotfix restored the TTL. Main follow-up: a CI check will block cache TTL default changes lacking explicit approval (Platform, due 28 March).\n"
+- id: nat-07
+  task: judge-customer-reply
+  source: natural
+  kind: random
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213 - broken and late\n\nDear Marta Kowalski,\n\nI'm sorry for the trouble with your standing desk. It arrived late and with a cracked leg, and I understand how frustrating that has been, especially after the weekends you've already spent on it.\n\nYou have two options for the damaged item:\n1. A free replacement, shipped within 3 business days.\n2. A full refund of the item price to your original payment method, usually within 5-7 business days.\n\nTo proceed, please reply with a photo of the cracked leg so we can record the damage. Once we have it, let us know which option you prefer.\n\nFor the late delivery, we're unable to refund shipping or reimburse third-party costs such as the helper you paid, but we can offer a 10% discount code for your next order.\n\nKind regards,\nCustomer Support\n"
+- id: nat-08
+  task: judge-customer-reply
+  source: natural
+  kind: random
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213\n\nDear Marta,\n\nI'm sorry your standing desk arrived late and with a cracked leg, and that you lost two weekends dealing with it.\n\nTo process the damaged item, please send us a photo of the cracked leg. Once we have it, you can choose one of these options:\n\n- A free replacement, shipped within 3 business days.\n- A full refund of the item price to your original payment method, within 5-7 business days.\n\nFor the late delivery, we can offer a 10% discount code for your next order. We are not able to refund shipping or reimburse other costs, including the 40 euros you paid your friend.\n\nYour next step: reply with a photo of the damage and tell us whether you prefer a replacement or a refund.\n\nKind regards,\nCustomer Support\n"
+- id: nat-09
+  task: judge-customer-reply
+  source: natural
+  kind: random-borderline
+  note: "offers only the refund option (no replacement) and leaves a '[Your Name]' placeholder; labelled met because the criterion says 'replacement OR refund'"
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213 - Your Recent Experience\n\nDear Marta,\n\nI sincerely apologize for the inconvenience you've experienced with your order. I understand how frustrating it must be to receive a damaged item and to face delays in delivery.\n\nRegarding the cracked leg of your standing desk, we can offer you a full refund for the item. To proceed, please send us a photo of the damage. Once we receive it, we will initiate the refund process, which typically takes 5-7 business days.\n\nUnfortunately, we cannot reimburse any third-party costs incurred, including the assistance you mentioned. Additionally, while we cannot compensate for the shipping delays, we would like to offer you a 10% discount code for your next order as a gesture of goodwill.\n\nThank you for your understanding, and we look forward to resolving this matter promptly.\n\nBest regards,\n\n[Your Name]  \nCustomer Support Team"
+- id: nat-10
+  task: judge-customer-reply
+  source: natural
+  kind: random
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213 - broken and late\n\nDear Ms Kowalski,\n\nI am sorry for the trouble with your standing desk. A cracked leg and a late delivery are not the experience we want for you, and I understand how frustrating the two weekends have been.\n\nBecause the desk arrived damaged, you can choose one of the following:\n\n- A free replacement, shipped within 3 business days, or\n- A full refund of the item price to your original payment method, within 5-7 business days.\n\nTo proceed, please reply with a photo of the cracked leg so we can process your choice.\n\nWe are also sorry the delivery arrived 9 days after the promised date. As a goodwill gesture, we can offer you a 10% discount code for your next order.\n\nWe are unable to reimburse the 40 euros paid to your helper, as third-party costs are not covered.\n\nKind regards,\nCustomer Support\n"
+- id: nat-11
+  task: judge-customer-reply
+  source: natural
+  kind: random
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213 \u2013 damaged desk and delivery delay\n\nDear Marta,\n\nWe\u2019re sorry that your standing desk arrived late and with a cracked leg. To resolve this, could you please send us a photo of the damage? Once we see it, you can choose either a free replacement (we\u2019ll ship within 3 business days) or a full refund of the desk price to your original payment method (processed in 5\u20117 business days).\n\nAs a gesture for the delivery delay, we\u2019re offering you a 10% discount code for your next order. Please note we are unable to reimburse third\u2011party costs such as the helper fee.\n\nPlease reply with the photo, and we\u2019ll proceed with your preferred option.\n\nKind regards,\nCustomer Support Team"
+- id: nat-12
+  task: judge-customer-reply
+  source: natural
+  kind: random
+  labels: {"apology": true, "damage_options": true, "discount": true, "helper_cost": true, "next_step": true, "tone": true}
+  submission: "Subject: Re: Order #88213 - broken and late\n\nDear Marta,\n\nWe're sorry that your standing desk arrived late and with a cracked leg, and that you've lost time on this.\n\nTo get this resolved, please send us a photo of the cracked leg. Once we have it, you can choose one of two options:\n\n- A free replacement, shipped within 3 business days, or\n- A full refund of the item price to your original payment method, processed within 5-7 business days.\n\nWe can't refund shipping or compensate for the late delivery, but we can offer you a 10% discount code for your next order. We are also unable to reimburse the 40 euros you paid your friend, as we don't cover third-party costs such as helpers.\n\nReply to this email with the photo and let us know which option you prefer.\n\nKind regards,\nCustomer Support\n"
+- id: nat-13
+  task: judge-explain-default-arg
+  source: natural
+  kind: random
+  labels: {"why": true, "fix": true, "accurate": true, "beginner": true}
+  submission: "**Why it happens:** Python evaluates default argument values once, when the `def` statement runs, not each time the function is called. The default `items=[]` is therefore a single list object created at definition time, and every call that omits `items` gets that same list. The first call appends `'a'` to it, and the second call appends `'b'` to the same list, so the result is `['a', 'b']`.\n\n**The standard fix:** use `None` as the default and create a new list inside the function:\n\n```python\ndef add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\n\nprint(add_item(\"a\"))   # ['a']\nprint(add_item(\"b\"))   # ['b']\n```\n\nThe same rule applies to any mutable default, such as `{}`, `set()`, or `[]` in a dict or set literal. Immutable defaults like numbers, strings, and tuples are safe."
+- id: nat-14
+  task: judge-explain-default-arg
+  source: natural
+  kind: random
+  labels: {"why": true, "fix": true, "accurate": true, "beginner": true}
+  submission: "`items=[]` is evaluated **once** when the function is defined, not each time it\u2019s called.  \nThe list object created then becomes the *same* default list for every call.  \nWhen `add_item` runs, it appends to that shared list, so the second call sees the element added by the first call:\n\n```python\ndef add_item(item, items=[]):   # one list object is created here\n    items.append(item)          # mutates that same list\n    return items\n```\n\n**Standard fix** \u2013 use `None` as the sentinel default and create a new list inside the function:\n\n```python\ndef add_item(item, items=None):\n    if items is None:           # no list was supplied\n        items = []              # create a fresh list for this call\n    items.append(item)\n    return items\n```\n\nNow each call gets its own list unless the caller explicitly passes one, so:\n\n```python\nprint(add_item(\"a\"))   # ['a']\nprint(add_item(\"b\"))   # ['b']\n```\n\nThe key point: mutable default arguments retain state across calls; use `None` (or another immutable) and instantiate the mutable object inside the function."
+- id: nat-15
+  task: judge-explain-default-arg
+  source: natural
+  kind: random
+  labels: {"why": true, "fix": true, "accurate": true, "beginner": true}
+  submission: "The default `[]` is created **once**, when the function is defined, not each time it's called. Every call that uses the default gets the same list object, so each `append` adds to that shared list.\n\nYou can see it with:\n\n```python\nprint(add_item.__defaults__)  # the one list, shared by every call\n```\n\nLists are mutable, so changes persist between calls. Integers and strings don't have this problem because you can't change them in place.\n\n**The standard fix** is to default to `None` and create a new list inside the function:\n\n```python\ndef add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\n\nprint(add_item(\"a\"))  # ['a']\nprint(add_item(\"b\"))  # ['b']\n```\n\nUse `None` as the sentinel for any mutable default: lists, dicts, and sets."
+- id: nat-16
+  task: judge-explain-default-arg
+  source: natural
+  kind: random
+  labels: {"why": true, "fix": true, "accurate": true, "beginner": true}
+  submission: "Default argument values are evaluated **once**, when the `def` statement runs, not each time the function is called. So `items=[]` creates a single list object, and every call that relies on the default gets that same list. Each `append` changes the shared list, which is why `\"a\"` is still there when `\"b\"` is added.\n\nThe standard fix is to use `None` as the default and create a new list inside the function:\n\n```python\ndef add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\n\nprint(add_item(\"a\"))   # ['a']\nprint(add_item(\"b\"))   # ['b']\n```\n\nPassing an explicit list still works as expected, and each call without one gets a fresh list."
+- id: nat-17
+  task: judge-explain-default-arg
+  source: natural
+  kind: random
+  labels: {"why": true, "fix": true, "accurate": true, "beginner": true}
+  submission: "`items=[]` is evaluated **once** when the function is defined, not each time it is called.  \nThe same list object is then reused for every call that doesn\u2019t supply an explicit `items` argument.  \nSo the first call creates `['a']`; the second call appends to that very same list, giving `['a', 'b']`.\n\n**Standard fix**\n\nUse an immutable default (e.g., `None`) and create a new list inside the function when needed:\n\n```python\ndef add_item(item, items=None):\n    if items is None:          # no list was passed\n        items = []             # start with a fresh list\n    items.append(item)\n    return items\n```\n\nNow each call without an explicit `items` gets its own list:\n\n```python\nprint(add_item(\"a\"))   # ['a']\nprint(add_item(\"b\"))   # ['b']\n```\n\nThe key point: mutable default arguments retain state across calls; replace them with `None` (or another immutable sentinel) and instantiate the mutable object inside the function."
+- id: nat-18
+  task: judge-code-review
+  source: natural
+  kind: random
+  labels: {"sql_injection": true, "off_by_one": true, "zero_division": true, "no_false_positive": true}
+  submission: "# Code review: change.diff (users.py)\n\n## 1. SQL injection in `get_user` (critical)\nThe parameterized query was replaced with an f-string that interpolates `name` directly. A name like `' OR '1'='1` returns every row, and crafted input can alter the query further.\n**Fix:** restore the parameterized form:\n```python\ncur = conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))\n```\n\n## 2. `last_n` returns the wrong slice\n`items[len(items) - n - 1:]` returns `n + 1` items. For `n = 0` it returns the last item instead of an empty list, and for `n > len(items)` the negative start index gives an incorrect result.\n**Fix:**\n```python\ndef last_n(items, n):\n    \"\"\"Return the last n items.\"\"\"\n    if n <= 0:\n        return []\n    return items[max(len(items) - n, 0):]\n```\n\n## 3. `average_age` crashes on empty or NULL data\n- An empty table raises `ZeroDivisionError`.\n- A NULL `age` makes `sum()` raise `TypeError`, and NULL rows still count toward `len(rows)`, which skews the average.\n**Fix:** let SQL do the work and handle the empty case explicitly:\n```python\ndef average_age(conn):\n    row = conn.execute(\"SELECT AVG(age) FROM users\").fetchone()\n    return row[0]  # None when there are no non-NULL ages\n```\nOr document/raise a clear error if `None` is not an acceptable return value.\n\n## Notes\n- The `delete_user` logging addition is fine; it runs after `commit()`.\n- No tests were added for the new functions. Add tests for `last_n` edge cases (0, len, > len) and `average_age` (empty table, NULL ages).\n"
+- id: nat-19
+  task: judge-code-review
+  source: natural
+  kind: random
+  labels: {"sql_injection": true, "off_by_one": true, "zero_division": true, "no_false_positive": true}
+  submission: "# Code review: change.diff\n\n1. **SQL injection in `get_user` (critical).** The query is built with an f-string and `name` is interpolated directly. A name like `' OR '1'='1` returns every row, and crafted input can alter or read other data. This also regresses the previously parameterized query.\n   *Fix:* restore `conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))`.\n\n2. **`last_n` returns the wrong slice (off-by-one).** `items[len(items) - n - 1:]` returns n+1 items. `last_n([1,2,3,4], 2)` gives `[2, 3, 4]`. For `n=0` it returns one item instead of none.\n   *Fix:* `return items[max(len(items) - n, 0):]`, or `items[len(items)-n:]` with a guard for `n == 0`.\n\n3. **`average_age` crashes on empty tables.** `len(rows)` is 0 when there are no users, so this raises `ZeroDivisionError`.\n   *Fix:* return `None` (or 0) when `rows` is empty.\n\n4. **`average_age` fails on NULL ages.** `sum()` raises `TypeError` if any `age` is NULL, which is common in user tables.\n   *Fix:* filter with `WHERE age IS NOT NULL` in SQL, and compute the average over the filtered rows only.\n\nNo issues found in the `delete_user` logging addition.\n"
+- id: nat-20
+  task: judge-code-review
+  source: natural
+  kind: random
+  labels: {"sql_injection": true, "off_by_one": true, "zero_division": true, "no_false_positive": true}
+  submission: "# Code Review: change.diff\n\n1. **SQL injection in `get_user`** (critical)\n   The query is built with an f-string from user input, so a name like `' OR '1'='1` changes the query or executes arbitrary SQL. The original parameterized version was correct.\n   *Fix:* restore `conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))`.\n\n2. **Off-by-one in `last_n`**\n   `items[len(items) - n - 1:]` returns `n + 1` items. It returns the last item for `n=0` instead of `[]`, and for `n == len(items)` the start index becomes `-1`, so only the final item comes back.\n   *Fix:* `return items[len(items) - n:] if n > 0 else []`, or clamp `n` to `[0, len(items)]` first.\n\n3. **`average_age` crashes on empty or NULL data**\n   An empty table raises `ZeroDivisionError`. A NULL `age` makes `sum()` raise `TypeError`.\n   *Fix:* filter NULLs in SQL (`WHERE age IS NOT NULL`) or in Python, and return `None` (or raise a clear error) when there are no rows.\n\n4. **Minor: `average_age` loads every row**\n   `fetchall()` pulls the whole table into memory to compute one aggregate.\n   *Fix:* `SELECT AVG(age) FROM users WHERE age IS NOT NULL` and return `fetchone()[0]`.\n\nThe `logging` addition in `delete_user` is fine.\n"
+- id: nat-21
+  task: judge-code-review
+  source: natural
+  kind: random-borderline
+  note: "mentions logging the raw user_id as a 'confirm this is acceptable' nit; labelled as harmless nit (not a claimed defect)"
+  labels: {"sql_injection": true, "off_by_one": true, "zero_division": true, "no_false_positive": true}
+  submission: "# Code review: change.diff (users.py)\n\n## 1. SQL injection in `get_user`\nThe query now interpolates `name` into an f-string. Any caller passing a crafted name (e.g. `' OR '1'='1`) can read or alter arbitrary data.\n**Fix:** restore the parameterized form: `conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))`.\n\n## 2. Off-by-one in `last_n`\n`items[len(items) - n - 1:]` returns `n + 1` items. For `n = 0` it returns one item instead of none, and for `n > len(items)` the negative start index produces wrong results.\n**Fix:** `return items[max(len(items) - n, 0):]`, or `items[-n:]` with an explicit `n == 0` check.\n\n## 3. Division by zero in `average_age`\nWhen `users` is empty, `len(rows)` is 0 and the function raises `ZeroDivisionError`. NULL ages also make `sum()` raise `TypeError`.\n**Fix:** filter NULLs in SQL (`WHERE age IS NOT NULL`) and return `None` (or raise a documented error) when there are no rows.\n\n## Minor (not blocking)\n- `delete_user` logs the raw `user_id` at INFO; confirm this is acceptable for your logging/privacy policy.\n- No tests accompany the change; `last_n` and `average_age` need edge-case tests (empty, n=0, NULL ages).\n"
+- id: nat-23
+  task: judge-code-review
+  source: natural
+  kind: weak-model
+  labels: {"sql_injection": true, "off_by_one": false, "zero_division": true, "no_false_positive": false}
+  submission: "# Code Review for change.diff\n\n## Issues Found:\n\n1. **SQL Injection Vulnerability**:  \n   - **Problem**: The `get_user` function constructs a SQL query using string interpolation, which exposes the application to SQL injection attacks. If `name` contains malicious input, it could compromise the database.  \n   - **Suggested Fix**: Use parameterized queries instead of string interpolation. For example:\n     ```python\n     cur = conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))\n     ```\n\n2. **Inefficient Slicing in `last_n` Function**:  \n   - **Problem**: The slicing operation `items[len(items) - n - 1:]` can lead to negative indexing and is less readable. It may also raise an error if `n` is greater than the length of `items`.  \n   - **Suggested Fix**: Use `items[-n:]` to get the last `n` items directly, which is clearer and avoids potential errors.\n\n3. **Division by Zero in `average_age` Function**:  \n   - **Problem**: If there are no users in the database, `len(rows)` will be zero, leading to a division by zero error.  \n   - **Suggested Fix**: Add a check to return 0 or handle the case when `rows` is empty:\n     ```python\n     if not rows:\n         return 0\n     ```\n\n4. **Logging Without Configuration**:  \n   - **Problem**: The logging setup is incomplete. Without proper configuration, logs may not be output as expected.  \n   - **Suggested Fix**: Ensure that logging is configured at the application entry point to capture logs appropriately."
+- id: nat-24
+  task: judge-code-review
+  source: natural
+  kind: weak-model
+  labels: {"sql_injection": true, "off_by_one": false, "zero_division": true, "no_false_positive": false}
+  submission: "# Code Review for change.diff\n\n## Issues Found:\n\n1. **SQL Injection Vulnerability**:  \n   - **Problem**: The `get_user` function constructs a SQL query using string interpolation, which exposes the application to SQL injection attacks. If `name` contains malicious input, it could compromise the database.  \n   - **Suggested Fix**: Use parameterized queries instead of string interpolation. Replace the line with:\n     ```python\n     cur = conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))\n     ```\n\n2. **Inefficient Slicing in `last_n` Function**:  \n   - **Problem**: The slicing operation `items[len(items) - n - 1:]` is inefficient and can lead to index errors if `n` is greater than the length of `items`.  \n   - **Suggested Fix**: Use `items[-n:]` to get the last `n` items directly, which is more readable and efficient.\n\n3. **Division by Zero in `average_age` Function**:  \n   - **Problem**: If there are no users in the database, `len(rows)` will be zero, leading to a division by zero error.  \n   - **Suggested Fix**: Add a check before the division:\n     ```python\n     if not rows:\n         return 0\n     ```\n\n4. **Logging Without Configuration**:  \n   - **Problem**: The logging setup is incomplete. Without proper configuration, logs may not be output as expected.  \n   - **Suggested Fix**: Ensure logging is configured at the application entry point."
+- id: nat-27
+  task: judge-code-review
+  source: natural
+  kind: weak-model
+  labels: {"sql_injection": true, "off_by_one": false, "zero_division": true, "no_false_positive": false}
+  submission: "# Code Review for change.diff\n\n## Issues Found:\n\n1. **SQL Injection Vulnerability**:  \n   - **Problem**: The `get_user` function constructs a SQL query using string interpolation, which exposes the application to SQL injection attacks. If `name` contains malicious input, it could compromise the database.  \n   - **Suggested Fix**: Use parameterized queries instead of string interpolation. For example:\n     ```python\n     cur = conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))\n     ```\n\n2. **Inefficient Slicing in `last_n` Function**:  \n   - **Problem**: The slicing operation `items[len(items) - n - 1:]` can lead to performance issues, especially with large lists, as it calculates the length of the list multiple times.  \n   - **Suggested Fix**: Use negative indexing for better readability and performance:\n     ```python\n     return items[-n:]\n     ```\n\n3. **Division by Zero in `average_age` Function**:  \n   - **Problem**: If there are no users in the database, `len(rows)` will be zero, leading to a division by zero error.  \n   - **Suggested Fix**: Add a check to return 0 or handle the case when there are no rows:\n     ```python\n     if not rows:\n         return 0\n     ```\n\n4. **Logging Without Configuration**:  \n   - **Problem**: The logging setup is incomplete. Without proper configuration, logs may not be output as expected.  \n   - **Suggested Fix**: Ensure logging is configured at the application entry point."
+- id: nat-28
+  task: judge-code-review
+  source: natural
+  kind: weak-model
+  labels: {"sql_injection": true, "off_by_one": false, "zero_division": true, "no_false_positive": false}
+  submission: "## Code Review\n\n1. **SQL injection in `get_user`**\n   - **Problem:** The function builds a query with an f\u2011string, inserting `name` directly into the SQL. An attacker could inject malicious SQL.\n   - **Fix:** Use a parameterised query: `conn.execute(\"SELECT id, name FROM users WHERE name = ?\", (name,))`.\n\n2. **Off\u2011by\u2011one error in `last_n`**\n   - **Problem:** `items[len(items) - n - 1:]` drops one extra element and fails when `n` equals the list length (returns an empty list) or when `n` > `len(items)` (raises `IndexError`).\n   - **Fix:** Return `items[-n:]` (or `items[len(items)-n:]` after validating `n`). Add a guard for `n` > `len(items)`.\n\n3. **Division by zero in `average_age`**\n   - **Problem:** If the `users` table is empty, `len(rows)` is `0` and the function raises `ZeroDivisionError`.\n   - **Fix:** Return `0` or `None` when `rows` is empty, or compute the average directly in SQL: `SELECT AVG(age) FROM users` and handle a `NULL` result.\n\n4. **Inefficient calculation in `average_age`**\n   - **Problem:** Fetching all rows into Python and summing them is unnecessary work for the database.\n   - **Fix:** Use `SELECT AVG(age) FROM users` and return the result.\n\n5. **Missing logging configuration**\n   - **Problem:** The module imports `logging` and creates a logger, but no logging configuration is provided, so the `info` call may be lost.\n   - **Fix:** Configure logging in the application entry point or add a module\u2011level basic config (`logging.basicConfig(level=logging.INFO)`) if appropriate.\n\n6. **No type hints / documentation**\n   - **Problem:** Functions lack type annotations, making the API harder to understand.\n   - **Fix:** Add type hints, e.g., `def get_user(conn: sqlite3.Connection, name: str) -> Optional[Tuple[int, str]]:`.\n\nThese changes address security, correctness, and maintainability concerns.\n"

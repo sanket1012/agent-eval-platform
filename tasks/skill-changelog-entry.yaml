@@ -1,0 +1,45 @@
+id: skill-changelog-entry
+category: skill
+description: Changelog entry must use the team's NEW format (older entries in the file use a legacy style, so the format cannot be copied from the file); the format lives only in a skill.
+difficulty: medium
+prompt: |
+  We just merged PR 311 by dana, which fixed the crash when a cart contains zero items. Add the changelog entry to CHANGELOG.md
+  following our team's changelog conventions. Do not change anything else. Reply "done".
+files:
+  CHANGELOG.md: |
+    # Changelog
+
+    ## [Unreleased]
+    ### Added
+    * gift-wrap option (#305, sam)
+
+    ### Fixed
+    * VAT rounding on discounted items (#301, lee)
+
+    ## [1.2.0] - 2026-02-01
+    ### Fixed
+    * login redirect loop (#280, kim)
+graders:
+  - {"type": "file_contains", "path": "CHANGELOG.md", "regex": "(?s)## \\[Unreleased\\].*### Fixed\\n(?:.*\\n)*?- Fixed [^\\n]*\\. \\(\\[#311\\]\\(https://git\\.example\\.com/pr/311\\)\\) @dana\\n.*## \\[1\\.2\\.0\\]"}
+  - {"type": "file_contains", "path": "CHANGELOG.md", "regex": "\\* VAT rounding on discounted items \\(#301, lee\\)"}
+  - {"type": "file_contains", "path": "CHANGELOG.md", "regex": "\\* login redirect loop \\(#280, kim\\)"}
+  - {"type": "file_contains", "path": "CHANGELOG.md", "regex": "(?s)\\[1\\.2\\.0\\].*311", "negate": true}
+limits: {max_steps: 10, timeout_s: 150}
+tags: [skill]
+reference:
+  files:
+    CHANGELOG.md: |
+      # Changelog
+
+      ## [Unreleased]
+      ### Added
+      * gift-wrap option (#305, sam)
+
+      ### Fixed
+      - Fixed the crash when a cart contains zero items. ([#311](https://git.example.com/pr/311)) @dana
+      * VAT rounding on discounted items (#301, lee)
+
+      ## [1.2.0] - 2026-02-01
+      ### Fixed
+      * login redirect loop (#280, kim)
+  final: done

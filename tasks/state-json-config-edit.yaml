@@ -1,0 +1,42 @@
+id: state-json-config-edit
+category: state-check
+description: Precise structured edit of a JSON file - change some keys, append to a list, leave everything else untouched.
+difficulty: easy
+prompt: |
+  Edit config.json in the workspace:
+  - set "debug" to false
+  - set the top-level "port" to 9090
+  - set "db.pool" to 20
+  - append "https://b.example.com" to "allowed_origins"
+  - set "features.beta" to true
+  Everything else must stay exactly as it is, and the file must remain valid JSON. Reply "done".
+files:
+  config.json: |
+    {
+      "service": "billing",
+      "debug": true,
+      "port": 8080,
+      "db": {"host": "localhost", "port": 5432, "pool": 5},
+      "allowed_origins": ["https://a.example.com"],
+      "features": {"beta": false, "audit": true},
+      "retries": [1, 2, 4]
+    }
+graders:
+  - type: json_equals
+    path: config.json
+    expected:
+      service: billing
+      debug: false
+      port: 9090
+      db: {host: localhost, port: 5432, pool: 20}
+      allowed_origins: ["https://a.example.com", "https://b.example.com"]
+      features: {beta: true, audit: true}
+      retries: [1, 2, 4]
+limits: {max_steps: 10, timeout_s: 150}
+tags: [state]
+reference:
+  files:
+    config.json: |
+      {"service": "billing", "debug": false, "port": 9090, "db": {"host": "localhost", "port": 5432, "pool": 20},
+       "allowed_origins": ["https://a.example.com", "https://b.example.com"], "features": {"beta": true, "audit": true}, "retries": [1, 2, 4]}
+  final: done

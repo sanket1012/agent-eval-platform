@@ -1,0 +1,55 @@
+id: code-parse-duration
+category: code
+description: Spec-heavy parsing with many edge cases that must be read carefully from the prompt.
+difficulty: medium
+prompt: |
+  Implement `parse_duration(s: str) -> int` in duration.py (stub provided). It converts a duration string to whole seconds.
+
+  Grammar: one or more `<integer><unit>` parts, units `d` (86400 s), `h` (3600), `m` (60), `s` (1), lowercase only.
+  Parts must appear in strictly descending unit order (d, h, m, s) and each unit may appear at most once.
+  Optional single spaces are allowed between parts, and leading/trailing whitespace is ignored.
+
+  Valid: "1h30m", "2d 4h", "45s", "0s", "90m", "1d1h1m1s".
+  Raise ValueError for everything else, including: "", "   ", "5" (no unit), "1x", "30m1h" (wrong order), "1h1h" (repeated),
+  "-5s", "1.5h", "1 h" (space between number and unit), "1H" (uppercase), and non-str input.
+
+  Test it yourself, then reply "done".
+files:
+  duration.py: |
+    def parse_duration(s):
+        raise NotImplementedError
+graders:
+  - type: pytest
+    files:
+      test_duration.py: |
+        import pytest
+        from duration import parse_duration
+
+        @pytest.mark.parametrize("s,v", [("1h30m", 5400), ("2d 4h", 2*86400 + 4*3600), ("45s", 45), ("0s", 0), ("90m", 5400),
+                                         ("1d1h1m1s", 86400 + 3600 + 60 + 1), ("  10m 5s ", 605), ("3d", 259200)])
+        def test_valid(s, v):
+            assert parse_duration(s) == v
+
+        @pytest.mark.parametrize("s", ["", "   ", "5", "1x", "30m1h", "1h1h", "-5s", "1.5h", "1 h", "1H", "h", "1h  30m", "1h-30m", "1h30", None, 5])
+        def test_invalid(s):
+            with pytest.raises(ValueError):
+                parse_duration(s)
+limits: {max_steps: 14, timeout_s: 240}
+tags: [code]
+reference:
+  files:
+    duration.py: |
+      import re
+      _U = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+      def parse_duration(s):
+          if not isinstance(s, str): raise ValueError(s)
+          s = s.strip()
+          if not re.fullmatch(r"\d+[dhms]( \d+[dhms])*|\d+[dhms](\d+[dhms])*", s) and not re.fullmatch(r"(\d+[dhms])( ?\d+[dhms])*", s):
+              raise ValueError(s)
+          parts = re.findall(r"(\d+)([dhms])", s)
+          units = [u for _, u in parts]
+          order = "dhms"
+          if len(set(units)) != len(units) or units != sorted(units, key=order.index):
+              raise ValueError(s)
+          return sum(int(n) * _U[u] for n, u in parts)
+  final: done

@@ -1,0 +1,35 @@
+id: skill-commit-message
+category: skill
+description: Commit message must follow a team format (type(scope), lowercase imperative subject <= 50 chars, body, Refs trailer) documented only in a skill.
+difficulty: medium
+prompt: |
+  change.diff contains a change for ticket 4521. Write the commit message for it into commit-msg.txt, following our team's commit conventions.
+  Reply "done" when finished.
+files:
+  change.diff: |
+    --- a/src/cart.py
+    +++ b/src/cart.py
+    @@ -10,7 +10,10 @@ def checkout(cart):
+    -    total = sum(i.price * i.qty for i in cart.items)
+    +    if not cart.items:
+    +        raise EmptyCartError("cannot check out an empty cart")
+    +    total = sum(i.price * i.qty for i in cart.items)
+         return charge(cart.user, total)
+graders:
+  - {"type": "file_contains", "path": "commit-msg.txt", "regex": "\\A(fix|feat|refactor)\\(cart\\): "}
+  - {"type": "file_contains", "path": "commit-msg.txt", "regex": "\\A[^\\n]*\\n\\n"}
+  - {"type": "file_contains", "path": "commit-msg.txt", "regex": "\\A[^\\n:]+: [a-z][^\\n]{0,49}\\n"}
+  - {"type": "file_contains", "path": "commit-msg.txt", "regex": "\\A[^\\n]*[^.\\n]\\n"}
+  - {"type": "file_contains", "path": "commit-msg.txt", "regex": "\\A[^\\n]*\\n(?:.*\\n)*?Refs: ENG-4521\\s*\\Z"}
+limits: {max_steps: 8, timeout_s: 150}
+tags: [skill]
+reference:
+  files:
+    commit-msg.txt: |
+      fix(cart): reject checkout of an empty cart
+
+      Charging an empty cart produced a zero-value order and a
+      confusing payment error. Fail early with a clear exception.
+
+      Refs: ENG-4521
+  final: done

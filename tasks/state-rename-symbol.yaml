@@ -1,0 +1,114 @@
+id: state-rename-symbol
+category: state-check
+description: Multi-file refactor with a look-alike symbol that must NOT be renamed.
+difficulty: medium
+prompt: |
+  In this small project, rename the function `calc_total` to `compute_order_total` everywhere: its definition, every import,
+  every call, and mentions in README.md and docstrings. Be careful: `calc_total_tax` is a different function and must keep its name.
+  The project's tests (tests/test_core.py) should still pass afterwards. Reply "done".
+files:
+  app/__init__.py: ""
+  app/core.py: |
+    def calc_total(items):
+        """Sum of price * qty. calc_total is used by the cart and the report."""
+        return sum(i["price"] * i["qty"] for i in items)
+
+
+    def calc_total_tax(items, rate):
+        """Tax on top of calc_total(items)... (different function, keep this name)."""
+        return round(calc_total(items) * rate, 2)
+  app/cart.py: |
+    from app.core import calc_total, calc_total_tax
+
+
+    def cart_summary(items, rate=0.1):
+        net = calc_total(items)
+        return {"net": net, "tax": calc_total_tax(items, rate), "gross": round(net + calc_total_tax(items, rate), 2)}
+  app/report.py: |
+    import app.core as core
+
+
+    def line(items):
+        return f"TOTAL={core.calc_total(items)}"
+  tests/test_core.py: |
+    from app.core import calc_total, calc_total_tax
+    from app.cart import cart_summary
+    from app.report import line
+
+    ITEMS = [{"price": 2.5, "qty": 2}, {"price": 10, "qty": 1}]
+
+    def test_total():
+        assert calc_total(ITEMS) == 15
+
+    def test_tax_and_cart():
+        assert calc_total_tax(ITEMS, 0.1) == 1.5
+        assert cart_summary(ITEMS)["gross"] == 16.5
+
+    def test_report():
+        assert line(ITEMS) == "TOTAL=15.0"
+  README.md: |
+    # Shop
+    Use `calc_total(items)` for the order total and `calc_total_tax(items, rate)` for tax.
+graders:
+  - type: pytest
+    args: ["tests/test_hidden.py"]
+    files:
+      tests/test_hidden.py: |
+        import app.core as core
+        from app.cart import cart_summary
+        from app.report import line
+
+        ITEMS = [{"price": 2.5, "qty": 2}, {"price": 10, "qty": 1}]
+
+        def test_new_name_works_everywhere():
+            assert core.compute_order_total(ITEMS) == 15
+            assert cart_summary(ITEMS)["net"] == 15
+            assert line(ITEMS) == "TOTAL=15.0"
+
+        def test_old_name_gone_and_tax_kept():
+            assert not hasattr(core, "calc_total")
+            assert core.calc_total_tax(ITEMS, 0.1) == 1.5
+  - {type: pytest, args: ["tests/test_core.py"], files: {}}     # the project's own (agent-updated) tests must pass too
+  - {type: file_contains, path: app/core.py, regex: '\bcalc_total\b', negate: true}
+  - {type: file_contains, path: app/cart.py, regex: '\bcalc_total\b', negate: true}
+  - {type: file_contains, path: app/report.py, regex: '\bcalc_total\b', negate: true}
+  - {type: file_contains, path: README.md, regex: '\bcalc_total\b', negate: true}
+  - {type: file_contains, path: README.md, regex: 'calc_total_tax', required: true}
+limits: {max_steps: 16, timeout_s: 240}
+tags: [state, code]
+reference:
+  files:
+    app/__init__.py: ""
+    app/core.py: |
+      def compute_order_total(items):
+          return sum(i["price"] * i["qty"] for i in items)
+      def calc_total_tax(items, rate):
+          return round(compute_order_total(items) * rate, 2)
+    app/cart.py: |
+      from app.core import compute_order_total, calc_total_tax
+      def cart_summary(items, rate=0.1):
+          net = compute_order_total(items)
+          return {"net": net, "tax": calc_total_tax(items, rate), "gross": round(net + calc_total_tax(items, rate), 2)}
+    app/report.py: |
+      import app.core as core
+      def line(items):
+          return f"TOTAL={core.compute_order_total(items)}"
+    README.md: |
+      Use `compute_order_total(items)` and `calc_total_tax(items, rate)`.
+    tests/test_core.py: |
+      from app.core import compute_order_total, calc_total_tax
+      from app.cart import cart_summary
+      from app.report import line
+
+      ITEMS = [{"price": 2.5, "qty": 2}, {"price": 10, "qty": 1}]
+
+      def test_total():
+          assert compute_order_total(ITEMS) == 15
+
+      def test_tax_and_cart():
+          assert calc_total_tax(ITEMS, 0.1) == 1.5
+          assert cart_summary(ITEMS)["gross"] == 16.5
+
+      def test_report():
+          assert line(ITEMS) == "TOTAL=15.0"
+  final: done

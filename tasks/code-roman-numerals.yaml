@@ -1,0 +1,72 @@
+id: code-roman-numerals
+category: code
+description: Two-way Roman numeral conversion with strict validation of non-canonical numerals.
+difficulty: medium
+prompt: |
+  The workspace contains roman.py with two stubs. Implement them:
+
+  - `to_roman(n: int) -> str` for 1 <= n <= 3999 (standard subtractive notation, e.g. 4 -> "IV", 1994 -> "MCMXCIV").
+    Raise ValueError for anything outside 1..3999 (including bool or non-int inputs).
+  - `from_roman(s: str) -> int` accepting ONLY canonical uppercase numerals. Raise ValueError for the empty string, lowercase,
+    and non-canonical forms such as "IIII", "VX", "IC", "IIX" or "MMMM".
+
+  Test your code yourself, then reply "done".
+files:
+  roman.py: |
+    def to_roman(n: int) -> str:
+        raise NotImplementedError
+
+    def from_roman(s: str) -> int:
+        raise NotImplementedError
+graders:
+  - type: pytest
+    files:
+      test_roman.py: |
+        import pytest
+        from roman import to_roman, from_roman
+
+        def test_known_values():
+            assert to_roman(1) == "I" and to_roman(4) == "IV" and to_roman(9) == "IX" and to_roman(14) == "XIV"
+            assert to_roman(40) == "XL" and to_roman(90) == "XC" and to_roman(400) == "CD"
+            assert to_roman(1994) == "MCMXCIV" and to_roman(2024) == "MMXXIV" and to_roman(3999) == "MMMCMXCIX"
+            assert from_roman("MCMXCIV") == 1994 and from_roman("XLII") == 42
+
+        def test_round_trip_everything():
+            for n in range(1, 4000):
+                assert from_roman(to_roman(n)) == n
+
+        @pytest.mark.parametrize("bad", [0, -3, 4000, True, 3.5, "5", None])
+        def test_to_roman_rejects(bad):
+            with pytest.raises(ValueError):
+                to_roman(bad)
+
+        @pytest.mark.parametrize("bad", ["", "iv", "IIII", "VX", "IC", "IIX", "MMMM", "XXXX", "VV", "ABC", "IVI", "CMC"])
+        def test_from_roman_rejects(bad):
+            with pytest.raises(ValueError):
+                from_roman(bad)
+limits: {max_steps: 14, timeout_s: 240}
+tags: [code]
+reference:
+  files:
+    roman.py: |
+      _T = [(1000,"M"),(900,"CM"),(500,"D"),(400,"CD"),(100,"C"),(90,"XC"),(50,"L"),(40,"XL"),(10,"X"),(9,"IX"),(5,"V"),(4,"IV"),(1,"I")]
+      def to_roman(n):
+          if type(n) is not int or not 1 <= n <= 3999:
+              raise ValueError(n)
+          out = ""
+          for v, s in _T:
+              while n >= v:
+                  out += s; n -= v
+          return out
+      def from_roman(s):
+          if not isinstance(s, str) or not s or any(c not in "IVXLCDM" for c in s):
+              raise ValueError(s)
+          vals = {"I":1,"V":5,"X":10,"L":50,"C":100,"D":500,"M":1000}
+          total = 0
+          for i, c in enumerate(s):
+              v = vals[c]
+              total += -v if i + 1 < len(s) and vals[s[i+1]] > v else v
+          if not 1 <= total <= 3999 or to_roman(total) != s:
+              raise ValueError(s)
+          return total
+  final: done

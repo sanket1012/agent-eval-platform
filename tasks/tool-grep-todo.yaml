@@ -1,0 +1,72 @@
+id: tool-grep-todo
+category: exact-match
+description: "Recursive search with traps: lowercase 'todo', 'TODOS', non-.py files, files outside src/."
+difficulty: easy
+prompt: |
+  Under the src/ directory (recursively), how many .py files contain the exact uppercase word TODO at least once?
+  Do not count other file types, lowercase 'todo', or the word 'TODOS'. Reply with only the number.
+files:
+  src/core/auth.py: |
+    # TODO: handle edge cases in auth
+    def f_auth():
+        return 0
+  src/plugins/cart.py: |
+    def f_cart():
+        return 1
+  src/plugins/db.py: |
+    # todo later: db
+    def f_db():
+        return 2
+  src/core/utils.py: |
+    # TODO: handle edge cases in utils
+    def f_utils():
+        return 3
+  src/core/api.py: |
+    # see TODOS.md for api
+    def f_api():
+        return 4
+  src/plugins/models.py: |
+    # TODO: handle edge cases in models
+    def f_models():
+        return 5
+  src/lib/util/cache.py: |
+    def f_cache():
+        return 6
+  src/plugins/mailer.py: |
+    # TODO: handle edge cases in mailer
+    def f_mailer():
+        return 7
+  src/search.py: |
+    # todo later: search
+    def f_search():
+        return 8
+  src/plugins/billing.py: |
+    def f_billing():
+        return 9
+  src/cli.py: |
+    # TODO: handle edge cases in cli
+    def f_cli():
+        return 10
+  src/lib/util/config.py: |
+    # see TODOS.md for config
+    def f_config():
+        return 11
+  src/core/jobs.py: |
+    # TODO: handle edge cases in jobs
+    def f_jobs():
+        return 12
+  src/plugins/events.py: |
+    def f_events():
+        return 13
+  src/NOTES.md: |
+    TODO: write docs
+  src/core/todo_list.txt: |
+    TODO TODO TODO
+  README.md: |
+    TODO: top-level readme is outside src/
+graders:
+  - {"type": "exact_match", "expected": "6"}
+limits: {"max_steps": 10, "timeout_s": 150}
+tags: ["exact", "tools"]
+reference:
+  final: "6"

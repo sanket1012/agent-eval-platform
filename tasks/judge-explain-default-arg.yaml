@@ -1,0 +1,41 @@
+id: judge-explain-default-arg
+category: llm-judge
+description: Technical explanation for a beginner, answered directly in the reply (no tools needed). Judged for correctness and completeness.
+difficulty: easy
+prompt: |
+  A beginner wrote this Python and is surprised by the output:
+
+      def add_item(item, items=[]):
+          items.append(item)
+          return items
+
+      print(add_item("a"))   # ['a']
+      print(add_item("b"))   # ['a', 'b']   <- they expected ['b']
+
+  Explain to them why this happens and show the standard fix. Keep it under 200 words. Put the explanation in your final reply (no files needed).
+graders:
+  - {"type": "text_stats", "min_words": 40, "max_words": 200}
+  - type: llm_judge
+    source: final_response
+    pass_threshold: 1.0
+    criteria:
+      - {id: why, text: "Correctly explains that the default value [] is evaluated once, when the function is defined, so the same list object is shared across calls that omit the argument."}
+      - {id: fix, text: "Shows the standard fix: use None as the default and create a new list inside the function when it is None (e.g. `if items is None: items = []`)."}
+      - {id: accurate, text: "Contains no technical errors (for example it must not claim the list is re-created on every call, or that the problem is caused by `append` itself)."}
+      - {id: beginner, text: "Is written in a way a beginner can follow: plain language and a concrete reference to the example in the question."}
+limits: {max_steps: 4, timeout_s: 90}
+tags: [judge]
+reference:
+  final: |
+    This happens because Python evaluates default argument values once, when the `def` statement runs, not on every call. The empty list `[]` is created a single time
+    and stored with the function. Every call that omits `items` reuses that same list, so the second call appends "b" to the list that already contains "a".
+
+    The standard fix is to use None as the default and make a fresh list inside the function:
+
+        def add_item(item, items=None):
+            if items is None:
+                items = []
+            items.append(item)
+            return items
+
+    Now each call without an argument gets its own new list, so the second call prints ['b'].

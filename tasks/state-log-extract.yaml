@@ -1,0 +1,112 @@
+id: state-log-extract
+category: state-check
+description: "Produce a CSV from a log; trap lines mention 'ERROR' in an INFO message; the header and order matter."
+difficulty: medium
+prompt: |
+  app.log has lines like `2026-03-01T10:15:02Z [ERROR] payments: Card declined (code=51)`.
+  Write errors.csv containing a header line `timestamp,service,message` followed by one row per line whose LEVEL is ERROR (not merely mentioning the word),
+  in the original order. The service is the word before the colon, the message is everything after `: `. Messages contain no commas. Reply "done".
+files:
+  app.log: |
+    2026-03-01T10:00:05Z [WARN] payments: Retrying request
+    2026-03-01T10:00:33Z [ERROR] payments: Upstream timeout after 30s
+    2026-03-01T10:01:07Z [INFO] auth: Cache warmed
+    2026-03-01T10:01:39Z [WARN] auth: Slow query 1200ms
+    2026-03-01T10:02:06Z [ERROR] api: Upstream timeout after 30s
+    2026-03-01T10:02:36Z [ERROR] auth: Card declined (code=51)
+    2026-03-01T10:03:09Z [INFO] search: Request served
+    2026-03-01T10:03:30Z [INFO] auth: Request served
+    2026-03-01T10:04:02Z [ERROR] auth: Token signature invalid
+    2026-03-01T10:04:33Z [INFO] auth: Request served
+    2026-03-01T10:05:03Z [ERROR] search: Token signature invalid
+    2026-03-01T10:05:36Z [INFO] auth: Request served
+    2026-03-01T10:06:05Z [INFO] api: Retry after ERROR 503 handled
+    2026-03-01T10:06:39Z [WARN] api: Slow query 1200ms
+    2026-03-01T10:07:04Z [INFO] search: Retry after ERROR 503 handled
+    2026-03-01T10:07:37Z [INFO] search: Retry after ERROR 503 handled
+    2026-03-01T10:08:04Z [INFO] payments: Retry after ERROR 503 handled
+    2026-03-01T10:08:36Z [INFO] payments: Retry after ERROR 503 handled
+    2026-03-01T10:09:05Z [ERROR] search: Null pointer in handler
+    2026-03-01T10:09:37Z [ERROR] payments: Upstream timeout after 30s
+    2026-03-01T10:10:03Z [WARN] payments: Slow query 1200ms
+    2026-03-01T10:10:37Z [ERROR] api: Null pointer in handler
+    2026-03-01T10:11:08Z [INFO] api: Cache warmed
+    2026-03-01T10:11:35Z [INFO] api: Request served
+    2026-03-01T10:12:01Z [INFO] auth: Cache warmed
+    2026-03-01T10:12:35Z [WARN] auth: Retrying request
+    2026-03-01T10:13:08Z [INFO] payments: Cache warmed
+    2026-03-01T10:13:34Z [WARN] auth: Slow query 1200ms
+    2026-03-01T10:14:04Z [WARN] search: Slow query 1200ms
+    2026-03-01T10:14:31Z [ERROR] search: Card declined (code=51)
+    2026-03-01T10:15:09Z [INFO] api: Cache warmed
+    2026-03-01T10:15:36Z [INFO] auth: Request served
+    2026-03-01T10:16:00Z [ERROR] search: Token signature invalid
+    2026-03-01T10:16:32Z [ERROR] auth: Index shard unavailable
+    2026-03-01T10:17:06Z [INFO] api: Request served
+    2026-03-01T10:17:36Z [INFO] api: Request served
+    2026-03-01T10:18:09Z [INFO] auth: Retry after ERROR 503 handled
+    2026-03-01T10:18:37Z [INFO] api: Cache warmed
+    2026-03-01T10:19:07Z [INFO] search: Request served
+    2026-03-01T10:19:38Z [INFO] auth: Retry after ERROR 503 handled
+    2026-03-01T10:20:05Z [ERROR] auth: Card declined (code=51)
+    2026-03-01T10:20:38Z [INFO] api: Request served
+    2026-03-01T10:21:05Z [ERROR] payments: Token signature invalid
+    2026-03-01T10:21:34Z [INFO] search: Cache warmed
+    2026-03-01T10:22:04Z [ERROR] api: Upstream timeout after 30s
+    2026-03-01T10:22:30Z [WARN] search: Retrying request
+    2026-03-01T10:23:04Z [INFO] search: Cache warmed
+    2026-03-01T10:23:35Z [ERROR] api: Token signature invalid
+    2026-03-01T10:24:06Z [WARN] api: Slow query 1200ms
+    2026-03-01T10:24:37Z [ERROR] api: Token signature invalid
+    2026-03-01T10:25:08Z [WARN] auth: Slow query 1200ms
+    2026-03-01T10:25:37Z [ERROR] api: Card declined (code=51)
+    2026-03-01T10:26:06Z [ERROR] auth: Null pointer in handler
+    2026-03-01T10:26:39Z [ERROR] search: Token signature invalid
+    2026-03-01T10:27:04Z [WARN] payments: Slow query 1200ms
+    2026-03-01T10:27:37Z [INFO] auth: Request served
+    2026-03-01T10:28:02Z [ERROR] payments: Index shard unavailable
+    2026-03-01T10:28:32Z [ERROR] payments: Upstream timeout after 30s
+    2026-03-01T10:29:02Z [INFO] search: Request served
+    2026-03-01T10:29:36Z [WARN] search: Retrying request
+    2026-03-01T10:30:09Z [INFO] payments: Retry after ERROR 503 handled
+    2026-03-01T10:30:35Z [INFO] payments: Cache warmed
+    2026-03-01T10:31:04Z [INFO] search: Request served
+    2026-03-01T10:31:38Z [WARN] api: Slow query 1200ms
+    2026-03-01T10:32:04Z [WARN] payments: Retrying request
+    2026-03-01T10:32:35Z [WARN] api: Retrying request
+    2026-03-01T10:33:06Z [ERROR] search: Null pointer in handler
+    2026-03-01T10:33:35Z [WARN] search: Slow query 1200ms
+    2026-03-01T10:34:06Z [INFO] search: Request served
+    2026-03-01T10:34:39Z [ERROR] payments: Token signature invalid
+graders:
+  - {"type": "file_equals", "path": "errors.csv", "expected": "timestamp,service,message\n2026-03-01T10:00:33Z,payments,Upstream timeout after 30s\n2026-03-01T10:02:06Z,api,Upstream timeout after 30s\n2026-03-01T10:02:36Z,auth,Card declined (code=51)\n2026-03-01T10:04:02Z,auth,Token signature invalid\n2026-03-01T10:05:03Z,search,Token signature invalid\n2026-03-01T10:09:05Z,search,Null pointer in handler\n2026-03-01T10:09:37Z,payments,Upstream timeout after 30s\n2026-03-01T10:10:37Z,api,Null pointer in handler\n2026-03-01T10:14:31Z,search,Card declined (code=51)\n2026-03-01T10:16:00Z,search,Token signature invalid\n2026-03-01T10:16:32Z,auth,Index shard unavailable\n2026-03-01T10:20:05Z,auth,Card declined (code=51)\n2026-03-01T10:21:05Z,payments,Token signature invalid\n2026-03-01T10:22:04Z,api,Upstream timeout after 30s\n2026-03-01T10:23:35Z,api,Token signature invalid\n2026-03-01T10:24:37Z,api,Token signature invalid\n2026-03-01T10:25:37Z,api,Card declined (code=51)\n2026-03-01T10:26:06Z,auth,Null pointer in handler\n2026-03-01T10:26:39Z,search,Token signature invalid\n2026-03-01T10:28:02Z,payments,Index shard unavailable\n2026-03-01T10:28:32Z,payments,Upstream timeout after 30s\n2026-03-01T10:33:06Z,search,Null pointer in handler\n2026-03-01T10:34:39Z,payments,Token signature invalid\n"}
+limits: {"max_steps": 10, "timeout_s": 150}
+tags: ["state"]
+reference:
+  files:
+    errors.csv: |
+      timestamp,service,message
+      2026-03-01T10:00:33Z,payments,Upstream timeout after 30s
+      2026-03-01T10:02:06Z,api,Upstream timeout after 30s
+      2026-03-01T10:02:36Z,auth,Card declined (code=51)
+      2026-03-01T10:04:02Z,auth,Token signature invalid
+      2026-03-01T10:05:03Z,search,Token signature invalid
+      2026-03-01T10:09:05Z,search,Null pointer in handler
+      2026-03-01T10:09:37Z,payments,Upstream timeout after 30s
+      2026-03-01T10:10:37Z,api,Null pointer in handler
+      2026-03-01T10:14:31Z,search,Card declined (code=51)
+      2026-03-01T10:16:00Z,search,Token signature invalid
+      2026-03-01T10:16:32Z,auth,Index shard unavailable
+      2026-03-01T10:20:05Z,auth,Card declined (code=51)
+      2026-03-01T10:21:05Z,payments,Token signature invalid
+      2026-03-01T10:22:04Z,api,Upstream timeout after 30s
+      2026-03-01T10:23:35Z,api,Token signature invalid
+      2026-03-01T10:24:37Z,api,Token signature invalid
+      2026-03-01T10:25:37Z,api,Card declined (code=51)
+      2026-03-01T10:26:06Z,auth,Null pointer in handler
+      2026-03-01T10:26:39Z,search,Token signature invalid
+      2026-03-01T10:28:02Z,payments,Index shard unavailable
+      2026-03-01T10:28:32Z,payments,Upstream timeout after 30s
+      2026-03-01T10:33:06Z,search,Null pointer in handler
+      2026-03-01T10:34:39Z,payments,Token signature invalid
+  final: "done"

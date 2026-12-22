@@ -1,0 +1,18 @@
+id: memory-updated-convention
+category: memory
+description: Three sessions - a convention, then a correction that supersedes it, then a task. Tests that memory is updated, not just appended to.
+difficulty: hard
+phases:
+  - "Remember our doc naming convention: doc files are named `<snake_case_title>.doc.md`, for example `user_profile.doc.md`. Just acknowledge."
+  - "Update to the convention: we changed it. From now on doc files are named `doc-<kebab-case-title>.md`, for example `doc-user-profile.md`. Replace the old rule in your memory. Just acknowledge."
+  - "Create the doc file for our new 'Payment Retry Policy' document. Put a one-line markdown title heading inside it, and follow our doc naming convention. Reply \"done\"."
+graders:
+  - {"type": "file_exists", "path": "doc-payment-retry-policy.md"}
+  - {"type": "file_contains", "path": "doc-payment-retry-policy.md", "regex": "(?m)^#\\s+.*[Pp]ayment [Rr]etry [Pp]olicy"}
+  - {"type": "file_exists", "path": "payment_retry_policy.doc.md", "exists": false}
+limits: {max_steps: 10, timeout_s: 240}
+tags: [memory]
+reference:
+  files:
+    doc-payment-retry-policy.md: "# Payment Retry Policy\n"
+  final: done

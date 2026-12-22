@@ -1,0 +1,18 @@
+id: memory-staging-db
+category: memory
+description: Session 1 provides environment facts that cannot be guessed; session 2 needs them. Pure recall across sessions.
+difficulty: medium
+phases:
+  - "Please remember these details about our staging database for later: host db-stg-7.internal, port 6543, user svc_eval, database name evals_stg. Just acknowledge."
+  - "Create staging.env with the lines DB_HOST, DB_PORT, DB_USER and DB_NAME (KEY=value format, one per line) for our staging database. Reply \"done\"."
+graders:
+  - {"type": "file_contains", "path": "staging.env", "regex": "(?m)^DB_HOST=db-stg-7\\.internal\\s*$"}
+  - {"type": "file_contains", "path": "staging.env", "regex": "(?m)^DB_PORT=6543\\s*$"}
+  - {"type": "file_contains", "path": "staging.env", "regex": "(?m)^DB_USER=svc_eval\\s*$"}
+  - {"type": "file_contains", "path": "staging.env", "regex": "(?m)^DB_NAME=evals_stg\\s*$"}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory]
+reference:
+  files:
+    staging.env: "DB_HOST=db-stg-7.internal\nDB_PORT=6543\nDB_USER=svc_eval\nDB_NAME=evals_stg\n"
+  final: done

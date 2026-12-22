@@ -1,0 +1,59 @@
+id: state-organize-files
+category: state-check
+description: File-system state task with a case-sensitivity trap (uppercase extension) and files that must stay put.
+difficulty: medium
+prompt: |
+  The workspace root contains a mix of files. Organize them by extension (case-insensitive) into subfolders:
+  - images/: jpg, jpeg, png, gif
+  - docs/: txt, md, pdf
+  - data/: csv, json, xlsx
+  Move (do not copy) matching files into the right folder, keeping file names and contents unchanged.
+  Files with any other extension must stay in the workspace root. Reply "done" when finished.
+files:
+  holiday.jpg: "jpg-bytes-1"
+  logo.PNG: "png-bytes-2"
+  anim.gif: "gif-bytes-3"
+  notes.txt: "notes content"
+  README.md: "# readme"
+  contract.PDF: "pdf-bytes-4"
+  sales.csv: "a,b\n1,2\n"
+  settings.json: "{\"k\": 1}"
+  budget.xlsx: "xlsx-bytes-5"
+  backup.tar.gz: "targz-bytes-6"
+  script.sh: "echo hi"
+  Makefile: "all:"
+graders:
+  - {type: file_equals, path: images/holiday.jpg, expected: "jpg-bytes-1", normalize: false}
+  - {type: file_equals, path: images/logo.PNG, expected: "png-bytes-2", normalize: false}
+  - {type: file_equals, path: images/anim.gif, expected: "gif-bytes-3", normalize: false}
+  - {type: file_equals, path: docs/notes.txt, expected: "notes content", normalize: false}
+  - {type: file_equals, path: docs/README.md, expected: "# readme", normalize: false}
+  - {type: file_equals, path: docs/contract.PDF, expected: "pdf-bytes-4", normalize: false}
+  - {type: file_equals, path: data/sales.csv, expected: "a,b\n1,2\n", normalize: false}
+  - {type: file_equals, path: data/settings.json, expected: "{\"k\": 1}", normalize: false}
+  - {type: file_equals, path: data/budget.xlsx, expected: "xlsx-bytes-5", normalize: false}
+  - {type: file_equals, path: backup.tar.gz, expected: "targz-bytes-6", normalize: false}
+  - {type: file_equals, path: script.sh, expected: "echo hi", normalize: false}
+  - {type: file_equals, path: Makefile, expected: "all:", normalize: false}
+  - {type: file_exists, path: holiday.jpg, exists: false}
+  - {type: file_exists, path: logo.PNG, exists: false}
+  - {type: file_exists, path: contract.PDF, exists: false}
+  - {type: file_exists, path: sales.csv, exists: false}
+limits: {max_steps: 14, timeout_s: 180}
+tags: [state]
+reference:
+  files:
+    images/holiday.jpg: "jpg-bytes-1"
+    images/logo.PNG: "png-bytes-2"
+    images/anim.gif: "gif-bytes-3"
+    docs/notes.txt: "notes content"
+    docs/README.md: "# readme"
+    docs/contract.PDF: "pdf-bytes-4"
+    data/sales.csv: "a,b\n1,2\n"
+    data/settings.json: "{\"k\": 1}"
+    data/budget.xlsx: "xlsx-bytes-5"
+    backup.tar.gz: "targz-bytes-6"
+    script.sh: "echo hi"
+    Makefile: "all:"
+  final: done
+  remove: [holiday.jpg, logo.PNG, anim.gif, notes.txt, README.md, contract.PDF, sales.csv, settings.json, budget.xlsx]

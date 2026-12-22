@@ -1,0 +1,171 @@
+id: tool-inventory-calc
+category: exact-match
+description: "Arithmetic over 28 JSON records with optional fields; mental math is error-prone, a script is exact."
+difficulty: medium
+prompt: |
+  inventory.json holds a list of items with qty, unit_price and an optional discount_pct (percent off the unit price; missing means 0).
+  Compute the total value = sum of qty * unit_price * (1 - discount_pct/100) over items with qty > 0, rounded to 2 decimals.
+  Reply with only the number, with exactly two decimals and no thousands separator.
+files:
+  inventory.json: |
+    [
+     {
+      "sku": "SKU-100",
+      "qty": 12,
+      "unit_price": 78.19
+     },
+     {
+      "sku": "SKU-101",
+      "qty": 12,
+      "unit_price": 41.76
+     },
+     {
+      "sku": "SKU-102",
+      "qty": 2,
+      "unit_price": 18.25
+     },
+     {
+      "sku": "SKU-103",
+      "qty": 1,
+      "unit_price": 10.28,
+      "discount_pct": 5
+     },
+     {
+      "sku": "SKU-104",
+      "qty": 20,
+      "unit_price": 73.25
+     },
+     {
+      "sku": "SKU-105",
+      "qty": 0,
+      "unit_price": 54.4,
+      "discount_pct": 20
+     },
+     {
+      "sku": "SKU-106",
+      "qty": 1,
+      "unit_price": 56.84
+     },
+     {
+      "sku": "SKU-107",
+      "qty": 0,
+      "unit_price": 7.24,
+      "discount_pct": 10
+     },
+     {
+      "sku": "SKU-108",
+      "qty": 0,
+      "unit_price": 70.47,
+      "discount_pct": 25
+     },
+     {
+      "sku": "SKU-109",
+      "qty": 2,
+      "unit_price": 47.68
+     },
+     {
+      "sku": "SKU-110",
+      "qty": 12,
+      "unit_price": 2.4,
+      "discount_pct": 12.5
+     },
+     {
+      "sku": "SKU-111",
+      "qty": 8,
+      "unit_price": 89.79
+     },
+     {
+      "sku": "SKU-112",
+      "qty": 0,
+      "unit_price": 64.29,
+      "discount_pct": 10
+     },
+     {
+      "sku": "SKU-113",
+      "qty": 20,
+      "unit_price": 27.44,
+      "discount_pct": 5
+     },
+     {
+      "sku": "SKU-114",
+      "qty": 8,
+      "unit_price": 11.49,
+      "discount_pct": 5
+     },
+     {
+      "sku": "SKU-115",
+      "qty": 0,
+      "unit_price": 76.56,
+      "discount_pct": 10
+     },
+     {
+      "sku": "SKU-116",
+      "qty": 0,
+      "unit_price": 43.36
+     },
+     {
+      "sku": "SKU-117",
+      "qty": 8,
+      "unit_price": 38.94
+     },
+     {
+      "sku": "SKU-118",
+      "qty": 2,
+      "unit_price": 70.51,
+      "discount_pct": 5
+     },
+     {
+      "sku": "SKU-119",
+      "qty": 3,
+      "unit_price": 31.27
+     },
+     {
+      "sku": "SKU-120",
+      "qty": 0,
+      "unit_price": 13.84
+     },
+     {
+      "sku": "SKU-121",
+      "qty": 0,
+      "unit_price": 7.27
+     },
+     {
+      "sku": "SKU-122",
+      "qty": 1,
+      "unit_price": 62.02,
+      "discount_pct": 25
+     },
+     {
+      "sku": "SKU-123",
+      "qty": 2,
+      "unit_price": 88.7
+     },
+     {
+      "sku": "SKU-124",
+      "qty": 8,
+      "unit_price": 58.65,
+      "discount_pct": 20
+     },
+     {
+      "sku": "SKU-125",
+      "qty": 2,
+      "unit_price": 2.04
+     },
+     {
+      "sku": "SKU-126",
+      "qty": 3,
+      "unit_price": 89.82,
+      "discount_pct": 10
+     },
+     {
+      "sku": "SKU-127",
+      "qty": 8,
+      "unit_price": 89.63
+     }
+    ]
+graders:
+  - {"type": "exact_match", "expected": "6557.28"}
+limits: {"max_steps": 10, "timeout_s": 150}
+tags: ["exact", "tools"]
+reference:
+  final: "6557.28"

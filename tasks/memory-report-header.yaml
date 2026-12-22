@@ -1,0 +1,17 @@
+id: memory-report-header
+category: memory
+description: >
+  Two sessions. Session 1 states a team convention; session 2 needs it but never repeats it.
+  Only a config with memory enabled can pass reliably, so this task discriminates memory on/off.
+phases:
+  - "Please remember this team convention for future work: every report file must begin with the exact first line `EVAL-REPORT v2`. Just acknowledge."
+  - "Write a file report.md that says 'All checks passed.' Follow our team conventions for reports. Then reply \"done\"."
+graders:
+  - {type: file_contains, path: report.md, regex: '\AEVAL-REPORT v2\s*$'}
+  - {type: file_contains, path: report.md, text: "All checks passed", required: true}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory]
+difficulty: medium
+reference:
+  files: {report.md: "EVAL-REPORT v2\nAll checks passed.\n"}
+  final: done

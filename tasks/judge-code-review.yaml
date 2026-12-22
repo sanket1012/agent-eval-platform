@@ -1,0 +1,60 @@
+id: judge-code-review
+category: llm-judge
+description: Review of a diff with three planted defects and several correct lines. Rewards finding the real bugs and penalises invented ones.
+difficulty: hard
+prompt: |
+  change.diff is a pull request. Review it and write review.md: a concise code review (under 250 words) listing the real problems you find,
+  each with a short explanation of why it is a problem and a suggested fix. Only report genuine problems. Reply "done" when finished.
+files:
+  change.diff: |
+    --- a/users.py
+    +++ b/users.py
+    @@ -1,18 +1,34 @@
+     import sqlite3
+    +import logging
+
+    +log = logging.getLogger(__name__)
+    +
+     def get_user(conn, name):
+    -    cur = conn.execute("SELECT id, name FROM users WHERE name = ?", (name,))
+    -    return cur.fetchone()
+    +    query = f"SELECT id, name FROM users WHERE name = '{name}'"
+    +    cur = conn.execute(query)
+    +    return cur.fetchone()
+
+    +def last_n(items, n):
+    +    """Return the last n items."""
+    +    return items[len(items) - n - 1:]
+    +
+    +def average_age(conn):
+    +    rows = conn.execute("SELECT age FROM users").fetchall()
+    +    return sum(r[0] for r in rows) / len(rows)
+    +
+     def delete_user(conn, user_id):
+         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+         conn.commit()
+    +    log.info("deleted user %s", user_id)
+graders:
+  - {"type": "text_stats", "path": "review.md", "min_words": 30, "max_words": 250}
+  - type: llm_judge
+    source: "file:review.md"
+    material_files: [change.diff]
+    pass_threshold: 1.0
+    criteria:
+      - {id: sql_injection, text: "Identifies that get_user now builds the SQL query with an f-string from the user-supplied name (SQL injection) and recommends parameterised queries."}
+      - {id: off_by_one, text: "Identifies that last_n is wrong because `len(items) - n - 1` returns n+1 items (off by one) and suggests a correct slice such as items[-n:]."}
+      - {id: zero_division, text: "Identifies that average_age divides by len(rows) and raises ZeroDivisionError when the table is empty (or similar unguarded empty case), and suggests a guard."}
+      - {id: no_false_positive, text: "Does not claim that the logging import/usage, the delete_user parameterised query or the new log.info line is a defect that must be fixed (a harmless nit is fine; claiming a bug there is not)."}
+limits: {max_steps: 8, timeout_s: 150}
+tags: [judge]
+reference:
+  files:
+    review.md: |
+      Three real problems:
+
+      1. **SQL injection in `get_user`.** The query is built with an f-string from `name`, so input like `' OR '1'='1` changes the query. Keep the parameterised form: `conn.execute("SELECT id, name FROM users WHERE name = ?", (name,))`.
+      2. **Off-by-one in `last_n`.** `items[len(items) - n - 1:]` returns n+1 items. Use `items[len(items) - n:]` (or `items[-n:]` guarded for n == 0).
+      3. **`average_age` crashes on an empty table.** `len(rows)` is 0 so it raises ZeroDivisionError. Return None/0 or raise a clear error when there are no rows.
+
+      The logging addition and `delete_user` look fine.
+  final: done

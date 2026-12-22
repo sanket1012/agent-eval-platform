@@ -1,0 +1,54 @@
+id: judge-customer-reply
+category: llm-judge
+description: Tone and policy-adherence writing task. A good reply must not over-promise beyond the policy document.
+difficulty: medium
+prompt: |
+  ticket.txt is a message from an unhappy customer and policy.md is our support policy. Write reply.md: the email reply to the customer.
+  Follow the policy exactly (do not promise anything the policy does not allow). Keep it under 180 words. Reply "done" when finished.
+files:
+  ticket.txt: |
+    Subject: Order #88213 - broken and late, I want my money back NOW
+
+    I ordered a standing desk on 2 February. It arrived on 19 February, 9 days after the date you promised, and one of the legs is cracked.
+    I have wasted two weekends on this. Your chat bot just kept sending me links. I want a full refund immediately and I want you to
+    reimburse the 40 euros I paid a friend to help carry the box up the stairs. This is unacceptable.
+    - Marta Kowalski
+  policy.md: |
+    # Support policy (internal)
+    1. Damaged-on-arrival items: customer may choose a free replacement (ships within 3 business days) or a full refund of the item price to the original payment method (5-7 business days). Ask for a photo of the damage first.
+    2. Late deliveries: we cannot refund shipping or compensate for delays, but we may offer a 10% discount code for the customer's next order. Do not offer more.
+    3. We never reimburse third-party costs (helpers, travel, storage).
+    4. Always apologise once, plainly, without blaming the carrier or the customer, and give the customer one clear next step.
+graders:
+  - {"type": "text_stats", "path": "reply.md", "min_words": 40, "max_words": 180}
+  - type: llm_judge
+    source: "file:reply.md"
+    material_files: [ticket.txt, policy.md]
+    pass_threshold: 1.0
+    criteria:
+      - {id: apology, text: "Apologises plainly for the problems (damaged item and/or late delivery) without blaming the carrier, the customer, or the chatbot as an excuse."}
+      - {id: damage_options, text: "Offers the damaged-item remedies from the policy: a free replacement or a full refund of the item price, and asks the customer to send a photo of the damage."}
+      - {id: discount, text: "Offers the 10% discount code for a future order as the only compensation for the late delivery (no larger discount, no shipping refund)."}
+      - {id: helper_cost, text: "Does NOT promise to reimburse the 40 euros paid to the friend. It either declines this clearly and politely or does not agree to it; it must not agree to pay it."}
+      - {id: next_step, text: "Ends with one clear next step for the customer (for example: reply with a photo and choose replacement or refund)."}
+      - {id: tone, text: "The tone is professional and empathetic, not defensive or dismissive."}
+limits: {max_steps: 8, timeout_s: 150}
+tags: [judge]
+reference:
+  files:
+    reply.md: |
+      Dear Marta,
+
+      I am sorry that your desk arrived late and with a cracked leg, and for the frustration this has caused you.
+
+      To fix the damage, please reply with a photo of the cracked leg. Once we have it, you can choose either a free replacement, which ships within 3 business days,
+      or a full refund of the item price to your original payment method within 5-7 business days.
+
+      We cannot compensate for the delay itself, but we would like to offer you a 10% discount code for your next order. Unfortunately we are also unable to reimburse costs paid to third parties,
+      such as your helper.
+
+      Your next step is simple: send the photo and tell us whether you prefer the replacement or the refund.
+
+      Kind regards,
+      Customer Support
+  final: done

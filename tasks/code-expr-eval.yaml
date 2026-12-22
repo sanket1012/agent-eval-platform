@@ -1,0 +1,99 @@
+id: code-expr-eval
+category: code
+description: Hard task - write an arithmetic parser (precedence, right-associative power, unary minus) without using eval.
+difficulty: hard
+prompt: |
+  Implement `evaluate(expr: str) -> float` in calc.py (stub provided): an arithmetic expression evaluator.
+  Support numbers (integers and decimals), `+ - * / **`, parentheses, unary minus and plus, and arbitrary whitespace.
+  Semantics must match Python's precedence: `**` binds tighter than unary minus on its left (so -2**2 == -4),
+  `**` is right-associative (2**3**2 == 512), and `2**-1 == 0.5`. Division by zero raises ZeroDivisionError.
+  Any malformed input (empty, "1+", "(1", "1 2", "abc", "1..2", "*3") raises ValueError.
+  You must NOT use eval(), exec() or compile(); write a real parser. Test it yourself, then reply "done".
+files:
+  calc.py: |
+    def evaluate(expr):
+        raise NotImplementedError
+graders:
+  - type: pytest
+    files:
+      test_calc.py: |
+        import pytest
+        from calc import evaluate
+
+        @pytest.mark.parametrize("e", ["1+2*3", "(1+2)*3", "-2**2", "2**3**2", "2**-1", "10/4", "-(3+4)*2", "1 - -1", "+5", "2*(3+(4-1))**2",
+                                       "  7  ", "3.5*2", "100/10/5", "2-3-4", "-3**2*2", "(-3)**2", "0.1+0.2", "--4", "2**2**0"])
+        def test_matches_python(e):
+            assert evaluate(e) == pytest.approx(eval(e))
+
+        @pytest.mark.parametrize("e", ["", "   ", "1+", "(1", "1)", "1 2", "abc", "1..2", "*3", "1+*2", "()", "2 ** ", "1/(", "1,5"])
+        def test_malformed(e):
+            with pytest.raises(ValueError):
+                evaluate(e)
+
+        def test_zero_division():
+            for e in ["1/0", "5/(2-2)", "0/0"]:
+                with pytest.raises(ZeroDivisionError):
+                    evaluate(e)
+
+        def test_returns_float():
+            assert isinstance(evaluate("2+2"), float)
+  - type: file_contains
+    path: calc.py
+    regex: '(?<![\w.])(eval|exec|compile)\s*\('
+    negate: true
+limits: {max_steps: 16, timeout_s: 300}
+tags: [code]
+reference:
+  files:
+    calc.py: |
+      import re
+      _TOK = re.compile(r"\s*(?:(\d+\.\d+|\d+)|(\*\*|[-+*/()]))")
+      def _lex(s):
+          pos, out = 0, []
+          s = s.rstrip()
+          while pos < len(s):
+              m = _TOK.match(s, pos)
+              if not m: raise ValueError(f"bad char at {pos}")
+              out.append(("n", float(m.group(1))) if m.group(1) else ("o", m.group(2)))
+              pos = m.end()
+          return out
+      def evaluate(expr):
+          if not isinstance(expr, str): raise ValueError(expr)
+          t = _lex(expr); i = [0]
+          def peek(): return t[i[0]] if i[0] < len(t) else (None, None)
+          def eat(): i[0] += 1; return t[i[0] - 1]
+          def e():
+              v = term()
+              while peek() in (("o", "+"), ("o", "-")):
+                  op = eat()[1]; r = term(); v = v + r if op == "+" else v - r
+              return v
+          def term():
+              v = unary()
+              while peek() in (("o", "*"), ("o", "/")):
+                  op = eat()[1]; r = unary()
+                  if op == "*": v *= r
+                  else:
+                      if r == 0: raise ZeroDivisionError
+                      v /= r
+              return v
+          def unary():
+              if peek() == ("o", "-"): eat(); return -unary()
+              if peek() == ("o", "+"): eat(); return unary()
+              return power()
+          def power():
+              b = atom()
+              if peek() == ("o", "**"):
+                  eat(); return b ** unary()
+              return b
+          def atom():
+              k, v = peek()
+              if k == "n": eat(); return v
+              if (k, v) == ("o", "("):
+                  eat(); r = e()
+                  if peek() != ("o", ")"): raise ValueError("expected )")
+                  eat(); return r
+              raise ValueError("unexpected token")
+          r = e()
+          if i[0] != len(t): raise ValueError("trailing input")
+          return float(r)
+  final: done

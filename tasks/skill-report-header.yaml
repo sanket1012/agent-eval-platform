@@ -1,0 +1,23 @@
+id: skill-report-header
+category: skill
+description: The report convention exists only in a skill (EVAL-REPORT v2 header, Status line, bullets). Without the skill the agent cannot know it.
+difficulty: medium
+prompt: |
+  Write status.md summarising last night's build: the build passed, there were 3 lint warnings and 0 test failures.
+  Follow our team's report conventions. Reply "done" when finished.
+graders:
+  - {"type": "file_contains", "path": "status.md", "regex": "\\AEVAL-REPORT v2\\nStatus: PASS\\n"}
+  - {"type": "file_contains", "path": "status.md", "regex": "(?im)^- .*(\\b3\\b.*warn|warn.*\\b3\\b)"}
+  - {"type": "file_contains", "path": "status.md", "regex": "(?im)^- .*(\\b0\\b.*fail|\\bno\\b.*fail|fail.*\\b0\\b|fail.*\\bnone\\b)"}
+  - {"type": "file_contains", "path": "status.md", "regex": "(?im)^- .*(build.*pass|pass.*build)"}
+limits: {max_steps: 8, timeout_s: 150}
+tags: [skill]
+reference:
+  files:
+    status.md: |
+      EVAL-REPORT v2
+      Status: PASS
+      - The build passed.
+      - 3 lint warnings.
+      - 0 test failures.
+  final: done

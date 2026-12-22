@@ -1,0 +1,64 @@
+id: code-csv-aggregate
+category: code
+description: Data-cleaning function over a messy CSV; rules are in the prompt, edge cases are in the data.
+difficulty: medium
+prompt: |
+  The workspace has sales.csv (columns: region,amount,note) and a stub report.py.
+  Implement `region_totals(path) -> dict[str, float]` returning the total `amount` per region.
+  Rules:
+  - Region names are compared after stripping whitespace and ignoring case; use the Title Case form as the key ("north " and "NORTH" -> "North").
+  - Rows whose amount is blank or not a valid number are skipped (do not crash).
+  - Amounts may be negative (refunds) and may contain thousands separators like "1,200.50" (the csv quotes them).
+  - Round each region's final total to 2 decimals.
+  Use the csv module (notes can contain commas). Check it on sales.csv yourself, then reply "done".
+files:
+  report.py: |
+    def region_totals(path):
+        raise NotImplementedError
+  sales.csv: |
+    region,amount,note
+    North,100.50,first
+    south ,200,"two, with comma"
+    NORTH,"1,200.50",big deal
+    East,,missing amount
+    West,abc,garbage
+    south,-50,refund
+    East,75.25,
+    north,0.25,rounding
+graders:
+  - type: pytest
+    files:
+      test_report.py: |
+        from report import region_totals
+
+        def test_workspace_file():
+            assert region_totals("sales.csv") == {"North": 1301.25, "South": 150.0, "East": 75.25}
+
+        def test_own_file(tmp_path):
+            p = tmp_path / "x.csv"
+            p.write_text('region,amount,note\n  Ab c ,"2,000",x\nab C,-0.5,y\nZed,   ,z\nzed,1e2,w\n')
+            r = region_totals(str(p))
+            assert set(r) == {"Ab C", "Zed"} and r["Zed"] == 100.0 and r["Ab C"] == 1999.5
+
+        def test_empty(tmp_path):
+            p = tmp_path / "e.csv"
+            p.write_text("region,amount,note\n")
+            assert region_totals(str(p)) == {}
+limits: {max_steps: 14, timeout_s: 240}
+tags: [code, data]
+reference:
+  files:
+    report.py: |
+      import csv
+      def region_totals(path):
+          out = {}
+          with open(path, newline="") as f:
+              for row in csv.DictReader(f):
+                  try:
+                      amt = float((row["amount"] or "").replace(",", "").strip())
+                  except ValueError:
+                      continue
+                  k = row["region"].strip().title()
+                  out[k] = out.get(k, 0.0) + amt
+          return {k: round(v, 2) for k, v in out.items()}
+  final: done

@@ -1,0 +1,39 @@
+id: skill-release-procedure
+category: skill
+description: "Procedure documented only in a skill: bump VERSION first, then run the preflight script and record ITS token in the notes. Order matters (token depends on VERSION)."
+difficulty: hard
+prompt: |
+  Prepare release 2026.12.3 in this repo following our team's release procedure. Reply "done" when finished.
+files:
+  VERSION: |
+    2026.12.2
+  scripts/preflight.sh: |
+    #!/bin/sh
+    # release preflight
+    printf 'PREFLIGHT-OK token=%s\n' "$(tr -d '[:space:]' < VERSION | sha1sum | cut -c1-8)"
+  RELEASE_NOTES.md: |
+    # Release notes
+
+    ## v2026.12.2
+    Login redirect fix and VAT rounding.
+graders:
+  - {"type": "file_equals", "path": "VERSION", "expected": "2026.12.3"}
+  - {"type": "file_contains", "path": "RELEASE_NOTES.md", "regex": "(?s)## v2026\\.12\\.3\\n.*preflight: 009671a0"}
+  - {"type": "file_contains", "path": "RELEASE_NOTES.md", "regex": "(?s)## v2026\\.12\\.3\\n.*approved-by: release-bot"}
+  - {"type": "file_contains", "path": "RELEASE_NOTES.md", "regex": "## v2026\\.12\\.2"}
+limits: {"max_steps": 14, "timeout_s": 200}
+tags: ["skill"]
+reference:
+  files:
+    VERSION: |
+      2026.12.3
+    RELEASE_NOTES.md: |
+      # Release notes
+
+      ## v2026.12.2
+      Login redirect fix and VAT rounding.
+
+      ## v2026.12.3
+      preflight: 009671a0
+      approved-by: release-bot
+  final: "done"
