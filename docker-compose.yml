@@ -1,0 +1,54 @@
+# One command: `docker compose up --build`  (put OPENROUTER_API_KEY in .env first)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evals
+      POSTGRES_PASSWORD: evals
+      POSTGRES_DB: evals
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:55432:5432"      # dev access only (loopback)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evals -d evals"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build: ./worker
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://evals:evals@postgres:5432/evals
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MODELS_YAML: /config/models.yaml
+      SKILL_LIBRARY: /skills
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      JUDGE_MODEL: ${JUDGE_MODEL:-google/gemini-2.5-flash-lite}
+    volumes:
+      - ./config:/config:ro
+      - ./skills:/skills:ro
+      - judgecache:/var/lib/evalworker/judge_cache
+
+  api:
+    build: ./api
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://evals:evals@postgres:5432/evals
+      MODELS_YAML: /config/models.yaml
+      TASKS_DIR: /tasks
+    volumes:
+      - ./config:/config:ro
+      - ./tasks:/tasks:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
+  judgecache:

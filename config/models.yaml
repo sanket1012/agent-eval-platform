@@ -1,0 +1,58 @@
+# Model catalog. Adding a model = adding an entry here (no code change).
+# Prices are USD per 1M tokens, read from OpenRouter's public model list on 2026-12-22.
+# price_cache_read_per_m / price_cache_write_per_m are optional; when absent, cached tokens are billed at the input price
+# (a conservative default: it can only overstate cost).
+# provider: openrouter | openai_compatible (give base_url + api_key_env) | fake (tests)
+models:
+  anthropic/claude-haiku-5.5:
+    provider: openrouter
+    price_in_per_m: 0.10
+    price_out_per_m: 0.50
+    price_cache_read_per_m: 0.01
+    price_cache_write_per_m: 0.125
+  openai/gpt-4o-mini:
+    provider: openrouter
+    price_in_per_m: 0.15
+    price_out_per_m: 0.60
+    price_cache_read_per_m: 0.075
+  openai/gpt-oss-120b:          # open-weight
+    provider: openrouter
+    price_in_per_m: 0.037
+    price_out_per_m: 0.17
+    price_cache_read_per_m: 0.0185
+  google/gemini-2.5-flash-lite: # used as the LLM judge (different family from the agents under test)
+    provider: openrouter
+    price_in_per_m: 0.10
+    price_out_per_m: 0.40
+    price_cache_read_per_m: 0.01
+    price_cache_write_per_m: 0.0833
+  # --- Direct provider endpoints (OpenAI-compatible). Mix freely with OpenRouter models in one experiment: each model
+  # --- names its own endpoint and key variable. Prices are REFERENCE list prices so cost columns stay comparable across
+  # --- providers; on a free tier the real bill is $0. `api_name` is the model name the provider's API expects.
+  groq/gpt-oss-120b:            # open-weight, served by Groq
+    provider: openai_compatible
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    api_name: openai/gpt-oss-120b
+    price_in_per_m: 0.037
+    price_out_per_m: 0.17
+  gemini/gemini-3.1-flash-lite: # Google AI Studio, direct (free tier: slow and sometimes 503; fine as a judge or second model)
+    provider: openai_compatible
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+    api_name: gemini-3.1-flash-lite
+    price_in_per_m: 0.10
+    price_out_per_m: 0.40
+  fake/scripted:                # scripted local server for tests and CI, zero spend
+    provider: fake
+    price_in_per_m: 1.0
+    price_out_per_m: 2.0
+    price_cache_read_per_m: 0.1
+    price_cache_write_per_m: 1.25
+  # Example of a self-hosted open-weight model behind any OpenAI-compatible server:
+  # local/llama-3.1-8b:
+  #   provider: openai_compatible
+  #   base_url: http://host.docker.internal:11434/v1
+  #   api_key_env: LOCAL_LLM_KEY
+  #   price_in_per_m: 0
+  #   price_out_per_m: 0
