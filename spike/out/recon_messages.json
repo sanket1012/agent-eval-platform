@@ -1,0 +1,17 @@
+[
+ {
+  "role": "user",
+  "content": "Say hi.",
+  "message_uid": "de40cb2a06464cb6b39af6579ede6e68",
+  "timestamp": 1797860101.977973,
+  "_turn_token": "4d3a67d357494271bc15f8f2c850c4d8"
+ },
+ {
+  "role": "assistant",
+  "content": "recon done",
+  "reasoning": null,
+  "finish_reason": "stop",
+  "timestamp": 1797860102.1018856,
+  "_turn_token": "4d3a67d357494271bc15f8f2c850c4d8"
+ }
+]

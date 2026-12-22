@@ -1,0 +1,9 @@
+.env
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+data/
+*.pdf
+judge_validation/.cache/

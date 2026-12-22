@@ -1,0 +1,17 @@
+[
+ {
+  "role": "user",
+  "content": "What header do reports use?",
+  "message_uid": "51c2280ccd9d4328bd1699621477ef45",
+  "timestamp": 1797860059.5115569,
+  "_turn_token": "253403b2459e4175af4fe7d16522d963"
+ },
+ {
+  "role": "assistant",
+  "content": "ok",
+  "reasoning": null,
+  "finish_reason": "stop",
+  "timestamp": 1797860059.531776,
+  "_turn_token": "253403b2459e4175af4fe7d16522d963"
+ }
+]
