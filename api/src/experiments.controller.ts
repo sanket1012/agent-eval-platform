@@ -47,7 +47,8 @@ export class ExperimentsController {
   @Get()
   list() {
     return this.db.q(`SELECT e.id, e.name, e.hypothesis, e.n_trials, e.cancelled, e.created_at,
-        count(t.*) AS trials, count(*) FILTER (WHERE t.status IN ('done','error','cancelled')) AS finished
+        count(t.*)::int AS trials, (count(*) FILTER (WHERE t.status IN ('done','error','cancelled')))::int AS finished,
+        (count(*) FILTER (WHERE t.status='error'))::int AS errors
       FROM experiments e LEFT JOIN trials t ON t.experiment_id = e.id GROUP BY e.id ORDER BY e.created_at DESC`);
   }
 

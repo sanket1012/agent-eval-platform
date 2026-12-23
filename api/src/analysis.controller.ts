@@ -1,0 +1,112 @@
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { z } from 'zod';
+import { analyze, ConfigMeta, TaskMeta, TrialIn } from './analysis';
+import { Catalog } from './catalog.service';
+import { Db } from './db.service';
+
+const EstimateSchema = z.object({
+  configs: z.array(z.string()).min(1),
+  tasks: z.union([z.literal('all'), z.array(z.string()).min(1)]).default('all'),
+  n_trials: z.number().int().min(1).max(100),
+  concurrency: z.number().int().min(1).max(64).default(4),
+});
+
+// Used only when a config's harness has never produced a scored trial anywhere. Labelled as such in the response.
+const DEFAULT_TOKENS = { input: 30000, output: 3000, latency_s: 30 };
+
+@Controller('experiments')
+export class AnalysisController {
+  private readonly cache = new Map<string, unknown>();
+  constructor(private readonly db: Db, private readonly catalog: Catalog) {}
+
+  /**
+   * Leaderboard (each config with a CI) plus a paired comparison of every other config against the baseline.
+   * Everything is computed from the stored trials on request, so it is always consistent with the raw export.
+   */
+  @Get(':id/analysis')
+  async analysis(@Param('id') id: string, @Query('baseline') baseline?: string, @Query('iters') iters?: string, @Query('seed') seed?: string) {
+    const e = await this.db.one('SELECT id, name, hypothesis, n_trials, cancelled, created_at FROM experiments WHERE id=$1', [id]).catch(() => undefined);
+    if (!e) throw new NotFoundException();
+    const it = Math.min(20000, Math.max(500, Number(iters) || 10000));
+    const sd = Number.isFinite(Number(seed)) && seed !== undefined ? Number(seed) : 1234;
+
+    const fp = await this.db.one(`SELECT count(*) FILTER (WHERE status IN ('done','error'))::int AS n, max(finished_at) AS last FROM trials WHERE experiment_id=$1`, [id]);
+    const key = `${id}|${baseline ?? ''}|${it}|${sd}|${fp?.n}|${fp?.last?.toISOString?.() ?? ''}`;
+    const hit = this.cache.get(key);
+    if (hit) return hit;
+
+    const rows: TrialIn[] = await this.db.q(
+      `SELECT task_id, config_hash, trial_index, status, outcome, passed, score,
+              (usage->>'cost_usd')::float8 AS cost, (usage->>'judge_cost_usd')::float8 AS judge_cost, (usage->>'latency_s')::float8 AS latency,
+              ((usage->>'input_tokens')::float8 + (usage->>'output_tokens')::float8) AS tokens, (usage->>'steps')::float8 AS steps
+       FROM trials WHERE experiment_id=$1 AND status IN ('done','error','pending','running')`, [id]);
+    const tasks: TaskMeta[] = await this.db.q(
+      `SELECT DISTINCT ON (k.task_id) k.task_id AS id, coalesce(k.spec->>'category','general') AS category, k.spec->>'difficulty' AS difficulty,
+              EXISTS (SELECT 1 FROM jsonb_array_elements(k.spec->'graders') g WHERE g->>'type'='llm_judge') AS judge
+       FROM task_versions k WHERE k.hash IN (SELECT DISTINCT task_hash FROM trials WHERE experiment_id=$1) ORDER BY k.task_id, k.created_at DESC`, [id]);
+    const configs: ConfigMeta[] = await this.db.q(
+      `SELECT ec.config_hash AS hash, ec.label, c.spec->>'harness' AS harness, c.spec->>'model' AS model, c.spec->'settings' AS settings
+       FROM experiment_configs ec JOIN config_versions c ON c.hash=ec.config_hash WHERE ec.experiment_id=$1 ORDER BY ec.label`, [id]);
+    if (baseline && !configs.some((c) => c.hash === baseline)) throw new BadRequestException('baseline is not a config of this experiment');
+
+    const out = { experiment: e, ...analyze(rows, tasks, configs, baseline, { iters: it, seed: sd }) };
+    if (this.cache.size > 50) this.cache.clear();
+    this.cache.set(key, out);
+    return out;
+  }
+
+  /**
+   * Cost/time estimate before launching.
+   *   cost = sum over configs of  (#tasks x N) x mean_cost_per_trial(config)   + judge overhead
+   * mean_cost_per_trial comes from past scored trials of that exact config; failing that, from the average tokens of the
+   * same harness priced at the model's list price; failing that, a stated default. The basis is returned per config.
+   */
+  @Post('estimate')
+  async estimate(@Body() body: unknown) {
+    const p = EstimateSchema.safeParse(body);
+    if (!p.success) throw new BadRequestException(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+    const { configs, tasks, n_trials, concurrency } = p.data;
+    const cfgs = await this.db.q(`SELECT hash, name, version, spec->>'harness' AS harness, spec->>'model' AS model FROM config_versions WHERE hash = ANY($1)`, [configs]);
+    if (cfgs.length !== new Set(configs).size) throw new BadRequestException('unknown config hash');
+    const nTasks = tasks === 'all'
+      ? (await this.db.one('SELECT count(DISTINCT task_id)::int AS n FROM task_versions'))!.n
+      : (await this.db.one('SELECT count(DISTINCT task_id)::int AS n FROM task_versions WHERE task_id = ANY($1)', [tasks]))!.n;
+    if (!nTasks) throw new BadRequestException('no matching tasks; sync tasks first');
+
+    const byCfg = new Map((await this.db.q(
+      `SELECT config_hash, count(*)::int AS n, avg((usage->>'cost_usd')::float8) AS cost, avg((usage->>'latency_s')::float8) AS latency
+       FROM trials WHERE status='done' AND config_hash = ANY($1) GROUP BY config_hash`, [configs])).map((r) => [r.config_hash, r]));
+    const byHarness = new Map((await this.db.q(
+      `SELECT c.spec->>'harness' AS harness, count(*)::int AS n, avg((t.usage->>'input_tokens')::float8) AS tin, avg((t.usage->>'output_tokens')::float8) AS tout,
+              avg((t.usage->>'latency_s')::float8) AS latency
+       FROM trials t JOIN config_versions c ON c.hash=t.config_hash WHERE t.status='done' GROUP BY 1`)).map((r) => [r.harness, r]));
+    const judge = await this.db.one(`SELECT avg(coalesce((usage->>'judge_cost_usd')::float8,0)) AS j FROM trials WHERE status='done'`);
+    const models = this.catalog.models();
+
+    const trials = nTasks * n_trials;
+    const per = cfgs.map((c) => {
+      const h = byCfg.get(c.hash);
+      const m = models[c.model];
+      let perTrial: number, latency: number, basis: string;
+      if (h && h.n >= 5 && h.cost != null) {
+        perTrial = h.cost; latency = h.latency ?? DEFAULT_TOKENS.latency_s; basis = `history: mean of ${h.n} past trials of this config`;
+      } else if (byHarness.get(c.harness)?.n >= 5 && m?.price_in_per_m != null) {
+        const hh = byHarness.get(c.harness);
+        perTrial = (hh.tin * m.price_in_per_m + hh.tout * (m.price_out_per_m ?? 0)) / 1e6; latency = hh.latency ?? DEFAULT_TOKENS.latency_s;
+        basis = `harness average tokens (${Math.round(hh.tin)} in / ${Math.round(hh.tout)} out) x ${c.model} list price`;
+      } else {
+        perTrial = ((m?.price_in_per_m ?? 1) * DEFAULT_TOKENS.input + (m?.price_out_per_m ?? 3) * DEFAULT_TOKENS.output) / 1e6; latency = DEFAULT_TOKENS.latency_s;
+        basis = `no history: assumed ${DEFAULT_TOKENS.input} in / ${DEFAULT_TOKENS.output} out tokens x list price (rough)`;
+      }
+      return { config_hash: c.hash, label: `${c.name}@v${c.version}`, trials, cost_per_trial: perTrial, est_cost: perTrial * trials, est_trial_seconds: latency * trials, basis };
+    });
+    const judgeCost = (judge?.j ?? 0) * trials * configs.length;
+    const total = per.reduce((s, r) => s + r.est_cost, 0) + judgeCost;
+    const seconds = per.reduce((s, r) => s + r.est_trial_seconds, 0) / concurrency;
+    return {
+      trials: trials * configs.length, tasks: nTasks, n_trials, concurrency,
+      formula: 'cost = sum_configs( tasks x N x mean_cost_per_trial(config) ) + judge_overhead;  wall_time = sum(trial latency) / concurrency',
+      per_config: per, judge_overhead_usd: judgeCost, est_cost_usd: total, est_wall_minutes: seconds / 60,
+    };
+  }
+}

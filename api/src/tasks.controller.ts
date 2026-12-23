@@ -34,7 +34,10 @@ export class TasksController {
   @Get('tasks')
   tasks() {
     return this.db.q(`SELECT DISTINCT ON (task_id) task_id AS id, hash, spec->>'category' AS category, spec->>'description' AS description,
-                        spec->'tags' AS tags, created_at FROM task_versions ORDER BY task_id, created_at DESC`);
+                        spec->>'difficulty' AS difficulty, spec->'tags' AS tags,
+                        (SELECT coalesce(jsonb_agg(g->>'type'), '[]'::jsonb) FROM jsonb_array_elements(spec->'graders') g) AS graders,
+                        jsonb_array_length(coalesce(spec->'phases','[]'::jsonb)) AS n_phases, created_at
+                      FROM task_versions ORDER BY task_id, created_at DESC`);
   }
 
   @Get('tasks/:id')

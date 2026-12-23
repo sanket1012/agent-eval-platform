@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AnalysisController } from './analysis.controller';
 import { Catalog } from './catalog.service';
 import { ConfigsController } from './configs.controller';
 import { Db } from './db.service';
@@ -7,7 +8,7 @@ import { TasksController } from './tasks.controller';
 import { TrialsController } from './trials.controller';
 
 @Module({
-  controllers: [TasksController, ConfigsController, ExperimentsController, TrialsController],
+  controllers: [AnalysisController, TasksController, ConfigsController, ExperimentsController, TrialsController],
   providers: [Db, Catalog],
 })
 export class AppModule {}

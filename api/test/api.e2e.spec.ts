@@ -1,14 +1,31 @@
 /** Hits a real Postgres (skipped unless DATABASE_URL is set; run inside compose). */
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { mkdtempSync, writeFileSync } from 'fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { Db } from '../src/db.service';
 
 const run = process.env.DATABASE_URL ? describe : describe.skip;
+const MIGRATIONS = process.env.MIGRATIONS_DIR ?? join(__dirname, '..', '..', 'db', 'migrations');
+
+/** Each run gets its own throwaway database, so tests never touch (or leave debris in) the dev data. */
+async function createThrowawayDb(): Promise<{ url: string; drop: () => Promise<void> }> {
+  const base = new URL(process.env.DATABASE_URL!);
+  const name = `evals_test_${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const admin = new Client({ connectionString: base.toString() });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE "${name}"`);
+  const u = new URL(base.toString()); u.pathname = `/${name}`;
+  const c = new Client({ connectionString: u.toString() });
+  await c.connect();
+  for (const f of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) await c.query(readFileSync(join(MIGRATIONS, f), 'utf8'));
+  await c.end();
+  return { url: u.toString(), drop: async () => { await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); } };
+}
 
 run('API (real Postgres)', () => {
   let app: INestApplication;
@@ -16,7 +33,10 @@ run('API (real Postgres)', () => {
   const uniq = Date.now();   // tasks from earlier runs stay in the DB; scope assertions to this run
   const modelsYaml = join(mkdtempSync(join(tmpdir(), 'cfg-')), 'models.yaml');
 
+  let testDb: Awaited<ReturnType<typeof createThrowawayDb>>;
   beforeAll(async () => {
+    testDb = await createThrowawayDb();
+    process.env.DATABASE_URL = testDb.url;   // must be set before the Db provider is constructed
     process.env.TASKS_DIR = tasksDir;
     process.env.MODELS_YAML = modelsYaml;
     writeFileSync(modelsYaml, 'models:\n  fake/scripted: { provider: fake, price_in_per_m: 1, price_out_per_m: 2 }\n');
@@ -30,13 +50,8 @@ run('API (real Postgres)', () => {
   const created: string[] = [];
   const cfgNames: string[] = [];
   afterAll(async () => {
-    // Leave the database as we found it: stray tasks would be swept into `tasks: "all"` experiments and
-    // stray pending trials would be claimed by a running worker.
-    const db = app.get(Db);
-    await db.q('DELETE FROM experiments WHERE id = ANY($1::uuid[])', [created]);
-    await db.q('DELETE FROM task_versions WHERE task_id LIKE $1', [`%-${uniq}`]);
-    await db.q('DELETE FROM config_versions WHERE name = ANY($1)', [cfgNames]);
     await app.close();
+    await testDb.drop();
   });
 
   it('syncs tasks idempotently and reports invalid ones', async () => {
@@ -79,5 +94,40 @@ run('API (real Postgres)', () => {
     const one = (await request(http).get(`/experiments/${e.body.id}/trials`)).body[0];
     expect((await request(http).get(`/trials/${one.id}`).expect(200)).body.config.harness).toBe('minimal');
     await request(http).get('/trials/00000000-0000-0000-0000-000000000000').expect(404);
+  });
+
+  it('analysis: leaderboard + paired comparison from stored trials; estimate before launch', async () => {
+    const http = app.getHttpServer();
+    const db = app.get(Db);
+    const mk = async (name: string, settings: object) => (await request(http).post('/configs').send({ name, harness: 'minimal', model: 'fake/scripted', settings }).expect(201)).body.hash as string;
+    const base = await mk(`an-base-${uniq}`, { memory: false });
+    const cand = await mk(`an-cand-${uniq}`, { memory: true });
+    const taskIds = (await request(http).get('/tasks')).body.filter((t: any) => t.id.endsWith(`-${uniq}`)).map((t: any) => t.id);
+    const e = (await request(http).post('/experiments').send({ name: 'an', n_trials: 3, configs: [base, cand], tasks: taskIds }).expect(201)).body;
+
+    const before = await request(http).post('/experiments/estimate').send({ configs: [base, cand], n_trials: 5 }).expect(201);
+    expect(before.body.trials).toBe(taskIds.length * 2 * 5);
+    expect(before.body.per_config[0].basis).toMatch(/no history|history|harness/);
+    expect(typeof before.body.est_cost_usd).toBe('number');
+
+    // act as a worker: candidate passes the first task, baseline never does
+    const usage = (cost: number) => JSON.stringify({ cost_usd: cost, latency_s: 5, input_tokens: 100, output_tokens: 10, steps: 2 });
+    await db.q(`UPDATE trials SET status='done', outcome='completed', passed=(config_hash=$2 AND task_id=$3), score=(CASE WHEN config_hash=$2 AND task_id=$3 THEN 1 ELSE 0 END),
+                usage=$4::jsonb, finished_at=now() WHERE experiment_id=$1`, [e.id, cand, taskIds[0], usage(0.01)]);
+    const a = (await request(http).get(`/experiments/${e.id}/analysis`).expect(200)).body;
+    expect(a.leaderboard).toHaveLength(2);
+    expect(a.comparisons).toHaveLength(1);
+    expect(typeof a.leaderboard[0].pass_rate.est).toBe('number');
+    const pass = a.comparisons[0].subsets.all.pass;
+    expect(pass.delta.est).toBeCloseTo(1 / taskIds.length, 10);
+    expect(pass.mcnemar.b_only).toBe(1);
+    expect(a.method.ci).toMatch(/bootstrap/);
+    // asking for a baseline that is not in the experiment is a client error; unknown experiment is a 404
+    await request(http).get(`/experiments/${e.id}/analysis?baseline=nope`).expect(400);
+    await request(http).get('/experiments/00000000-0000-0000-0000-000000000000/analysis').expect(404);
+    // now that the config has history, the estimate switches basis
+    const after = await request(http).post('/experiments/estimate').send({ configs: [cand], n_trials: 5 }).expect(201);
+    expect(after.body.per_config[0].basis).toMatch(/history/);
+    await request(http).post('/experiments/estimate').send({ configs: ['nope'], n_trials: 5 }).expect(400);
   });
 });
