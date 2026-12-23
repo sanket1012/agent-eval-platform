@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '../components/PageHeader.vue';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api';
@@ -60,24 +61,19 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
 <template>
   <div v-if="error" class="alert err">{{ error }}</div>
   <template v-if="t">
-    <div class="page-head">
-      <div>
-        <p class="sub crumbs"><RouterLink to="/experiments">Experiments</RouterLink> / <RouterLink :to="{ name: 'experiment', params: { id: t.experiment_id }, query: { tab: 'trials' } }">{{ expCode(t.experiment_seq) }}</RouterLink> / trial</p>
-        <h1>{{ t.task_id }} <span class="muted" style="font-weight: 400">· trial {{ t.trial_index }}</span></h1>
-        <p class="sub">{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }} · <span v-for="(v, k) in t.config.settings" :key="k" class="chip">{{ k }}={{ v }}</span></p>
-      </div>
-      <div>
-        <span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'" style="font-size: 14px">{{ t.passed ? 'PASSED' : 'FAILED' }} · score {{ t.score?.toFixed(2) }}</span>
-        <span v-else class="badge b-bad" style="font-size: 14px">{{ t.status.toUpperCase() }}</span>
-      </div>
-    </div>
-
+    <PageHeader :back="`/experiments/${t.experiment_id}?tab=trials`">
+      <template #title><span class="code">{{ expCode(t.experiment_seq) }}</span>{{ t.task_id }} <span class="muted" style="font-weight: 400">· trial {{ t.trial_index }}</span></template>
+      <template #caption>{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }}</template>
+      <span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'">{{ t.passed ? 'Passed' : 'Failed' }} · score {{ t.score?.toFixed(2) }}</span>
+      <span v-else class="badge b-bad">{{ t.status }}</span>
+    </PageHeader>
+    <div class="page-content">
     <div v-if="t.status === 'error'" class="alert err"><b>Infrastructure error ({{ t.error_class }}):</b> {{ t.error_message }} Excluded from scores.</div>
     <div v-if="t.outcome && t.outcome !== 'completed'" class="alert warn">Ended with <b>{{ t.outcome }}</b>: counted as an agent failure.</div>
 
-    <div class="grid3">
+    <div class="grid3 top">
       <div class="card"><h3>Usage</h3>
-        <table><tbody>
+        <table class="kv plain"><tbody>
           <tr><td>Cost</td><td class="num">{{ usd(u?.cost_usd) }}<span v-if="u?.judge_cost_usd" class="muted"> + {{ usd(u.judge_cost_usd) }} judge</span></td></tr>
           <tr><td>Latency</td><td class="num">{{ secs(u?.latency_s) }}</td></tr>
           <tr><td>Tokens in / out</td><td class="num">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</td></tr>
@@ -85,7 +81,7 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
           <tr><td>Model calls · tool steps</td><td class="num">{{ u?.api_calls ?? '–' }} · {{ u?.steps ?? '–' }}</td></tr>
         </tbody></table></div>
       <div class="card"><h3>Execution</h3>
-        <table><tbody>
+        <table class="kv plain"><tbody>
           <tr><td>Outcome</td><td class="num">{{ t.outcome ?? '–' }}</td></tr><tr><td>Attempts</td><td class="num">{{ t.attempts }} / {{ t.max_attempts }}</td></tr>
           <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr><tr><td>Tool calls · errors</td><td class="num">{{ nCalls }} · <span :class="{ bad: nErr }">{{ nErr }}</span></td></tr>
           <tr><td title="Fingerprint of the exact skill text the agent could read. Two trials are only comparable if their digests match.">Skills seen</td><td class="num"><span v-if="t.harness_meta?.skills?.digest" class="mono">{{ t.harness_meta.skills.installed.length }} · {{ t.harness_meta.skills.digest }}</span><span v-else-if="t.harness_meta?.skills" class="muted">none installed</span><span v-else class="muted" title="This trial ran before skill digests were recorded">not recorded</span></td></tr>
@@ -145,16 +141,19 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
       <details class="card"><summary>Task as run (version {{ t.task_hash }})</summary><pre class="block light">{{ JSON.stringify(t.task, null, 2) }}</pre></details>
       <details class="card"><summary>Config as run (version {{ t.config_hash }})</summary><pre class="block light">{{ JSON.stringify(t.config, null, 2) }}</pre><div v-if="t.harness_meta" class="hint">Harness metadata (tools, system prompt) is stored with the trace.</div></details>
     </div>
+    </div>
   </template>
 </template>
 
 <style scoped>
-.sq { width: 12px; height: 12px; border-radius: 2px; display: inline-block; background: #cbd3e1; }
-.sq.msg, .key.msg { background: #3b5bdb; } .sq.tool, .key.tool { background: #2f9e6b; } .sq.err, .key.err { background: #d64545; } .sq.special, .key.special { background: #9c36b5; } .sq.phase, .key.phase { background: #1c2330; }
+.top { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) minmax(220px, .8fr); } @media (max-width: 1100px) { .top { grid-template-columns: 1fr; } }
+.kv td:first-child { white-space: nowrap; color: var(--ink3); } .kv td { padding: 6px 8px; } .kv td.num { white-space: normal; }
+.sq { width: 12px; height: 12px; border-radius: 2px; display: inline-block; background: var(--line-input); }
+.sq.msg, .key.msg { background: var(--primary); } .sq.tool, .key.tool { background: var(--good-solid); } .sq.err, .key.err { background: var(--bad-solid); } .sq.special, .key.special { background: #7a5af8; } .sq.phase, .key.phase { background: var(--ink); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .ev { border-left: 3px solid var(--line); padding: 4px 0 8px 14px; margin: 10px 0; }
-.ev.tool { border-left-color: #2f9e6b; } .ev.msg { border-left-color: #3b5bdb; } .ev.phase { border-left-color: #1c2330; } .ev.note { border-left-color: #9c36b5; }
+.ev.tool { border-left-color: var(--good-solid); } .ev.msg { border-left-color: var(--primary); } .ev.phase { border-left-color: var(--ink); } .ev.note { border-left-color: #7a5af8; }
 .evh { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
-.bubble { white-space: pre-wrap; word-break: break-word; background: #eef2ff; border-radius: 8px; padding: 9px 12px; } .bubble.user { background: #f3f5f9; } .bubble.system { background: #fff7e6; font-size: 12.5px; }
-pre.res.bad { border-left: 3px solid #d64545; }
+.bubble { white-space: pre-wrap; word-break: break-word; background: var(--primary-bg); border-radius: 8px; padding: 9px 12px; } .bubble.user { background: var(--gray100); } .bubble.system { background: var(--warn-bg); font-size: 12.5px; }
+pre.res.bad { border-left: 3px solid var(--bad-solid); }
 </style>

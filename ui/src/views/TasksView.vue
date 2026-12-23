@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
+import PageHeader from '../components/PageHeader.vue';
 import type { TaskDetail, TaskRow } from '../types';
 
 const tasks = ref<TaskRow[]>([]);
@@ -27,15 +28,13 @@ async function sync() {
 </script>
 
 <template>
-  <div class="page-head">
-    <div><h1>Tasks</h1><p class="sub">{{ tasks.length }} tasks</p></div>
-    <div class="row"><span v-if="msg" class="muted">{{ msg }}</span><button class="btn" @click="sync">Sync from tasks/ folder</button></div>
-  </div>
+  <PageHeader title="Tasks" :caption="`${tasks.length} tasks`"><span v-if="msg" class="muted">{{ msg }}</span><button class="btn" @click="sync">Sync from tasks/ folder</button></PageHeader>
+  <div class="page-content">
   <div class="card row">
     <span class="muted">Grader mix:</span><span v-for="[g, n] in graderMix" :key="g" class="chip">{{ g }} × {{ n }}</span>
-    <span class="spacer" /><select v-model="filter" style="width: 180px"><option value="">All categories</option><option v-for="c in cats" :key="c">{{ c }}</option></select>
+    <span class="spacer" /><label class="inline-select">Category<select v-model="filter"><option value="">All</option><option v-for="c in cats" :key="c">{{ c }}</option></select></label>
   </div>
-  <div class="card" style="padding: 0">
+  <div class="card flush">
     <table>
       <thead><tr><th>Task</th><th>Category</th><th>Graders</th><th>Description</th></tr></thead>
       <tbody>
@@ -44,7 +43,7 @@ async function sync() {
             <td><b>{{ t.id }}</b><span v-if="t.n_phases" class="chip" style="margin-left: 6px">{{ t.n_phases }} phases</span></td><td>{{ t.category }}</td>
             <td><span v-for="g in [...new Set(t.graders)]" :key="g" class="chip" :class="{ 'b-warn': g === 'llm_judge' }">{{ g }}</span></td><td class="muted">{{ t.description }}</td>
           </tr>
-          <tr v-if="open === t.id"><td colspan="4" style="background: #fafbfd">
+          <tr v-if="open === t.id"><td colspan="4" style="background: var(--gray50)">
             <div v-if="!detail" class="muted">Loading…</div>
             <div v-else>
               <h3>Prompt</h3><pre class="block light">{{ detail.spec.prompt ?? detail.spec.phases?.map((p, i) => `[phase ${i + 1}]\n${p}`).join('\n\n') }}</pre>
@@ -55,5 +54,6 @@ async function sync() {
         </template>
       </tbody>
     </table>
+  </div>
   </div>
 </template>

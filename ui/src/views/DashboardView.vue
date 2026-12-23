@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import DesignFormula from '../components/DesignFormula.vue';
+import PageHeader from '../components/PageHeader.vue';
 import KpiTile from '../components/KpiTile.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import { dt, etaMinutes, expCode, expState, usd } from '../format';
@@ -18,18 +19,16 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
 </script>
 
 <template>
-  <div class="page-head">
-    <div><h1>Dashboard</h1><p class="sub">Live status<span v-if="updated"> · updated {{ updated }}</span></p></div>
-    <RouterLink class="btn primary" to="/new">New experiment</RouterLink>
-  </div>
+  <PageHeader title="Dashboard" :caption="updated ? `Live status · updated ${updated}` : 'Live status'"><RouterLink class="btn primary" to="/new">New experiment</RouterLink></PageHeader>
+  <div class="page-content">
   <div v-if="state.error" class="alert err">Cannot reach the API: {{ state.error }}</div>
 
-  <div class="tiles">
-    <KpiTile label="Experiments" :value="state.rows.length" :sub="`${inProgress.length} in progress · ${completed.length} completed`" to="/experiments" />
-    <KpiTile label="Trials finished" :value="totals.finished" :sub="`of ${totals.trials} created`" tone="good" />
-    <KpiTile label="Running / queued" :value="`${totals.running} / ${totals.pending}`" :sub="totals.running ? 'workers are busy' : totals.pending ? 'waiting for a worker' : 'idle'" :tone="totals.pending && !totals.running ? 'warn' : undefined" />
-    <KpiTile label="Infra errors" :value="totals.errors" :sub="totals.errors ? 'excluded from scores' : 'none'" :tone="totals.errors ? 'bad' : undefined" />
-    <KpiTile label="Total spend" :value="usd(totals.cost)" sub="agents + judge, all experiments" />
+  <div class="grid5">
+    <KpiTile label="Experiments" :value="state.rows.length" :sub="`${inProgress.length} in progress · ${completed.length} completed`" to="/experiments" tone="primary" icon="flask" />
+    <KpiTile label="Trials finished" :value="totals.finished" :sub="`of ${totals.trials} created`" tone="success" icon="check" />
+    <KpiTile label="Running / queued" :value="`${totals.running} / ${totals.pending}`" :sub="totals.running ? 'workers are busy' : totals.pending ? 'waiting for a worker' : 'idle'" tone="warning" icon="activity" />
+    <KpiTile label="Infra errors" :value="totals.errors" :sub="totals.errors ? 'excluded from scores' : 'none'" :tone="totals.errors ? 'error' : 'success'" icon="alert" />
+    <KpiTile label="Total spend" :value="usd(totals.cost)" sub="agents + judge, all experiments" tone="primary" icon="dollar" />
   </div>
 
   <h2 class="section">In progress <span class="count">{{ inProgress.length }}</span></h2>
@@ -55,7 +54,7 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
   </div>
 
   <h2 class="section">Finished <span class="count">{{ finishedRows.length }}</span></h2>
-  <div class="card" style="padding: 0; overflow-x: auto">
+  <div class="card flush">
     <table>
       <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Trials</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
       <tbody>
@@ -73,8 +72,9 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
 
   <template v-if="withErrors.length">
     <h2 class="section">Needs attention</h2>
-    <div class="alert warn">
+    <div class="alert action">
       <div v-for="r in withErrors" :key="r.id"><RouterLink :to="`/experiments/${r.id}?tab=trials`"><b>{{ expCode(r.seq) }}</b></RouterLink>: {{ r.errors }} infra error(s), excluded from scores.</div>
     </div>
   </template>
+  </div>
 </template>

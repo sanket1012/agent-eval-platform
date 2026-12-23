@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { api } from '../api';
+import PageHeader from '../components/PageHeader.vue';
 import DesignFormula from '../components/DesignFormula.vue';
 import { harnessName, modelParts, settingChips, usd } from '../format';
 import type { ConfigVersion, Estimate, TaskRow } from '../types';
@@ -67,7 +68,8 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
 </script>
 
 <template>
-  <div class="page-head"><div><h1>New experiment</h1><p class="sub">Cost updates as you choose.</p></div></div>
+  <PageHeader title="New experiment" caption="Cost updates as you choose." />
+  <div class="page-content">
   <div class="grid2" style="align-items: start">
     <div>
       <div class="card">
@@ -111,7 +113,7 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
       </div>
     </div>
 
-    <div style="position: sticky; top: 12px">
+    <div style="position: sticky; top: 92px">
       <div class="card">
         <h2>Plan</h2>
         <DesignFormula :configs="picked.length" :tasks="taskCount" :trials="n" style="margin-bottom: 12px" />
@@ -134,5 +136,6 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
       <div v-if="submitErr" class="alert err">{{ submitErr }}</div>
       <button class="btn primary" :disabled="!canLaunch" @click="launch">{{ busy ? 'Launching…' : 'Launch experiment' }}</button>
     </div>
+  </div>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
+import PageHeader from '../components/PageHeader.vue';
 import { RouterLink } from 'vue-router';
 import { harnessName, modelParts, settingChips, shortHash } from '../format';
 import type { ConfigVersion, ModelEntry } from '../types';
@@ -38,15 +39,16 @@ async function create() {
 </script>
 
 <template>
-  <div class="page-head"><div><h1>Configs</h1><p class="sub">Harness × model × settings. Immutable: a change makes a new version.</p></div></div>
-  <div class="grid2" style="grid-template-columns: 1.9fr 1fr; align-items: start">
-    <div class="card" style="padding: 0">
-      <table>
+  <PageHeader title="Configs" caption="Harness × model × settings. A change makes a new version." />
+  <div class="page-content">
+  <div class="grid2" style="grid-template-columns: minmax(0, 3fr) minmax(300px, 1fr); align-items: start">
+    <div class="card flush">
+      <table class="compact">
         <thead><tr><th>Config</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>
         <tbody>
           <tr v-for="c in configs" :key="c.hash">
-            <td><b>{{ c.name }}</b> <span class="muted">v{{ c.version }}</span><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
-            <td>{{ harnessName(c.spec.harness) }}</td>
+            <td class="nowrap"><b>{{ c.name }}</b> <span class="muted">v{{ c.version }}</span><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
+            <td class="nowrap">{{ harnessName(c.spec.harness) }}</td>
             <td><span class="mono nowrap">{{ modelParts(c.spec.model).name }}</span><div class="hint">{{ modelParts(c.spec.model).provider }}</div></td>
             <td><span class="chip" :class="`t-${settingChips(c.spec.settings).memory.tone}`">{{ settingChips(c.spec.settings).memory.text }}</span></td>
             <td><span class="chip" :class="`t-${settingChips(c.spec.settings).skills.tone}`">{{ settingChips(c.spec.settings).skills.text }}</span></td>
@@ -61,7 +63,7 @@ async function create() {
       <h2>Create a config</h2>
       <label class="field"><span>Name</span><input v-model="form.name" type="text" placeholder="e.g. hermes-gpt4omini-ms" />
         <div class="hint">Same name, new content = next version.</div></label>
-      <div class="grid2">
+      <div>
         <label class="field"><span>Harness</span><select v-model="form.harness"><option v-for="h in harnesses" :key="h">{{ h }}</option></select></label>
         <label class="field"><span>Model</span><select v-model="form.model"><option v-for="(_, m) in models" :key="m">{{ m }}</option></select><div class="hint">{{ price(form.model) }}</div></label>
       </div>
@@ -74,5 +76,6 @@ async function create() {
       <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }} <RouterLink to="/new">Use in an experiment →</RouterLink></div>
       <button class="btn primary" :disabled="!form.name.trim() || !form.model" @click="create">Create</button>
     </div>
+  </div>
   </div>
 </template>

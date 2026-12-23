@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-defineProps<{ label: string; value: string | number; sub?: string; tone?: 'good' | 'warn' | 'bad'; to?: string }>();
+import Icon from './Icon.vue';
+
+/** Large summary card: label, big value, subtitle, status colour on the top border, icon at the right. */
+defineProps<{ label: string; value: string | number; sub?: string; tone?: 'success' | 'warning' | 'error' | 'primary'; icon?: string; to?: string }>();
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'div'" :to="to" class="tile" :class="[tone, { link: !!to }]">
-    <small>{{ label }}</small>
-    <div class="kpi">{{ value }}</div>
-    <div v-if="sub" class="hint">{{ sub }}</div>
+  <component :is="to ? RouterLink : 'div'" :to="to" class="summary" :class="[tone ?? 'neutral', { link: !!to }]">
+    <div>
+      <div class="overline">{{ label }}</div>
+      <div class="value">{{ value }}</div>
+      <div v-if="sub" class="sub2">{{ sub }}</div>
+    </div>
+    <div v-if="icon" class="icon-box"><Icon :name="icon" /></div>
   </component>
 </template>

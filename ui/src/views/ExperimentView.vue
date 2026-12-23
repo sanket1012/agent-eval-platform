@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
+import PageHeader from '../components/PageHeader.vue';
 import ComparisonCard from '../components/ComparisonCard.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import ProgressBar from '../components/ProgressBar.vue';
@@ -54,18 +55,14 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
 <template>
   <div v-if="error && !exp" class="alert err">{{ error }}</div>
   <template v-if="exp">
-    <div class="page-head">
-      <div>
-        <p class="sub crumbs"><RouterLink to="/experiments">Experiments</RouterLink> / {{ expCode(exp.seq) }}</p>
-        <h1><span class="code">{{ expCode(exp.seq) }}</span> {{ exp.name }}</h1>
-        <p class="sub">created {{ dt(exp.created_at) }} · <span class="mono" :title="exp.id">id {{ exp.id.slice(0, 8) }}</span></p>
-      </div>
-      <div class="row">
-        <a class="btn small" :href="api.exportUrl(id, 'csv')">Export CSV</a><a class="btn small" :href="api.exportUrl(id, 'json')">Export JSON</a>
-        <a class="btn small" :href="api.analysisUrl(id, baseline)">Analysis JSON</a>
-        <button v-if="running" class="btn small danger" @click="cancel">Cancel</button>
-      </div>
-    </div>
+    <PageHeader back="/experiments">
+      <template #title><span class="code">{{ expCode(exp.seq) }}</span>{{ exp.name }}</template>
+      <template #caption>created {{ dt(exp.created_at) }} · <span class="mono" :title="exp.id">id {{ exp.id.slice(0, 8) }}</span></template>
+      <a class="btn small" :href="api.exportUrl(id, 'csv')">Export CSV</a><a class="btn small" :href="api.exportUrl(id, 'json')">Export JSON</a>
+      <a class="btn small" :href="api.analysisUrl(id, baseline)">Analysis JSON</a>
+      <button v-if="running" class="btn small danger" @click="cancel">Cancel</button>
+    </PageHeader>
+    <div class="page-content">
     <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued; this page updates itself.</div>
     <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
     <HypothesisCard :text="exp.hypothesis" />
@@ -84,7 +81,7 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
       <div class="card"><h2>Pass rate by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0) + '%'" :label-width="210" />
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
-      <div class="card" style="padding: 0; overflow-x: auto">
+      <div class="card flush">
         <table>
           <thead><tr><th>Config</th><th class="num">Pass rate</th><th class="num">Mean score</th><th class="num">$ / trial</th><th class="num">$ / pass</th><th class="num">Latency p50 / p95</th><th class="num">Tokens / trial</th><th class="num">Flaky tasks</th><th class="num">Infra errors</th></tr></thead>
           <tbody>
@@ -104,8 +101,7 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
 
     <template v-if="tab === 'compare' && analysis">
       <div class="card row">
-        <span><b>Baseline:</b></span>
-        <select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select>
+        <label class="inline-select">Baseline<select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select></label>
         <span class="muted">Others are compared to it, task by task.</span>
       </div>
       <ComparisonCard v-for="c in analysis.comparisons" :key="c.candidate.hash" :cmp="c" :experiment-id="id" />
@@ -115,13 +111,13 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
 
     <template v-if="tab === 'trials'">
       <div class="card row">
-        <select v-model="f.config" style="width: 240px"><option value="">All configs</option><option v-for="c in exp.configs" :key="c.config_hash" :value="c.config_hash">{{ c.label }}</option></select>
-        <input v-model="f.task" type="text" placeholder="task id" style="width: 220px" />
-        <select v-model="f.status" style="width: 150px"><option value="">Any status</option><option>done</option><option>error</option><option>pending</option><option>running</option></select>
-        <select v-model="f.verdict" style="width: 150px"><option value="">Pass or fail</option><option value="pass">Passed</option><option value="fail">Failed</option></select>
+        <label class="inline-select">Config<select v-model="f.config"><option value="">All</option><option v-for="c in exp.configs" :key="c.config_hash" :value="c.config_hash">{{ c.label }}</option></select></label>
+        <label class="inline-select">Task<input v-model="f.task" type="text" placeholder="task id" style="width: 200px" /></label>
+        <label class="inline-select">Status<select v-model="f.status"><option value="">Any</option><option>done</option><option>error</option><option>pending</option><option>running</option></select></label>
+        <label class="inline-select">Result<select v-model="f.verdict"><option value="">Any</option><option value="pass">Passed</option><option value="fail">Failed</option></select></label>
         <span class="muted">{{ shownTrials.length }} trials</span>
       </div>
-      <div class="card" style="padding: 0; overflow-x: auto">
+      <div class="card flush">
         <table>
           <thead><tr><th>Task</th><th>Config</th><th class="num">#</th><th>Result</th><th>Outcome</th><th class="num">Score</th><th class="num">Tries</th><th class="num">Cost</th><th class="num">Time</th><th class="num">Tokens</th><th /></tr></thead>
           <tbody>
@@ -137,5 +133,6 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
         </table>
       </div>
     </template>
+    </div>
   </template>
 </template>
