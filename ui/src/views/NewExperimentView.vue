@@ -2,7 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { api } from '../api';
-import { usd } from '../format';
+import DesignFormula from '../components/DesignFormula.vue';
+import { harnessName, modelParts, settingChips, usd } from '../format';
 import type { ConfigVersion, Estimate, TaskRow } from '../types';
 
 const router = useRouter();
@@ -59,7 +60,7 @@ async function launch() {
       name: name.value.trim(), hypothesis: hypothesis.value.trim() || undefined, n_trials: n.value, max_attempts: maxAttempts.value,
       configs: picked.value, tasks: taskMode.value === 'all' ? 'all' : pickedTasks.value,
     });
-    router.push(`/experiments/${r.id}`);
+    router.push({ path: `/experiments/${r.id}`, query: { launched: '1' } });
   } catch (e) { submitErr.value = (e as Error).message; } finally { busy.value = false; }
 }
 const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 && taskCount.value >= 1 && !busy.value);
@@ -70,7 +71,8 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
   <div class="grid2" style="align-items: start">
     <div>
       <div class="card">
-        <label class="field"><span>Name</span><input v-model="name" type="text" placeholder="e.g. hermes memory+skills on vs off" /></label>
+        <label class="field"><span>Title</span><input v-model="name" type="text" placeholder="Short and specific, e.g. Memory on vs off (Hermes, Haiku)" />
+          <div class="hint">The experiment is numbered automatically (EXP-001, EXP-002, …); the title says what it is about.</div></label>
         <label class="field"><span>Hypothesis</span>
           <textarea v-model="hypothesis" placeholder="What do you expect, and why? Written before seeing results." />
           <div class="hint">Stated up front so the result can be judged against it, not rationalised after.</div></label>
@@ -82,18 +84,21 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
         </div>
       </div>
       <div class="card">
-        <h2>Configs <span class="muted" style="font-weight: 400">({{ picked.length }} selected)</span></h2>
+        <h2>1 · Configs <span class="muted" style="font-weight: 400">({{ picked.length }} selected, pick at least two)</span></h2>
         <label v-for="c in configs" :key="c.hash" style="display: flex; gap: 8px; padding: 5px 0; align-items: flex-start">
           <input v-model="picked" type="checkbox" :value="c.hash" style="margin-top: 4px" />
           <span><b>{{ c.name }}</b><span class="muted"> @v{{ c.version }}</span><br />
-            <span class="chip">{{ c.spec.harness }}</span><span class="chip">{{ c.spec.model }}</span>
-            <span v-for="(v, k) in c.spec.settings" :key="k" class="chip">{{ k }}={{ v }}</span></span>
+            <span class="chip">{{ harnessName(c.spec.harness) }}</span><span class="chip">{{ modelParts(c.spec.model).name }}</span>
+            <span class="chip" :class="`t-${settingChips(c.spec.settings).memory.tone}`">memory {{ settingChips(c.spec.settings).memory.text.toLowerCase() }}</span>
+            <span class="chip" :class="`t-${settingChips(c.spec.settings).skills.tone}`">skills {{ settingChips(c.spec.settings).skills.text.toLowerCase() }}</span>
+            <span class="chip">temp {{ settingChips(c.spec.settings).temperature }}</span>
+            <span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></span>
         </label>
         <div v-if="!configs.length" class="muted">No configs yet.</div>
         <div class="hint" style="margin-top: 8px">Need another? <RouterLink to="/configs">Create a config</RouterLink>.</div>
       </div>
       <div class="card">
-        <h2>Tasks</h2>
+        <h2>2 · Tasks</h2>
         <div class="seg" style="margin-bottom: 10px">
           <button :class="{ on: taskMode === 'all' }" @click="taskMode = 'all'">All ({{ tasks.length }})</button>
           <button :class="{ on: taskMode === 'some' }" @click="taskMode = 'some'">Choose…</button>
@@ -110,10 +115,11 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
     <div style="position: sticky; top: 12px">
       <div class="card">
         <h2>Plan</h2>
+        <DesignFormula :configs="picked.length" :tasks="taskCount" :trials="n" style="margin-bottom: 12px" />
         <div class="grid3" style="margin-bottom: 8px">
-          <div><div class="kpi">{{ totalTrials || '–' }}</div><small class="muted">trials</small></div>
           <div><div class="kpi">{{ est ? usd(est.est_cost_usd) : '–' }}</div><small class="muted">est. cost</small></div>
           <div><div class="kpi">{{ est ? Math.max(1, Math.round(est.est_wall_minutes)) : '–' }}<small> min</small></div><small class="muted">est. time (parallelism {{ est?.concurrency ?? 4 }})</small></div>
+          <div><div class="kpi">{{ totalTrials || '–' }}</div><small class="muted">trials to run</small></div>
         </div>
         <div v-if="estErr" class="alert err">{{ estErr }}</div>
         <div v-for="p in problems" :key="p" class="alert warn">{{ p }}</div>

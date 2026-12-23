@@ -5,7 +5,9 @@ import { api } from '../api';
 import ComparisonCard from '../components/ComparisonCard.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import ProgressBar from '../components/ProgressBar.vue';
-import { ciText, compact, dt, pct, secs, usd } from '../format';
+import DesignMatrix from '../components/DesignMatrix.vue';
+import HypothesisCard from '../components/HypothesisCard.vue';
+import { ciText, compact, dt, expCode, pct, secs, usd } from '../format';
 import type { Analysis, ExperimentDetail, TrialRow } from '../types';
 
 const props = defineProps<{ id: string }>();
@@ -54,9 +56,9 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
   <template v-if="exp">
     <div class="page-head">
       <div>
-        <h1>{{ exp.name }}</h1>
-        <p v-if="exp.hypothesis" class="sub"><b>Hypothesis:</b> {{ exp.hypothesis }}</p>
-        <p class="sub">N = {{ exp.n_trials }} per task per config · created {{ dt(exp.created_at) }} · <span class="mono">{{ exp.id }}</span></p>
+        <p class="sub crumbs"><RouterLink to="/experiments">Experiments</RouterLink> / {{ expCode(exp.seq) }}</p>
+        <h1><span class="code">{{ expCode(exp.seq) }}</span> {{ exp.name }}</h1>
+        <p class="sub">created {{ dt(exp.created_at) }} · <span class="mono" :title="exp.id">id {{ exp.id.slice(0, 8) }}</span></p>
       </div>
       <div class="row">
         <a class="btn small" :href="api.exportUrl(id, 'csv')">Export CSV</a><a class="btn small" :href="api.exportUrl(id, 'json')">Export JSON</a>
@@ -64,6 +66,9 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
         <button v-if="running" class="btn small danger" @click="cancel">Cancel</button>
       </div>
     </div>
+    <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued and workers pick them up automatically; this page refreshes itself. You can also follow progress on the <RouterLink to="/dashboard">dashboard</RouterLink>.</div>
+    <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
+    <HypothesisCard :text="exp.hypothesis" />
     <div class="card">
       <div class="row"><b>{{ count('done') + count('error') + count('cancelled') }} / {{ total }}</b> trials finished
         <span v-if="running" class="badge b-warn">running</span><span v-else-if="exp.cancelled" class="badge b-neutral">cancelled</span><span v-else class="badge b-good">finished</span>

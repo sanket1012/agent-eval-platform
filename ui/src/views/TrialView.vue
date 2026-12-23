@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api';
-import { compact, dt, parseToolResult, secs, truncate, usd } from '../format';
+import { compact, dt, expCode, parseToolResult, secs, truncate, usd } from '../format';
 import type { TraceEvent, TrialDetail } from '../types';
 
 const props = defineProps<{ id: string }>();
@@ -62,7 +62,7 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
   <template v-if="t">
     <div class="page-head">
       <div>
-        <p class="sub"><RouterLink :to="{ name: 'experiment', params: { id: t.experiment_id }, query: { tab: 'trials' } }">← experiment</RouterLink></p>
+        <p class="sub crumbs"><RouterLink to="/experiments">Experiments</RouterLink> / <RouterLink :to="{ name: 'experiment', params: { id: t.experiment_id }, query: { tab: 'trials' } }">{{ expCode(t.experiment_seq) }}</RouterLink> / trial</p>
         <h1>{{ t.task_id }} <span class="muted" style="font-weight: 400">· trial {{ t.trial_index }}</span></h1>
         <p class="sub">{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }} · <span v-for="(v, k) in t.config.settings" :key="k" class="chip">{{ k }}={{ v }}</span></p>
       </div>
@@ -88,6 +88,7 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
         <table><tbody>
           <tr><td>Outcome</td><td class="num">{{ t.outcome ?? '–' }}</td></tr><tr><td>Attempts</td><td class="num">{{ t.attempts }} / {{ t.max_attempts }}</td></tr>
           <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr><tr><td>Tool calls · errors</td><td class="num">{{ nCalls }} · <span :class="{ bad: nErr }">{{ nErr }}</span></td></tr>
+          <tr><td title="Fingerprint of the exact skill text the agent could read. Two trials are only comparable if their digests match.">Skills seen</td><td class="num"><span v-if="t.harness_meta?.skills?.digest" class="mono">{{ t.harness_meta.skills.installed.length }} · {{ t.harness_meta.skills.digest }}</span><span v-else-if="t.harness_meta?.skills" class="muted">none installed</span><span v-else class="muted" title="This trial ran before skill digests were recorded">not recorded</span></td></tr>
         </tbody></table>
         <div v-if="t.attempt_log.length" style="margin-top: 6px"><div class="hint">Earlier attempts that failed and were retried:</div>
           <div v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">#{{ a.attempt }} {{ a.error_class }}</div></div></div>

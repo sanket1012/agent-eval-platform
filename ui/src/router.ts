@@ -3,7 +3,9 @@ import { createRouter, createWebHistory } from 'vue-router';
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'experiments', component: () => import('./views/ExperimentsView.vue') },
+    { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
+    { path: '/dashboard', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
+    { path: '/experiments', name: 'experiments', component: () => import('./views/ExperimentsView.vue') },
     { path: '/new', name: 'new', component: () => import('./views/NewExperimentView.vue') },
     { path: '/experiments/:id', name: 'experiment', component: () => import('./views/ExperimentView.vue'), props: true },
     { path: '/trials/:id', name: 'trial', component: () => import('./views/TrialView.vue'), props: true },

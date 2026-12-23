@@ -2,14 +2,17 @@ export interface CI { est: number; lo: number; hi: number; degenerate?: boolean 
 export type Verdict = 'better' | 'worse' | 'borderline' | 'within_noise';
 
 export interface ExperimentRow {
-  id: string; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string;
-  trials: number; finished: number; errors: number;
+  id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string;
+  trials: number; finished: number; errors: number; running: number; pending: number;
+  n_tasks: number; n_configs: number; cost_usd: number;
 }
+export interface ConfigSpec { name: string; harness: string; model: string; settings: Record<string, unknown>; version: number }
 export interface ConfigProgress {
-  config_hash: string; label: string; n_done: number; n_error: number; n_open: number;
+  config_hash: string; label: string; spec: ConfigSpec; n_tasks: number; n_done: number; n_error: number; n_open: number;
   pass_rate: number | null; mean_score: number | null; cost_usd: number | null; judge_cost_usd: number | null; tokens: number | null; mean_latency_s: number | null;
 }
-export interface ExperimentDetail extends Omit<ExperimentRow, 'trials' | 'finished' | 'errors'> {
+export interface ExperimentDetail {
+  id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string;
   progress: { status: string; n: number }[]; configs: ConfigProgress[];
 }
 
@@ -40,7 +43,7 @@ export interface TraceEvent {
   arguments?: unknown; result?: string; is_error?: boolean; latency_ms?: number;
 }
 export interface TrialDetail {
-  id: string; experiment_id: string; task_id: string; task_hash: string; config_hash: string; trial_index: number;
+  id: string; experiment_id: string; experiment_seq: number; experiment_name: string; task_id: string; task_hash: string; config_hash: string; trial_index: number;
   status: string; outcome: string | null; error_class: string | null; error_message: string | null; score: number | null; passed: boolean | null;
   grader_results: GraderResult[] | null; usage: Usage | null; attempts: number; max_attempts: number;
   attempt_log: { attempt: number; error_class?: string; error_message?: string }[]; started_at: string | null; finished_at: string | null;
@@ -79,7 +82,7 @@ export interface LeaderRow {
   latency_s: { mean: number; p50: number; p95: number } | null; tokens_per_trial: number | null; steps_per_trial: number | null;
 }
 export interface Analysis {
-  experiment: { id: string; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string };
+  experiment: { id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string };
   method: Record<string, string | number>;
   baseline: { hash: string; label: string } | null;
   leaderboard: LeaderRow[]; comparisons: Comparison[];

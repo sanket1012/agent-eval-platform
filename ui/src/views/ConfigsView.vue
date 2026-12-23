@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
-import { shortHash } from '../format';
+import { RouterLink } from 'vue-router';
+import { harnessName, modelParts, settingChips, shortHash } from '../format';
 import type { ConfigVersion, ModelEntry } from '../types';
 
 const configs = ref<ConfigVersion[]>([]);
@@ -37,16 +38,22 @@ async function create() {
 </script>
 
 <template>
-  <div class="page-head"><div><h1>Configs</h1><p class="sub">A config is harness × model × settings. Configs are immutable: changing one creates a new version, so an old experiment always points at exactly what it ran.</p></div></div>
-  <div class="grid2" style="align-items: start">
+  <div class="page-head"><div><h1>Configs</h1><p class="sub">A config is a <b>harness</b> (the agent loop) × a <b>model</b> × <b>settings</b> (memory, skills, temperature). Configs are immutable: changing one creates a new version, so an old experiment always points at exactly what it ran.</p></div></div>
+  <div class="grid2" style="grid-template-columns: 1.9fr 1fr; align-items: start">
     <div class="card" style="padding: 0">
       <table>
-        <thead><tr><th>Name</th><th>Harness</th><th>Model</th><th>Settings</th><th>Hash</th></tr></thead>
+        <thead><tr><th>Config</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>
         <tbody>
           <tr v-for="c in configs" :key="c.hash">
-            <td><b>{{ c.name }}</b> <span class="muted">v{{ c.version }}</span></td><td>{{ c.spec.harness }}</td><td>{{ c.spec.model }}</td>
-            <td><span v-for="(v, k) in c.spec.settings" :key="k" class="chip">{{ k }}={{ v }}</span></td><td class="mono muted">{{ shortHash(c.hash) }}</td>
+            <td><b>{{ c.name }}</b> <span class="muted">v{{ c.version }}</span><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
+            <td>{{ harnessName(c.spec.harness) }}</td>
+            <td><span class="mono nowrap">{{ modelParts(c.spec.model).name }}</span><div class="hint">{{ modelParts(c.spec.model).provider }}</div></td>
+            <td><span class="chip" :class="`t-${settingChips(c.spec.settings).memory.tone}`">{{ settingChips(c.spec.settings).memory.text }}</span></td>
+            <td><span class="chip" :class="`t-${settingChips(c.spec.settings).skills.tone}`">{{ settingChips(c.spec.settings).skills.text }}</span></td>
+            <td class="num">{{ settingChips(c.spec.settings).temperature }}</td>
+            <td><span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></td>
           </tr>
+          <tr v-if="!configs.length"><td colspan="7" class="muted" style="padding: 20px">No configs yet. Create the first one on the right.</td></tr>
         </tbody>
       </table>
     </div>
@@ -64,7 +71,7 @@ async function create() {
         <label style="display: flex; align-items: center; gap: 6px">temperature <input v-model.number="form.temperature" type="number" step="0.1" min="0" max="2" style="width: 80px" /></label>
       </div>
       <label class="field"><span>Extra settings (JSON, optional)</span><textarea v-model="form.extra" placeholder='{"max_steps": 30}' /></label>
-      <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }}</div>
+      <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }} <RouterLink to="/new">Use it in an experiment →</RouterLink></div>
       <button class="btn primary" :disabled="!form.name.trim() || !form.model" @click="create">Create</button>
     </div>
   </div>

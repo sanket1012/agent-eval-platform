@@ -27,7 +27,7 @@ export const api = {
   },
   trial: (id: string) => req<TrialDetail>(`/trials/${id}`),
   cancel: (id: string) => post<{ cancelled_trials: number }>(`/experiments/${id}/cancel`),
-  createExperiment: (b: unknown) => post<{ id: string; trials: number; tasks: number; configs: number }>('/experiments', b),
+  createExperiment: (b: unknown) => post<{ id: string; seq: number; trials: number; tasks: number; configs: number }>('/experiments', b),
   estimate: (b: unknown) => post<Estimate>('/experiments/estimate', b),
   configs: () => req<ConfigVersion[]>('/configs'),
   createConfig: (b: unknown) => post<{ hash: string; name: string; version: number; created: boolean }>('/configs', b),
