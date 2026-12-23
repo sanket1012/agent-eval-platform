@@ -17,8 +17,12 @@ from pathlib import Path
 import yaml
 
 from .executor import execute_trial
-from .sandbox import private_library
+from .sandbox import assert_library_hidden, private_library
 from .models import ModelCatalog
+
+# Under a root-only parent (see Dockerfile) so unprivileged agent uids cannot even traverse to it.
+DEFAULT_LIBRARY = "/opt/private/skills"
+SLOT_UID_BASE = int(os.environ.get("AGENT_UID_BASE", "20000"))
 
 log = logging.getLogger("evalworker")
 
@@ -80,7 +84,7 @@ def main() -> int:
     once = sub.add_parser("once")
     once.add_argument("--task", required=True)
     once.add_argument("--config", required=True)
-    once.add_argument("--skills", default=os.environ.get("SKILL_LIBRARY", "/skills"))
+    once.add_argument("--skills", default=os.environ.get("SKILL_LIBRARY", DEFAULT_LIBRARY))
     once.add_argument("--show-trace", action="store_true")
     once.add_argument("--keep", action="store_true")
     args = p.parse_args()
@@ -93,7 +97,10 @@ def main() -> int:
     boot = db.connect(dsn)
     db.register_capabilities(boot, list_harnesses())
     boot.close()
-    library = private_library(Path(os.environ.get("SKILL_LIBRARY", "/skills")))
+    source = Path(os.environ.get("SKILL_LIBRARY", DEFAULT_LIBRARY))
+    library = private_library(source)
+    if SLOT_UID_BASE >= 0:
+        assert_library_hidden(source, uid=SLOT_UID_BASE)       # raises (worker refuses to start) if agents could see any skill
     stop = threading.Event()
     threads = [threading.Thread(target=worker_loop, args=(i, dsn, catalog, stop, library), daemon=True)
                for i in range(int(os.environ.get("WORKER_CONCURRENCY", "2")))]

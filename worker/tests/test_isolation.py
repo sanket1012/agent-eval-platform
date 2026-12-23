@@ -110,3 +110,46 @@ def test_pytest_grader_works_for_every_slot_uid_even_with_tmp_path(tmp_path_fact
         ws = tmp_path_factory.mktemp("ws"); ws.chmod(0o755)
         _, passed, rs = grade_task(GradeContext(task=task, workspace=ws, final_response="", uid=uid))
         assert passed, f"uid {uid}: {rs[0].reasoning[-400:]}"
+
+
+def _lib(parent_mode: int):
+    """A throwaway skill library under /var/tmp/<x>/ whose parent directory has `parent_mode`."""
+    import tempfile
+    base = Path(tempfile.mkdtemp(dir="/var/tmp"))
+    os.chmod(base, parent_mode)
+    lib = base / "lib"; (lib / "zz-secret-skill").mkdir(parents=True)
+    (lib / "zz-secret-skill" / "SKILL.md").write_text("secret convention")
+    for p in (lib, lib / "zz-secret-skill"): os.chmod(p, 0o755)
+    os.chmod(lib / "zz-secret-skill" / "SKILL.md", 0o644)
+    return base, lib
+
+
+def test_probe_sees_a_world_readable_library_and_misses_a_hidden_one():
+    """Regression for the first real experiment: the compose mount at /skills was world-readable, so a minimal-loop agent
+    ran `find /` and read the skill it was supposed not to have (5/5 on a task it should have failed)."""
+    import shutil
+    base, lib = _lib(0o755)
+    try:
+        assert str(lib / "zz-secret-skill") in sandbox.visible_skill_dirs(["zz-secret-skill"], UID)     # control: the probe can see it
+        with pytest.raises(RuntimeError, match="readable by agent"):
+            sandbox.assert_library_hidden(lib, UID)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+    base, lib = _lib(0o700)                                                       # same library, but under a root-only parent
+    try:
+        assert sandbox.visible_skill_dirs(["zz-secret-skill"], UID) == []
+        sandbox.assert_library_hidden(lib, UID)                                   # does not raise
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def test_production_library_mount_is_hidden_from_agents():
+    """Whatever the deployment mounts at SKILL_LIBRARY must be invisible to agent uids (true in compose, skipped elsewhere)."""
+    lib = Path(os.environ.get("SKILL_LIBRARY", sandbox_default()))
+    if not lib.exists():
+        pytest.skip("no skill library mounted in this environment")
+    sandbox.assert_library_hidden(lib, UID)
+
+
+def sandbox_default() -> str:
+    return "/opt/private/skills"

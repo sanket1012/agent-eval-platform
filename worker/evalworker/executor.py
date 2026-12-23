@@ -22,7 +22,7 @@ from .sandbox import hand_over, install_skills, run_isolated, scrubbed_env, seed
 from .trace import redact
 from .types import ConfigSpec, TaskSpec
 
-SKILL_LIBRARY = Path(os.environ.get("SKILL_LIBRARY", "/skills"))
+SKILL_LIBRARY = Path(os.environ.get("SKILL_LIBRARY", "/opt/private/skills"))
 
 
 @dataclass

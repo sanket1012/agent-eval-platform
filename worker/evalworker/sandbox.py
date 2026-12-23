@@ -12,6 +12,7 @@ run inside the worker container, which is what compose does. A leak found by ins
 from __future__ import annotations
 
 import os
+import sys
 import shutil
 import signal
 import subprocess
@@ -87,6 +88,46 @@ def private_library(src: Path, dest: Path = Path("/var/lib/evalworker/skills")) 
         os.chmod(p, 0o700 if p.is_dir() else 0o600)
     os.chmod(dest.parent, 0o700)
     return dest
+
+
+_PROBE = r"""
+import json, os, sys
+names, root = set(json.loads(sys.argv[1])), sys.argv[2]
+skip = {"/proc", "/sys", "/dev"}
+found = []
+for d, dirs, files in os.walk(root):                      # unreadable directories are skipped silently, exactly as for the agent
+    dirs[:] = [x for x in dirs if os.path.join(d, x) not in skip]
+    if os.path.basename(d) in names and "SKILL.md" in files:
+        found.append(d)
+print(json.dumps(found))
+"""
+
+
+def visible_skill_dirs(names: list[str], uid: int, root: str = "/") -> list[str]:
+    """Walk the filesystem AS the unprivileged agent uid and return every directory named like one of our skills that
+    holds a SKILL.md. This is the question an agent answers when it runs `find /`: "what can I see?". Empty is the only
+    acceptable answer at startup."""
+    import json
+    import subprocess
+    r = subprocess.run([sys.executable, "-c", _PROBE, json.dumps(names), root], capture_output=True, text=True, timeout=300,
+                       user=uid, group=uid, extra_groups=[], env={"PATH": os.environ.get("PATH", "")})
+    if r.returncode != 0:
+        raise RuntimeError(f"skill visibility probe failed: {r.stderr.strip()[:300]}")
+    return json.loads(r.stdout)
+
+
+def assert_library_hidden(library_src: Path, uid: int, root: str = "/") -> None:
+    """Fail closed: refuse to run trials if any copy of a skill (the mounted source, the private copy, a stray backup)
+    is readable by the agent. Config `skills: false` must mean the agent cannot get the skills at all, otherwise the
+    ablation silently leaks. A first experiment was contaminated this way: the compose mount at /skills was
+    world-readable although a private copy existed."""
+    if os.geteuid() != 0:
+        return                                           # without uid separation there is nothing to verify
+    names = [q.name for q in library_src.iterdir() if (q / "SKILL.md").exists()]
+    seen = visible_skill_dirs(names, uid, root)
+    if seen:
+        raise RuntimeError(f"skill library is readable by agent uid {uid} at {seen}. Mount it under a root-only directory "
+                           f"(see docker-compose.yml) so agents cannot discover skills their config did not enable.")
 
 
 def popen_identity(uid: int | None) -> dict:
