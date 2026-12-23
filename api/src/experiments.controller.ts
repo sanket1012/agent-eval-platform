@@ -27,7 +27,7 @@ export class ExperimentsController {
     const client = await this.db.pool.connect();
     try {
       await client.query('BEGIN');
-      const e = (await client.query('INSERT INTO experiments (name, hypothesis, n_trials) VALUES ($1,$2,$3) RETURNING id', [name, hypothesis ?? null, n_trials])).rows[0];
+      const e = (await client.query('INSERT INTO experiments (name, hypothesis, n_trials) VALUES ($1,$2,$3) RETURNING id, seq', [name, hypothesis ?? null, n_trials])).rows[0];
       for (const c of cfgRows)
         await client.query('INSERT INTO experiment_configs (experiment_id, config_hash, label) VALUES ($1,$2,$3)', [e.id, c.hash, `${c.name}@v${c.version}`]);
       await client.query(
@@ -35,7 +35,7 @@ export class ExperimentsController {
          SELECT $1, * , $6::int FROM unnest($2::text[], $3::text[], $4::text[], $5::int[])`,
         [e.id, rows.map((r) => r.taskHash), rows.map((r) => r.taskId), rows.map((r) => r.configHash), rows.map((r) => r.trialIndex), max_attempts]);
       await client.query('COMMIT');
-      return { id: e.id, trials: rows.length, tasks: taskRows.length, configs: cfgRows.length, n_trials };
+      return { id: e.id, seq: e.seq, trials: rows.length, tasks: taskRows.length, configs: cfgRows.length, n_trials };
     } catch (err) {
       await client.query('ROLLBACK');
       throw err;
@@ -46,10 +46,14 @@ export class ExperimentsController {
 
   @Get()
   list() {
-    return this.db.q(`SELECT e.id, e.name, e.hypothesis, e.n_trials, e.cancelled, e.created_at,
+    return this.db.q(`SELECT e.id, e.seq, e.name, e.hypothesis, e.n_trials, e.cancelled, e.created_at,
         count(t.*)::int AS trials, (count(*) FILTER (WHERE t.status IN ('done','error','cancelled')))::int AS finished,
-        (count(*) FILTER (WHERE t.status='error'))::int AS errors
-      FROM experiments e LEFT JOIN trials t ON t.experiment_id = e.id GROUP BY e.id ORDER BY e.created_at DESC`);
+        (count(*) FILTER (WHERE t.status='error'))::int AS errors,
+        (count(*) FILTER (WHERE t.status='running'))::int AS running,
+        (count(*) FILTER (WHERE t.status='pending'))::int AS pending,
+        count(DISTINCT t.task_id)::int AS n_tasks, count(DISTINCT t.config_hash)::int AS n_configs,
+        (coalesce(sum((t.usage->>'cost_usd')::float8), 0) + coalesce(sum((t.usage->>'judge_cost_usd')::float8), 0))::float8 AS cost_usd
+      FROM experiments e LEFT JOIN trials t ON t.experiment_id = e.id GROUP BY e.id ORDER BY e.seq DESC`);
   }
 
   @Get(':id')
@@ -58,7 +62,8 @@ export class ExperimentsController {
     if (!e) throw new NotFoundException();
     const progress = await this.db.q('SELECT status, count(*)::int AS n FROM trials WHERE experiment_id=$1 GROUP BY status', [id]);
     const perConfig = await this.db.q(
-      `SELECT ec.config_hash, ec.label,
+      `SELECT ec.config_hash, ec.label, c.spec,
+         count(DISTINCT t.task_id)::int AS n_tasks,
          count(*) FILTER (WHERE t.status='done')::int AS n_done,
          count(*) FILTER (WHERE t.status='error')::int AS n_error,
          count(*) FILTER (WHERE t.status IN ('pending','running'))::int AS n_open,
@@ -68,8 +73,9 @@ export class ExperimentsController {
          sum(coalesce((t.usage->>'judge_cost_usd')::float8, 0)) AS judge_cost_usd,
          sum((t.usage->>'input_tokens')::float8 + (t.usage->>'output_tokens')::float8) AS tokens,
          (avg((t.usage->>'latency_s')::float8) FILTER (WHERE t.status='done'))::float8 AS mean_latency_s
-       FROM experiment_configs ec LEFT JOIN trials t ON t.experiment_id = ec.experiment_id AND t.config_hash = ec.config_hash
-       WHERE ec.experiment_id=$1 GROUP BY ec.config_hash, ec.label ORDER BY ec.label`, [id]);
+       FROM experiment_configs ec JOIN config_versions c ON c.hash = ec.config_hash
+       LEFT JOIN trials t ON t.experiment_id = ec.experiment_id AND t.config_hash = ec.config_hash
+       WHERE ec.experiment_id=$1 GROUP BY ec.config_hash, ec.label, c.spec ORDER BY ec.label`, [id]);
     return { ...e, progress, configs: perConfig };
   }
 
@@ -101,11 +107,13 @@ export class ExperimentsController {
               (t.usage->>'cost_usd')::float8 AS cost_usd, (t.usage->>'judge_cost_usd')::float8 AS judge_cost_usd, (t.usage->>'latency_s')::float8 AS latency_s, t.grader_results
        FROM trials t JOIN experiment_configs ec ON ec.experiment_id=t.experiment_id AND ec.config_hash=t.config_hash
        JOIN config_versions c ON c.hash=t.config_hash WHERE t.experiment_id=$1 ORDER BY t.task_id, ec.label, t.trial_index`, [id]);
+    const seq = (await this.db.one('SELECT seq FROM experiments WHERE id=$1', [id]))?.seq;
+    const code = seq ? `EXP-${String(seq).padStart(3, '0')}` : id;
     if (format === 'csv') {
-      res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', `attachment; filename="experiment-${id}.csv"`);
+      res.setHeader('Content-Type', 'text/csv'); res.setHeader('Content-Disposition', `attachment; filename="${code}.csv"`);
       return res.send(toCsv(rows));
     }
-    res.setHeader('Content-Disposition', `attachment; filename="experiment-${id}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${code}.json"`);
     return res.json(rows);
   }
 }

@@ -1,0 +1,11 @@
+# Starter configs, loaded when the API starts (idempotent: identical content = the same version, nothing duplicated).
+# A config is harness x model x settings. Changing any value here creates a NEW version on the next start; old experiments keep
+# pointing at the exact version they ran. Create more from the UI (Configs page) or POST /configs.
+#
+# Naming used here:  <harness>-<model>-<variant>,  where "base" = memory and skills off, "ms" = memory + skills on.
+configs:
+  - {name: hermes-haiku-base,      harness: hermes,  model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
+  - {name: hermes-haiku-ms,        harness: hermes,  model: anthropic/claude-haiku-5.5, settings: {memory: true,  skills: true,  temperature: 0}}
+  - {name: minimal-haiku-base,     harness: minimal, model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
+  - {name: minimal-gpt4omini-base, harness: minimal, model: openai/gpt-4o-mini,         settings: {memory: false, skills: false, temperature: 0}}
+  - {name: minimal-gptoss-base,    harness: minimal, model: openai/gpt-oss-120b,        settings: {memory: false, skills: false, temperature: 0}}

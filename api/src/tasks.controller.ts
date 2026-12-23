@@ -1,10 +1,6 @@
 import { Controller, Get, Param, NotFoundException, Post } from '@nestjs/common';
-import { readdirSync, readFileSync } from 'fs';
-import { load } from 'js-yaml';
-import { join } from 'path';
 import { Db } from './db.service';
-import { specHash } from './hash';
-import { TaskSchema } from './schemas';
+import { syncTasks } from './seed';
 
 @Controller()
 export class TasksController {
@@ -15,20 +11,7 @@ export class TasksController {
 
   /** Load every tasks/*.yaml into the DB as immutable content-hashed versions. Idempotent. */
   @Post('tasks/sync')
-  async sync() {
-    const dir = process.env.TASKS_DIR ?? '/tasks';
-    const out: { id: string; hash: string; new: boolean }[] = [];
-    const errors: { file: string; error: string }[] = [];
-    for (const f of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort()) {
-      const parsed = TaskSchema.safeParse(load(readFileSync(join(dir, f), 'utf8')));
-      if (!parsed.success) { errors.push({ file: f, error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }); continue; }
-      const hash = specHash(parsed.data);
-      const r = await this.db.q('INSERT INTO task_versions (hash, task_id, spec) VALUES ($1,$2,$3) ON CONFLICT (hash) DO NOTHING RETURNING hash',
-        [hash, parsed.data.id, JSON.stringify(parsed.data)]);
-      out.push({ id: parsed.data.id, hash, new: r.length > 0 });
-    }
-    return { synced: out, errors };
-  }
+  sync() { return syncTasks(this.db, process.env.TASKS_DIR ?? '/tasks'); }
 
   /** Latest version of each task. */
   @Get('tasks')

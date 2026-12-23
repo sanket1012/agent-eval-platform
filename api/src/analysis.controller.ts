@@ -25,7 +25,7 @@ export class AnalysisController {
    */
   @Get(':id/analysis')
   async analysis(@Param('id') id: string, @Query('baseline') baseline?: string, @Query('iters') iters?: string, @Query('seed') seed?: string) {
-    const e = await this.db.one('SELECT id, name, hypothesis, n_trials, cancelled, created_at FROM experiments WHERE id=$1', [id]).catch(() => undefined);
+    const e = await this.db.one('SELECT id, seq, name, hypothesis, n_trials, cancelled, created_at FROM experiments WHERE id=$1', [id]).catch(() => undefined);
     if (!e) throw new NotFoundException();
     const it = Math.min(20000, Math.max(500, Number(iters) || 10000));
     const sd = Number.isFinite(Number(seed)) && seed !== undefined ? Number(seed) : 1234;

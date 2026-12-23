@@ -7,7 +7,9 @@ import { join } from 'path';
 import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { Catalog } from '../src/catalog.service';
 import { Db } from '../src/db.service';
+import { seedFromFiles } from '../src/seed';
 
 const run = process.env.DATABASE_URL ? describe : describe.skip;
 const MIGRATIONS = process.env.MIGRATIONS_DIR ?? join(__dirname, '..', '..', 'db', 'migrations');
@@ -129,5 +131,22 @@ run('API (real Postgres)', () => {
     const after = await request(http).post('/experiments/estimate').send({ configs: [cand], n_trials: 5 }).expect(201);
     expect(after.body.per_config[0].basis).toMatch(/history/);
     await request(http).post('/experiments/estimate').send({ configs: ['nope'], n_trials: 5 }).expect(400);
+  });
+
+  // Last on purpose: it loads the shipped tasks and configs into this test DB, which would change what earlier tests count.
+  it('first-run seed loads the shipped tasks and starter configs, and is idempotent', async () => {
+    const root = join(__dirname, '..', '..');
+    const prev = process.env.MODELS_YAML;
+    process.env.MODELS_YAML = join(root, 'config', 'models.yaml');    // the shipped catalog, not the fake one used by the other tests
+    try {
+      const db = app.get(Db), catalog = new Catalog();
+      const first = await seedFromFiles(db, catalog, join(root, 'tasks'), join(root, 'config', 'configs.yaml'));
+      expect(first.taskErrors).toEqual([]);
+      expect(first.tasks).toBeGreaterThanOrEqual(20);          // the assignment's minimum task count
+      expect(first.configsCreated).toBe(first.configs);
+      const again = await seedFromFiles(db, catalog, join(root, 'tasks'), join(root, 'config', 'configs.yaml'));
+      expect(again.tasksNew).toBe(0);
+      expect(again.configsCreated).toBe(0);
+    } finally { process.env.MODELS_YAML = prev; }
   });
 });
