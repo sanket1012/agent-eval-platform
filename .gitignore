@@ -7,3 +7,6 @@ dist/
 data/
 *.pdf
 judge_validation/.cache/
+ui/node_modules/
+ui/dist/
+api/node_modules/

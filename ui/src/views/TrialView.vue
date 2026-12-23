@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
+import { api } from '../api';
+import { compact, dt, parseToolResult, secs, truncate, usd } from '../format';
+import type { TraceEvent, TrialDetail } from '../types';
+
+const props = defineProps<{ id: string }>();
+const t = ref<TrialDetail | null>(null);
+const error = ref('');
+const showResults = ref(true);
+const open = ref(new Set<number>());   // seqs whose long output is expanded
+const LIMIT = 1400;
+
+onMounted(async () => { try { t.value = await api.trial(props.id); } catch (e) { error.value = (e as Error).message; } });
+
+type Item =
+  | { type: 'phase'; seq: number; phase: number; prompt: string }
+  | { type: 'msg'; seq: number; phase: number; role: 'assistant' | 'user' | 'system'; content: string }
+  | { type: 'tool'; seq: number; phase: number; call: TraceEvent; result?: TraceEvent }
+  | { type: 'note'; seq: number; phase: number; label: string; ev: TraceEvent };
+
+/** Merge each tool call with its result (matched by call id) so the timeline reads as "did X, got Y". */
+const items = computed<Item[]>(() => {
+  const evs = t.value?.events ?? [];
+  const results = new Map<string, TraceEvent>();
+  for (const e of evs) if (e.tool_call_id && e.kind !== 'tool_call') results.set(e.tool_call_id, e);
+  const phasePrompt = new Map<number, string>();
+  const out: Item[] = [];
+  for (const e of evs) {
+    if (e.kind === 'phase_start') { phasePrompt.set(e.phase, e.prompt ?? ''); out.push({ type: 'phase', seq: e.seq, phase: e.phase, prompt: e.prompt ?? '' }); }
+    else if (e.kind === 'user_message') { if ((e.content ?? '') !== phasePrompt.get(e.phase)) out.push({ type: 'msg', seq: e.seq, phase: e.phase, role: 'user', content: e.content ?? '' }); }
+    else if (e.kind === 'assistant_message') out.push({ type: 'msg', seq: e.seq, phase: e.phase, role: 'assistant', content: e.content ?? '' });
+    else if (e.kind === 'system') out.push({ type: 'msg', seq: e.seq, phase: e.phase, role: 'system', content: e.content ?? '' });
+    else if (e.kind === 'tool_call') out.push({ type: 'tool', seq: e.seq, phase: e.phase, call: e, result: results.get(e.tool_call_id ?? '') });
+    else if (e.kind === 'memory_read') out.push({ type: 'note', seq: e.seq, phase: e.phase, label: 'Memory injected into the prompt', ev: e });
+    else if (e.kind === 'error') out.push({ type: 'note', seq: e.seq, phase: e.phase, label: 'Harness error', ev: e });
+    else if (e.kind === 'skill_list') out.push({ type: 'note', seq: e.seq, phase: e.phase, label: 'Skill list', ev: e });
+    else if (!e.tool_call_id) out.push({ type: 'note', seq: e.seq, phase: e.phase, label: e.kind, ev: e });
+  }
+  return out;
+});
+
+const isErr = (i: Item) => i.type === 'tool' && !!(i.result?.is_error);
+const stripClass = (i: Item) => i.type === 'phase' ? 'phase' : i.type === 'msg' ? 'msg' : i.type === 'tool' ? (isErr(i) ? 'err' : i.result?.kind === 'tool_result' ? 'tool' : 'special') : 'special';
+const nCalls = computed(() => items.value.filter((i) => i.type === 'tool').length);
+const nErr = computed(() => items.value.filter(isErr).length);
+const special = (r?: TraceEvent) => (r?.kind === 'memory_write' ? 'memory write' : r?.kind === 'skill_invoked' ? 'skill loaded' : r?.kind === 'memory_read' ? 'memory read' : '');
+
+function args(a: unknown): string {
+  if (a && typeof a === 'object' && typeof (a as any).command === 'string' && Object.keys(a as object).length === 1) return '$ ' + (a as any).command;
+  return JSON.stringify(a, null, 2);
+}
+const clip = (seq: number, s: string) => (open.value.has(seq) ? { text: s, cut: 0 } : truncate(s, LIMIT));
+const toggle = (seq: number) => { const s = new Set(open.value); s.has(seq) ? s.delete(seq) : s.add(seq); open.value = s; };
+const u = computed(() => t.value?.usage);
+const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (d.criteria as { id: string; met: boolean; evidence: string }[]) : []);
+</script>
+
+<template>
+  <div v-if="error" class="alert err">{{ error }}</div>
+  <template v-if="t">
+    <div class="page-head">
+      <div>
+        <p class="sub"><RouterLink :to="{ name: 'experiment', params: { id: t.experiment_id }, query: { tab: 'trials' } }">← experiment</RouterLink></p>
+        <h1>{{ t.task_id }} <span class="muted" style="font-weight: 400">· trial {{ t.trial_index }}</span></h1>
+        <p class="sub">{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }} · <span v-for="(v, k) in t.config.settings" :key="k" class="chip">{{ k }}={{ v }}</span></p>
+      </div>
+      <div>
+        <span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'" style="font-size: 14px">{{ t.passed ? 'PASSED' : 'FAILED' }} · score {{ t.score?.toFixed(2) }}</span>
+        <span v-else class="badge b-bad" style="font-size: 14px">{{ t.status.toUpperCase() }}</span>
+      </div>
+    </div>
+
+    <div v-if="t.status === 'error'" class="alert err"><b>Infrastructure error ({{ t.error_class }}):</b> {{ t.error_message }}<br />This trial never produced a scoreable result, so it is excluded from all scores.</div>
+    <div v-if="t.outcome && t.outcome !== 'completed'" class="alert warn">Run ended with <b>{{ t.outcome }}</b>: scored as an agent failure, not an infrastructure error.</div>
+
+    <div class="grid3">
+      <div class="card"><h3>Usage</h3>
+        <table><tbody>
+          <tr><td>Cost</td><td class="num">{{ usd(u?.cost_usd) }}<span v-if="u?.judge_cost_usd" class="muted"> + {{ usd(u.judge_cost_usd) }} judge</span></td></tr>
+          <tr><td>Latency</td><td class="num">{{ secs(u?.latency_s) }}</td></tr>
+          <tr><td>Tokens in / out</td><td class="num">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</td></tr>
+          <tr><td>Cached read / write</td><td class="num">{{ compact(u?.cache_read_tokens) }} / {{ compact(u?.cache_write_tokens) }}</td></tr>
+          <tr><td>Model calls · tool steps</td><td class="num">{{ u?.api_calls ?? '–' }} · {{ u?.steps ?? '–' }}</td></tr>
+        </tbody></table></div>
+      <div class="card"><h3>Execution</h3>
+        <table><tbody>
+          <tr><td>Outcome</td><td class="num">{{ t.outcome ?? '–' }}</td></tr><tr><td>Attempts</td><td class="num">{{ t.attempts }} / {{ t.max_attempts }}</td></tr>
+          <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr><tr><td>Tool calls · errors</td><td class="num">{{ nCalls }} · <span :class="{ bad: nErr }">{{ nErr }}</span></td></tr>
+        </tbody></table>
+        <div v-if="t.attempt_log.length" style="margin-top: 6px"><div class="hint">Earlier attempts that failed and were retried:</div>
+          <div v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">#{{ a.attempt }} {{ a.error_class }}</div></div></div>
+      <div class="card"><h3>Trajectory at a glance</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 3px">
+          <a v-for="i in items" :key="i.seq" :href="`#ev-${i.seq}`" class="sq" :class="stripClass(i)" :title="i.type === 'tool' ? i.call.tool_name : i.type" />
+        </div>
+        <div class="hint" style="margin-top: 6px"><span class="key msg" /> assistant · <span class="key tool" /> tool · <span class="key err" /> tool error · <span class="key special" /> memory/skill · <span class="key phase" /> phase start</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Grading</h2>
+      <div v-if="!t.grader_results" class="muted">Not graded.</div>
+      <div v-for="(g, gi) in t.grader_results ?? []" :key="gi" style="margin-bottom: 14px">
+        <div class="row"><span class="badge" :class="g.passed ? 'b-good' : 'b-bad'">{{ g.passed ? 'pass' : 'fail' }}</span><b>{{ g.grader }}</b><span class="muted">score {{ g.score.toFixed(2) }}</span></div>
+        <div v-if="judgeCriteria(g.details).length" style="margin: 6px 0 0 4px">
+          <div v-for="c in judgeCriteria(g.details)" :key="c.id" style="display: flex; gap: 8px; padding: 3px 0"><span :class="c.met ? 'good' : 'bad'" style="width: 16px">{{ c.met ? '✓' : '✗' }}</span><span><b>{{ c.id }}</b> <span class="muted">{{ c.evidence }}</span></span></div>
+          <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
+        </div>
+        <pre v-if="g.reasoning && !judgeCriteria(g.details).length" class="block light">{{ g.reasoning }}</pre>
+        <details v-else-if="g.reasoning"><summary>Judge reasoning</summary><pre class="block light">{{ g.reasoning }}</pre></details>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row"><h2 style="margin: 0">Trajectory</h2><span class="spacer" /><label><input v-model="showResults" type="checkbox" /> show tool output</label></div>
+      <div v-if="!items.length" class="muted" style="margin-top: 8px">No trace was stored for this trial.</div>
+      <div v-for="i in items" :id="`ev-${i.seq}`" :key="i.seq" class="ev" :class="i.type">
+        <template v-if="i.type === 'phase'">
+          <div class="evh">Phase {{ i.phase + 1 }} · task prompt</div><pre class="block light" style="max-height: 220px">{{ i.prompt }}</pre>
+        </template>
+        <template v-else-if="i.type === 'msg'">
+          <div class="evh">{{ i.role }}</div><div class="bubble" :class="i.role">{{ i.content }}</div>
+        </template>
+        <template v-else-if="i.type === 'tool'">
+          <div class="evh"><span class="chip">{{ i.call.tool_name }}</span><span v-if="special(i.result)" class="chip b-warn">{{ special(i.result) }}</span>
+            <span v-if="i.result?.latency_ms != null" class="muted">{{ i.result.latency_ms }} ms</span>
+            <span v-if="!i.result" class="badge b-bad">no result recorded</span></div>
+          <pre class="block">{{ args(i.call.arguments) }}</pre>
+          <template v-if="showResults && i.result">
+            <div class="row" style="margin-top: 4px"><span class="badge" :class="i.result.is_error ? 'b-bad' : 'b-neutral'">{{ i.result.is_error ? 'error' : 'result' }}</span>
+              <span v-if="parseToolResult(i.result.result).exitCode !== null" class="muted">exit {{ parseToolResult(i.result.result).exitCode }}</span></div>
+            <pre class="block res" :class="{ bad: i.result.is_error }">{{ clip(i.seq, parseToolResult(i.result.result).text).text }}</pre>
+            <a v-if="truncate(parseToolResult(i.result.result).text, LIMIT).cut" href="#" @click.prevent="toggle(i.seq)">{{ open.has(i.seq) ? 'show less' : `show ${truncate(parseToolResult(i.result.result).text, LIMIT).cut} more characters` }}</a>
+          </template>
+        </template>
+        <template v-else>
+          <div class="evh"><span class="chip b-warn">{{ i.label }}</span></div><pre class="block light">{{ i.ev.content ?? i.ev.result ?? '' }}</pre>
+        </template>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <details class="card"><summary>Task as run (version {{ t.task_hash }})</summary><pre class="block light">{{ JSON.stringify(t.task, null, 2) }}</pre></details>
+      <details class="card"><summary>Config as run (version {{ t.config_hash }})</summary><pre class="block light">{{ JSON.stringify(t.config, null, 2) }}</pre><div v-if="t.harness_meta" class="hint">Harness metadata (tools, system prompt) is stored with the trace.</div></details>
+    </div>
+  </template>
+</template>
+
+<style scoped>
+.sq { width: 12px; height: 12px; border-radius: 2px; display: inline-block; background: #cbd3e1; }
+.sq.msg, .key.msg { background: #3b5bdb; } .sq.tool, .key.tool { background: #2f9e6b; } .sq.err, .key.err { background: #d64545; } .sq.special, .key.special { background: #9c36b5; } .sq.phase, .key.phase { background: #1c2330; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.ev { border-left: 3px solid var(--line); padding: 4px 0 8px 14px; margin: 10px 0; }
+.ev.tool { border-left-color: #2f9e6b; } .ev.msg { border-left-color: #3b5bdb; } .ev.phase { border-left-color: #1c2330; } .ev.note { border-left-color: #9c36b5; }
+.evh { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.bubble { white-space: pre-wrap; word-break: break-word; background: #eef2ff; border-radius: 8px; padding: 9px 12px; } .bubble.user { background: #f3f5f9; } .bubble.system { background: #fff7e6; font-size: 12.5px; }
+pre.res.bad { border-left: 3px solid #d64545; }
+</style>
