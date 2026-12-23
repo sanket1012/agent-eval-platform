@@ -1,4 +1,4 @@
-id: code-fizzbuzz
+id: fizzbuzz
 category: code
 description: Implement a function so that hidden unit tests pass (deterministic grader).
 prompt: |

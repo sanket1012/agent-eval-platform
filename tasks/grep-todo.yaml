@@ -1,4 +1,4 @@
-id: tool-grep-todo
+id: grep-todo
 category: exact-match
 description: "Recursive search with traps: lowercase 'todo', 'TODOS', non-.py files, files outside src/."
 difficulty: easy

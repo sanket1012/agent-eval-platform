@@ -1,4 +1,4 @@
-id: code-csv-aggregate
+id: csv-aggregate
 category: code
 description: Data-cleaning function over a messy CSV; rules are in the prompt, edge cases are in the data.
 difficulty: medium

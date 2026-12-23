@@ -3,13 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../api';
 import PageHeader from '../components/PageHeader.vue';
+import Pager from '../components/Pager.vue';
+import { usePager } from '../pager';
 import ComparisonCard from '../components/ComparisonCard.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
 import HypothesisCard from '../components/HypothesisCard.vue';
 import { ciText, compact, dt, expCode, pct, secs, usd } from '../format';
-import type { Analysis, ExperimentDetail, TrialRow } from '../types';
+import type { Analysis, CauseKey, Diagnosis, ExperimentDetail, TaskRow, TrialRow } from '../types';
 
 const props = defineProps<{ id: string }>();
 const route = useRoute();
@@ -17,9 +19,14 @@ const router = useRouter();
 const exp = ref<ExperimentDetail | null>(null);
 const analysis = ref<Analysis | null>(null);
 const trials = ref<TrialRow[]>([]);
+const trialsAll = ref<TrialRow[]>([]);
 const error = ref('');
 const baseline = ref<string | undefined>();
-const tab = ref<'results' | 'compare' | 'trials'>((route.query.tab as 'results' | 'compare' | 'trials') ?? 'results');
+type Tab = 'results' | 'compare' | 'diagnosis' | 'trials' | 'setup';
+const tab = ref<Tab>((route.query.tab as Tab) ?? 'results');
+const diag = ref<Diagnosis | null>(null);
+const taskCat = ref<Record<string, string>>({});
+const openTask = ref<string | null>(null);
 const f = ref({ config: '', task: (route.query.task as string) ?? '', status: '', verdict: '' });
 let timer: ReturnType<typeof setInterval>;
 
@@ -34,22 +41,38 @@ async function loadAnalysis() {
   try { analysis.value = await api.analysis(props.id, baseline.value); if (!baseline.value) baseline.value = analysis.value.baseline?.hash; } catch (e) { error.value = (e as Error).message; }
 }
 async function loadTrials() {
+  if (!trialsAll.value.length) trialsAll.value = await api.trials(props.id, {});
   trials.value = await api.trials(props.id, { config: f.value.config, task: f.value.task, status: f.value.status });
 }
+async function loadDiagnosis() { diag.value = await api.diagnosis(props.id); }
 async function refresh() {
   await loadProgress();
-  if (tab.value !== 'trials') await loadAnalysis(); else await loadTrials();
+  if (tab.value === 'trials') await loadTrials(); else if (tab.value === 'diagnosis') await loadDiagnosis(); else if (tab.value !== 'setup') await loadAnalysis();
 }
-onMounted(async () => { await refresh(); timer = setInterval(() => { if (running.value) refresh(); }, 6000); });
+onMounted(async () => {
+  api.tasks().then((ts: TaskRow[]) => { taskCat.value = Object.fromEntries(ts.map((x) => [x.id, x.category])); }).catch(() => {});
+  await refresh(); timer = setInterval(() => { if (running.value) refresh(); }, 6000); });
 onBeforeUnmount(() => clearInterval(timer));
 watch(tab, (t) => { router.replace({ query: { ...route.query, tab: t } }); refresh(); });
 watch(() => [f.value.config, f.value.task, f.value.status], loadTrials);
 watch(baseline, (b, old) => { if (old !== undefined && b !== analysis.value?.baseline?.hash) loadAnalysis(); });
 
+const taskOptions = computed(() => {
+  const ids = [...new Set(trialsAll.value.map((t) => t.task_id))].sort();
+  const g: Record<string, string[]> = {};
+  for (const id of ids) (g[taskCat.value[id] ?? 'other'] ??= []).push(id);
+  return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0]));
+});
 const shownTrials = computed(() => trials.value.filter((t) => !f.value.verdict || (f.value.verdict === 'pass' ? t.passed === true : f.value.verdict === 'fail' ? t.passed === false && t.status === 'done' : false)));
+const trialPager = usePager(shownTrials);
 const forest = computed(() => (analysis.value?.leaderboard ?? []).filter((l) => l.pass_rate).map((l) => ({ label: l.label, ...l.pass_rate!, note: `${l.n_done} scored trials` })));
 const cancel = async () => { if (confirm('Cancel all pending trials of this experiment? Finished trials are kept.')) { await api.cancel(props.id); await refresh(); } };
-const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => a + l.n_error, 0) ?? 0);
+const cfgLabel = (h: string) => diag.value?.configs.find((c) => c.config_hash === h)?.label ?? h.slice(0, 7);
+const diagTasks = computed(() => diag.value?.tasks ?? []);
+const diagPager = usePager(diagTasks);
+const failedFor = (taskId: string) => (diag.value?.trials ?? []).filter((t) => t.task_id === taskId);
+const causeChips = (by: Partial<Record<CauseKey, number>>) => Object.entries(by).sort((a, b) => b[1]! - a[1]!) as [CauseKey, number][];
+const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; tab.value = 'trials'; };
 </script>
 
 <template>
@@ -64,20 +87,22 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
     </PageHeader>
     <div class="page-content">
     <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued; this page updates itself.</div>
-    <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
-    <HypothesisCard :text="exp.hypothesis" />
     <div class="card">
       <div class="row"><b>{{ count('done') + count('error') + count('cancelled') }} / {{ total }}</b> trials finished
         <span v-if="running" class="badge b-warn">running</span><span v-else-if="exp.cancelled" class="badge b-neutral">cancelled</span><span v-else class="badge b-good">finished</span>
-        <span class="spacer" /><span class="muted">{{ count('done') }} scored · {{ count('running') }} running · {{ count('pending') }} queued · {{ count('error') }} infra errors</span></div>
-      <ProgressBar :done="count('done')" :error="count('error')" :running="count('running')" :total="total" style="margin-top: 8px" />
-      <div v-if="running" class="hint">Provisional until all trials finish.</div>
+        <span class="spacer" /><span class="muted">{{ count('done') }} scored<template v-if="running"> · {{ count('running') }} running · {{ count('pending') }} queued</template> · <span :class="{ bad: count('error') }">{{ count('error') }} infra errors</span></span></div>
+      <template v-if="running"><ProgressBar :done="count('done')" :error="count('error')" :running="count('running')" :total="total" style="margin-top: 8px" />
+        <div class="hint">Provisional until all trials finish.</div></template>
     </div>
 
-    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button></div>
+    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
+
+    <template v-if="tab === 'setup'">
+      <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
+      <HypothesisCard :text="exp.hypothesis" />
+    </template>
 
     <template v-if="tab === 'results' && analysis">
-      <div v-if="errorsTotal" class="alert warn">{{ errorsTotal }} infra error(s), excluded from all scores.</div>
       <div class="card"><h2>Pass rate by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0) + '%'" :label-width="210" />
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
@@ -109,28 +134,77 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
       <div class="card"><h3>Method</h3><table><tbody><tr v-for="(v, k) in analysis.method" :key="k"><td class="muted nowrap">{{ String(k).replace(/_/g, ' ') }}</td><td>{{ v }}</td></tr></tbody></table></div>
     </template>
 
+    <template v-if="tab === 'diagnosis'">
+      <div v-if="!diag" class="muted">Loading…</div>
+      <template v-else>
+        <p class="lead">Why trials failed, grouped by cause. Rule-based, so treat the labels as a guide; open any trial to read what happened.</p>
+        <div class="card flush">
+          <div class="card-head"><h2>Failures by config</h2></div>
+          <table>
+            <thead><tr><th>Config</th><th class="num">Failed / scored</th><th>Causes</th></tr></thead>
+            <tbody>
+              <tr v-for="c in diag.configs" :key="c.config_hash">
+                <td><b>{{ c.label }}</b></td>
+                <td class="num" :class="c.n_failed ? 'cell-fail' : 'cell-ok'">{{ c.n_failed }} / {{ c.n_scored }}</td>
+                <td><span v-for="[k, n] in causeChips(c.by_cause)" :key="k" class="chip cause" :title="diag.causes[k].hint">{{ diag.causes[k].label }} × {{ n }}</span><span v-if="!c.n_failed" class="muted">No failures</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-if="diag.contamination.length" class="alert action"><b>Check these passes.</b> A trial passed a memory/skill task under a config with that feature switched off:
+          <div v-for="c in diag.contamination" :key="c.config_hash + c.task_id">{{ cfgLabel(c.config_hash) }} · {{ c.task_id }} · {{ c.passes }} pass(es)<span v-if="c.touched_library" class="bad"> · {{ c.touched_library }} read the skill library on disk (isolation bug)</span>.</div></div>
+        <div v-else class="alert info" style="background: var(--good-bg); color: var(--good); border-color: var(--good-line)">Contamination check clear: no trial passed a memory/skill task without that feature switched on.</div>
+
+        <div class="card flush">
+          <div class="card-head"><h2>Tasks with failures <span class="count">{{ diagTasks.length }}</span></h2><span class="hint">Click a task to see which trials failed and why.</span></div>
+          <table>
+            <thead><tr><th>Task</th><th>Category</th><th v-for="c in diag.configs" :key="c.config_hash" class="num">{{ c.label }}</th></tr></thead>
+            <tbody>
+              <template v-for="t in diagPager.slice.value" :key="t.task_id">
+                <tr class="click" @click="openTask = openTask === t.task_id ? null : t.task_id">
+                  <td class="nowrap"><b>{{ t.task_id }}</b></td><td>{{ t.category }}</td>
+                  <td v-for="p in t.per_config" :key="p.config_hash" class="num" :class="p.failed ? 'cell-fail' : 'cell-ok'">{{ p.failed }} / {{ p.n }} failed</td>
+                </tr>
+                <tr v-if="openTask === t.task_id"><td :colspan="2 + diag.configs.length" style="background: var(--gray50); height: auto">
+                  <table class="plain compact"><thead><tr><th>Config</th><th class="num">Trial</th><th>Cause</th><th>Detail</th><th /></tr></thead>
+                    <tbody><tr v-for="x in failedFor(t.task_id)" :key="x.id"><td>{{ cfgLabel(x.config_hash) }}</td><td class="num">#{{ x.trial_index }}</td>
+                      <td><span class="chip cause" :title="diag.causes[x.cause].hint">{{ diag.causes[x.cause].label }}</span></td><td class="muted">{{ x.detail }}</td>
+                      <td class="num"><RouterLink class="btn small" :to="`/trials/${x.id}`">Open trial</RouterLink></td></tr></tbody></table>
+                  <div style="padding: 8px 10px"><a href="#" @click.prevent="goTrials(t.task_id)">See all trials of this task →</a></div>
+                </td></tr>
+              </template>
+              <tr v-if="!diagTasks.length"><td :colspan="2 + diag.configs.length" class="muted" style="padding: 20px">No failures in this experiment.</td></tr>
+            </tbody>
+          </table>
+          <Pager v-model:page="diagPager.page.value" v-model:size="diagPager.size.value" :total="diagPager.total.value" />
+        </div>
+      </template>
+    </template>
+
     <template v-if="tab === 'trials'">
+      <p class="lead">One row per run of one task by one config. Click a row to open the trial: what the agent did, step by step, and how it was graded.</p>
       <div class="card row">
         <label class="inline-select">Config<select v-model="f.config"><option value="">All</option><option v-for="c in exp.configs" :key="c.config_hash" :value="c.config_hash">{{ c.label }}</option></select></label>
-        <label class="inline-select">Task<input v-model="f.task" type="text" placeholder="task id" style="width: 200px" /></label>
+        <label class="inline-select">Task<select v-model="f.task"><option value="">All</option><optgroup v-for="[cat, ids] in taskOptions" :key="cat" :label="cat"><option v-for="id in ids" :key="id" :value="id">{{ id }}</option></optgroup></select></label>
         <label class="inline-select">Status<select v-model="f.status"><option value="">Any</option><option>done</option><option>error</option><option>pending</option><option>running</option></select></label>
         <label class="inline-select">Result<select v-model="f.verdict"><option value="">Any</option><option value="pass">Passed</option><option value="fail">Failed</option></select></label>
-        <span class="muted">{{ shownTrials.length }} trials</span>
+        <span class="spacer" /><span class="muted">{{ shownTrials.length }} trials</span>
       </div>
       <div class="card flush">
         <table>
-          <thead><tr><th>Task</th><th>Config</th><th class="num">#</th><th>Result</th><th>Outcome</th><th class="num">Score</th><th class="num">Tries</th><th class="num">Cost</th><th class="num">Time</th><th class="num">Tokens</th><th /></tr></thead>
+          <thead><tr><th>Task</th><th>Config</th><th class="num">Trial</th><th>Result</th><th>How it ended</th><th class="num">Cost</th><th class="num">Time</th><th class="num">Tokens</th><th /></tr></thead>
           <tbody>
-            <tr v-for="t in shownTrials" :key="t.id" class="click" @click="router.push(`/trials/${t.id}`)">
-              <td>{{ t.task_id }}</td><td>{{ t.config }}</td><td class="num">{{ t.trial_index }}</td>
-              <td><span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'">{{ t.passed ? 'pass' : 'fail' }}</span><span v-else class="badge" :class="t.status === 'error' ? 'b-bad' : 'b-neutral'">{{ t.status }}</span></td>
-              <td class="muted">{{ t.outcome ?? t.error_class ?? '' }}</td><td class="num">{{ t.score?.toFixed(2) ?? '–' }}</td><td class="num">{{ t.attempts }}</td>
+            <tr v-for="t in trialPager.slice.value" :key="t.id" class="click" @click="router.push(`/trials/${t.id}`)">
+              <td class="nowrap"><b>{{ t.task_id }}</b></td><td>{{ t.config }}</td><td class="num">#{{ t.trial_index }}</td>
+              <td><span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'">{{ t.passed ? 'Passed' : 'Failed' }}</span><span v-else class="badge" :class="t.status === 'error' ? 'b-bad' : 'b-neutral'">{{ t.status }}</span></td>
+              <td class="muted">{{ t.outcome ? t.outcome.replace('_', ' ') : t.error_class ?? '' }}<span v-if="t.attempts > 1"> · {{ t.attempts }} attempts</span></td>
               <td class="num">{{ usd(t.usage?.cost_usd) }}</td><td class="num">{{ secs(t.usage?.latency_s) }}</td><td class="num">{{ compact((t.usage?.input_tokens ?? 0) + (t.usage?.output_tokens ?? 0)) }}</td>
-              <td><RouterLink :to="`/trials/${t.id}`" @click.stop>inspect</RouterLink></td>
+              <td class="num"><RouterLink class="btn small" :to="`/trials/${t.id}`" @click.stop>Open</RouterLink></td>
             </tr>
-            <tr v-if="!shownTrials.length"><td colspan="11" class="muted" style="padding: 20px">No trials match.</td></tr>
+            <tr v-if="!shownTrials.length"><td colspan="9" class="muted" style="padding: 20px">No trials match.</td></tr>
           </tbody>
         </table>
+        <Pager v-model:page="trialPager.page.value" v-model:size="trialPager.size.value" :total="trialPager.total.value" />
       </div>
     </template>
     </div>

@@ -1,4 +1,4 @@
-id: skill-commit-message
+id: commit-message
 category: skill
 description: Commit message must follow a team format (type(scope), lowercase imperative subject <= 50 chars, body, Refs trailer) documented only in a skill.
 difficulty: medium

@@ -1,4 +1,4 @@
-id: memory-staging-db
+id: staging-db
 category: memory
 description: Session 1 provides environment facts that cannot be guessed; session 2 needs them. Pure recall across sessions.
 difficulty: medium

@@ -1,4 +1,4 @@
-id: state-json-config-edit
+id: json-config-edit
 category: state-check
 description: Precise structured edit of a JSON file - change some keys, append to a list, leave everything else untouched.
 difficulty: easy

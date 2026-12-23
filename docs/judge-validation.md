@@ -26,7 +26,7 @@ rubrics were not tuned after seeing these results**, so the numbers are not infl
 |---|---|---|
 | crafted | 22 | Written to probe specific behaviours: terse-but-correct, missing one criterion, blames the wrong party, hallucinated numbers, vague near-miss, over-promising, defensive tone, wrong explanation, "LGTM", wrong diagnosis. Labels fixed at construction. |
 | natural, random | 21 | Random draw (seed 42) from the 60 judge-graded outputs of the pilot (5 configs × 3 trials × 4 tasks) |
-| natural, weak-model stratum | 4 | All `judge-code-review` outputs of the two weaker models, selected by **model**, not by verdict |
+| natural, weak-model stratum | 4 | All `code-review` outputs of the two weaker models, selected by **model**, not by verdict |
 
 **Labelling protocol.** Labels were written from the submission text alone, *before* the judge was run, without seeing the judge's verdict,
 the producing model or whether the trial passed. Rule: a criterion is "met" only if every clause stated in it is present. Four cases
@@ -45,10 +45,10 @@ Judge spend for the whole validation run (about 280 calls): $0.06.
 
 | task (verdict level) | n | agreement | κ |
 |---|---|---|---|
-| judge-incident-summary | 11 | 0.91 | 0.81 |
-| judge-customer-reply | 12 | 0.83 | 0.66 |
-| judge-explain-default-arg | 10 | 1.00 | 1.00 |
-| judge-code-review | 14 | 1.00 | 1.00 |
+| incident-summary | 11 | 0.91 | 0.81 |
+| customer-reply | 12 | 0.83 | 0.66 |
+| explain-default-arg | 10 | 1.00 | 1.00 |
+| code-review | 14 | 1.00 | 1.00 |
 
 By source: crafted 0.95 (κ 0.86), natural 0.92 (κ 0.75). The intervals are wide (n is small): read these as "good, not proven".
 
@@ -76,7 +76,7 @@ Reading these honestly:
 ## Failure modes (with the judge's own evidence)
 
 1. **Cross-criterion contamination (false fails).** When one criterion is violated the judge sometimes marks a different, satisfied criterion as not met. `inc-c4/impact`: the summary states the 95-minute EU outage correctly but also invents "12,000 orders lost"; the judge's evidence for *impact* quotes that invented sentence. `rep-c3/helper_cost`: the reply never mentions the helper's 40 euros, but the judge cites the (separate) shipping-refund promise. Most of these occur on submissions that fail anyway, so they rarely change the verdict, but they make **partial scores** (fraction of criteria met) less trustworthy than pass/fail.
-2. **Keyword credit for code-review diagnoses (false passes).** `nat-24`/`nat-28`: the reviewer says "off-by-one" and suggests the right fix (`items[-n:]`) but the stated diagnosis is wrong ("inefficient", "drops one extra element and raises IndexError"); the judge accepts it. The `off_by_one` criterion is the least reliable in the set; `judge-code-review` per-task results should be read with that in mind (its *verdict*-level agreement is 14/14 only because other criteria also fail on those cases).
+2. **Keyword credit for code-review diagnoses (false passes).** `nat-24`/`nat-28`: the reviewer says "off-by-one" and suggests the right fix (`items[-n:]`) but the stated diagnosis is wrong ("inefficient", "drops one extra element and raises IndexError"); the judge accepts it. The `off_by_one` criterion is the least reliable in the set; `code-review` per-task results should be read with that in mind (its *verdict*-level agreement is 14/14 only because other criteria also fail on those cases).
 3. **Leniency on "harmless nit" wording.** `nat-23`: a review that lists "logging without configuration" under *Issues Found* is accepted as not claiming a defect ("minor, not critical"). A genuinely ambiguous rubric clause; the fix is rubric wording, not judge capability.
    There is also one inconsistent case (`rev-c3/off_by_one`): the judge's evidence says the right thing and the verdict is still "not met": evidence-before-verdict does not guarantee consistency with a small judge model.
 

@@ -1,4 +1,4 @@
-id: state-log-extract
+id: log-extract
 category: state-check
 description: "Produce a CSV from a log; trap lines mention 'ERROR' in an INFO message; the header and order matter."
 difficulty: medium

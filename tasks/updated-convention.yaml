@@ -1,4 +1,4 @@
-id: memory-updated-convention
+id: updated-convention
 category: memory
 description: Three sessions - a convention, then a correction that supersedes it, then a task. Tests that memory is updated, not just appended to.
 difficulty: hard

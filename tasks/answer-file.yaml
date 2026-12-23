@@ -1,4 +1,4 @@
-id: state-answer-file
+id: answer-file
 category: state-check
 description: Simplest tool-use task; checks the sandbox file system state.
 prompt: Create a file named answer.txt in the workspace containing exactly the number 42 and nothing else. Then reply "done".

@@ -124,6 +124,14 @@ run('API (real Postgres)', () => {
     expect(pass.delta.est).toBeCloseTo(1 / taskIds.length, 10);
     expect(pass.mcnemar.b_only).toBe(1);
     expect(a.method.ci).toMatch(/bootstrap/);
+    // diagnosis: baseline failed every trial (no grader detail stored, so "output did not match"); candidate failed only the second task
+    const dg = (await request(http).get(`/experiments/${e.id}/diagnosis`).expect(200)).body;
+    const byHash = (h: string) => dg.configs.find((c: any) => c.config_hash === h);
+    expect(byHash(base)).toMatchObject({ n_scored: taskIds.length * 3, n_failed: taskIds.length * 3 });
+    expect(byHash(cand).n_failed).toBe((taskIds.length - 1) * 3);
+    expect(byHash(base).by_cause.wrong_output).toBe(taskIds.length * 3);
+    expect(dg.tasks[0].task_id).toBe(taskIds[1]);
+    expect(dg.trials.every((t: any) => typeof t.cause === 'string')).toBe(true);
     // asking for a baseline that is not in the experiment is a client error; unknown experiment is a 404
     await request(http).get(`/experiments/${e.id}/analysis?baseline=nope`).expect(400);
     await request(http).get('/experiments/00000000-0000-0000-0000-000000000000/analysis').expect(404);
@@ -131,6 +139,23 @@ run('API (real Postgres)', () => {
     const after = await request(http).post('/experiments/estimate').send({ configs: [cand], n_trials: 5 }).expect(201);
     expect(after.body.per_config[0].basis).toMatch(/history/);
     await request(http).post('/experiments/estimate').send({ configs: ['nope'], n_trials: 5 }).expect(400);
+  });
+
+  it('adds a task from pasted YAML, versions it, and rejects invalid input', async () => {
+    const http = app.getHttpServer();
+    const yaml = `id: ui-added-${uniq}\ncategory: demo\nprompt: write 7\ngraders:\n  - {type: exact_match, expected: "7"}\n`;
+    const first = await request(http).post('/tasks').send({ yaml }).expect(201);
+    expect(first.body).toMatchObject({ id: `ui-added-${uniq}`, new: true });
+    const again = await request(http).post('/tasks').send({ yaml }).expect(201);
+    expect(again.body).toMatchObject({ hash: first.body.hash, new: false });
+    const changed = await request(http).post('/tasks').send({ yaml: yaml.replace('write 7', 'write seven') }).expect(201);
+    expect(changed.body.new).toBe(true);
+    expect(changed.body.hash).not.toBe(first.body.hash);
+    expect((await request(http).get('/tasks')).body.some((t: any) => t.id === `ui-added-${uniq}`)).toBe(true);
+    const bad = await request(http).post('/tasks').send({ yaml: 'id: x\n' }).expect(400);
+    expect(JSON.stringify(bad.body)).toMatch(/graders|prompt/);
+    await request(http).post('/tasks').send({ yaml: 'a: [unclosed' }).expect(400);
+    await request(http).post('/tasks').send({}).expect(400);
   });
 
   // Last on purpose: it loads the shipped tasks and configs into this test DB, which would change what earlier tests count.

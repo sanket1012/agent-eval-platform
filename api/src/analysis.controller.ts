@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { analyze, ConfigMeta, TaskMeta, TrialIn } from './analysis';
 import { Catalog } from './catalog.service';
 import { Db } from './db.service';
+import { buildDiagnosis, DiagTrial, Suspect } from './diagnosis';
 
 const EstimateSchema = z.object({
   configs: z.array(z.string()).min(1),
@@ -53,6 +54,39 @@ export class AnalysisController {
     if (this.cache.size > 50) this.cache.clear();
     this.cache.set(key, out);
     return out;
+  }
+
+  /**
+   * Why trials failed, per config and per task, plus the contamination check (a pass on a memory/skill task under a config with
+   * that feature OFF). Computed from stored trials and traces on request; rules live in diagnosis.ts.
+   */
+  @Get(':id/diagnosis')
+  async diagnosis(@Param('id') id: string) {
+    const light = await this.db.q(
+      `SELECT t.id, t.task_id, t.config_hash, t.trial_index, t.status, t.passed, t.outcome, t.grader_results AS graders,
+              coalesce(k.spec->>'category','general') AS category, coalesce(c.spec->'settings','{}'::jsonb) AS settings
+       FROM trials t JOIN task_versions k ON k.hash=t.task_hash JOIN config_versions c ON c.hash=t.config_hash
+       WHERE t.experiment_id=$1 AND t.status='done'`, [id]);
+    const configs = await this.db.q('SELECT config_hash AS hash, label FROM experiment_configs WHERE experiment_id=$1 ORDER BY label', [id]);
+    const feat = (c: string) => (c === 'memory' ? 'memory' : c === 'skill' ? 'skills' : null);
+    const on = (s: any, f: string) => !!s?.[f] && !(Array.isArray(s[f]) && !s[f].length);
+    const failing = light.filter((r) => !r.passed || (r.outcome && r.outcome !== 'completed'));
+    const suspectRows = light.filter((r) => r.passed && r.outcome === 'completed' && feat(r.category) && !on(r.settings, feat(r.category)!));
+    const need = [...failing, ...suspectRows].map((r) => r.id);
+    const extra = new Map<string, any>((await this.db.q(
+      `SELECT tr.trial_id AS id,
+              (SELECT coalesce(jsonb_object_agg(x.k, x.n), '{}'::jsonb) FROM (SELECT e->>'kind' AS k, count(*) AS n FROM jsonb_array_elements(tr.events) e GROUP BY 1) x) AS kinds,
+              (SELECT e->>'content' FROM jsonb_array_elements(tr.events) e WHERE e->>'kind'='assistant_message' ORDER BY (e->>'seq')::int DESC LIMIT 1) AS final,
+              tr.events::text ~ '/skills/[a-z-]+/SKILL\\.md|/skills/(commit-style|report-format|changelog-entry|release-procedure)' AS touched
+       FROM trial_traces tr WHERE tr.trial_id = ANY($1)`, [need])).map((r) => [r.id, r]));
+    const trials: DiagTrial[] = failing.map((r) => ({ ...r, kinds: extra.get(r.id)?.kinds ?? {}, final: extra.get(r.id)?.final ?? '' }));
+    const suspects: Suspect[] = suspectRows.map((r) => ({ id: r.id, task_id: r.task_id, config_hash: r.config_hash, touched_library: !!extra.get(r.id)?.touched }));
+    const nScored = new Map<string, number>(); const totals = new Map<string, Map<string, number>>();
+    for (const r of light) {
+      nScored.set(r.config_hash, (nScored.get(r.config_hash) ?? 0) + 1);
+      const m = totals.get(r.task_id) ?? new Map<string, number>(); m.set(r.config_hash, (m.get(r.config_hash) ?? 0) + 1); totals.set(r.task_id, m);
+    }
+    return buildDiagnosis(trials, nScored, totals, configs.map((c) => ({ hash: c.hash, label: c.label })), suspects);
   }
 
   /**

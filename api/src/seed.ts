@@ -7,17 +7,32 @@ import { Db } from './db.service';
 import { specHash } from './hash';
 import { ConfigSchema, TaskSchema } from './schemas';
 
+/** Store one validated task as an immutable content-hashed version. Same content again is a no-op. */
+export async function saveTask(db: Db, data: unknown): Promise<{ id: string; hash: string; new: boolean } | { error: string }> {
+  const parsed = TaskSchema.safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join('.') || 'task'}: ${i.message}`).join('; ') };
+  const hash = specHash(parsed.data);
+  const r = await db.q('INSERT INTO task_versions (hash, task_id, spec) VALUES ($1,$2,$3) ON CONFLICT (hash) DO NOTHING RETURNING hash',
+    [hash, parsed.data.id, JSON.stringify(parsed.data)]);
+  return { id: parsed.data.id, hash, new: r.length > 0 };
+}
+
+/** Add a task from pasted YAML (the "Add task" form). */
+export async function addTaskYaml(db: Db, text: string) {
+  let doc: unknown;
+  try { doc = load(text); } catch (e) { throw new BadRequestException(`not valid YAML: ${(e as Error).message}`); }
+  const r = await saveTask(db, doc);
+  if ('error' in r) throw new BadRequestException(r.error);
+  return r;
+}
+
 /** Load every tasks/*.yaml into the DB as immutable content-hashed versions. Idempotent. */
 export async function syncTasks(db: Db, dir: string) {
   const out: { id: string; hash: string; new: boolean }[] = [];
   const errors: { file: string; error: string }[] = [];
   for (const f of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort()) {
-    const parsed = TaskSchema.safeParse(load(readFileSync(join(dir, f), 'utf8')));
-    if (!parsed.success) { errors.push({ file: f, error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }); continue; }
-    const hash = specHash(parsed.data);
-    const r = await db.q('INSERT INTO task_versions (hash, task_id, spec) VALUES ($1,$2,$3) ON CONFLICT (hash) DO NOTHING RETURNING hash',
-      [hash, parsed.data.id, JSON.stringify(parsed.data)]);
-    out.push({ id: parsed.data.id, hash, new: r.length > 0 });
+    const r = await saveTask(db, load(readFileSync(join(dir, f), 'utf8')));
+    if ('error' in r) errors.push({ file: f, error: r.error }); else out.push(r);
   }
   return { synced: out, errors };
 }

@@ -1,4 +1,4 @@
-id: judge-explain-default-arg
+id: explain-default-arg
 category: llm-judge
 description: Technical explanation for a beginner, answered directly in the reply (no tools needed). Judged for correctness and completeness.
 difficulty: easy

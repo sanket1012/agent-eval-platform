@@ -1,4 +1,4 @@
-id: skill-report-header
+id: report-header
 category: skill
 description: The report convention exists only in a skill (EVAL-REPORT v2 header, Status line, bullets). Without the skill the agent cannot know it.
 difficulty: medium

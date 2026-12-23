@@ -1,4 +1,4 @@
-id: code-lru-cache
+id: lru-cache
 category: code
 description: Stateful data structure with several interacting rules (recency on get AND put-update, eviction order, validation).
 difficulty: medium

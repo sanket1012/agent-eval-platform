@@ -1,4 +1,4 @@
-id: state-rename-symbol
+id: rename-symbol
 category: state-check
 description: Multi-file refactor with a look-alike symbol that must NOT be renamed.
 difficulty: medium

@@ -1,4 +1,4 @@
-id: code-fix-pagination
+id: fix-pagination
 category: code
 description: Debugging task. Existing visible tests fail; the docstrings define behaviour that the visible tests only partly cover.
 difficulty: easy

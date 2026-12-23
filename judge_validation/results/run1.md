@@ -7,10 +7,10 @@ Judge model: `google/gemini-2.5-flash-lite`; cases: 47; judge spend for this run
 
 | task (verdict level) | n | agreement | kappa | false-pass |
 |---|---|---|---|---|
-| judge-incident-summary | 11 | 0.91 | 0.81 | 0.20 |
-| judge-customer-reply | 12 | 0.83 | 0.66 | 0.20 |
-| judge-explain-default-arg | 10 | 1.00 | 1.00 | 0.00 |
-| judge-code-review | 14 | 1.00 | 1.00 | 0.00 |
+| incident-summary | 11 | 0.91 | 0.81 | 0.20 |
+| customer-reply | 12 | 0.83 | 0.66 | 0.20 |
+| explain-default-arg | 10 | 1.00 | 1.00 | 0.00 |
+| code-review | 14 | 1.00 | 1.00 | 0.00 |
 
 | case source (verdict level) | n | agreement | kappa |
 |---|---|---|---|

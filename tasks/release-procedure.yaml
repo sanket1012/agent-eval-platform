@@ -1,4 +1,4 @@
-id: skill-release-procedure
+id: release-procedure
 category: skill
 description: "Procedure documented only in a skill: bump VERSION first, then run the preflight script and record ITS token in the notes. Order matters (token depends on VERSION)."
 difficulty: hard

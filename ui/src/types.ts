@@ -92,3 +92,13 @@ export interface Estimate {
   est_cost_usd: number; est_wall_minutes: number;
   per_config: { config_hash: string; label: string; trials: number; cost_per_trial: number; est_cost: number; est_trial_seconds: number; basis: string }[];
 }
+
+// ---- diagnosis (mirrors api/src/diagnosis.ts) ----
+export type CauseKey = 'limit' | 'missing_feature' | 'feature_misused' | 'feature_unused' | 'judge_unmet' | 'wrong_code' | 'wrong_output';
+export interface Diagnosis {
+  causes: Record<CauseKey, { label: string; hint: string }>;
+  configs: { config_hash: string; label: string; n_scored: number; n_failed: number; by_cause: Partial<Record<CauseKey, number>> }[];
+  tasks: { task_id: string; category: string; failed: number; per_config: { config_hash: string; n: number; failed: number; causes: Partial<Record<CauseKey, number>> }[] }[];
+  trials: { id: string; task_id: string; config_hash: string; trial_index: number; cause: CauseKey; detail: string }[];
+  contamination: { config_hash: string; task_id: string; passes: number; touched_library: number }[];
+}

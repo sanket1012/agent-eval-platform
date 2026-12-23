@@ -26,9 +26,9 @@ A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-
 | **Home** | How the platform works and how to read a result |
 | **Dashboard** | What is running (live progress), what finished, spend, infra errors |
 | **Experiments** | Every experiment, numbered `EXP-001…`, with its design `configs × tasks × trials` |
-| **Experiment → Results / Compare / Trials** | Pass rates with intervals; paired comparison with verdict, per-task deltas, noise and cost; every trial |
-| **Trial** | The full trajectory: messages, tool calls and results, memory reads/writes, skills loaded, grader reasoning |
-| **Configs / Tasks** | The things being compared and the exam questions; create a config; browse tasks |
+| **Experiment** (tabs) | **Results**: pass rates with intervals. **Compare**: paired verdict, per-task changes, noise, cost. **Diagnosis**: why trials failed, by config and by task, plus the contamination check. **Trials**: every run, 20 per page, filter by config, task, status or result. **Setup**: the design and the hypotheses |
+| **Trial** | **Summary**: pass or fail in one sentence, what each grader checked, the agent's final reply. **Step by step**: every message and tool call, in order. **Details**: usage, retries, task and config as run |
+| **Configs / Tasks** | The things being compared and the exam questions; create a config; search and browse tasks; add a task |
 
 Export: every experiment page has CSV, JSON and analysis-JSON buttons (`GET /experiments/:id/export?format=csv|json`). The results of the experiments in this repo are in [docs/results/](docs/results/).
 
@@ -39,10 +39,10 @@ The **API** (NestJS) stores versioned tasks and configs, expands an experiment i
 ## Extending it
 
 ### Add a task
-Drop a YAML file in `tasks/` and restart the API (or press **Sync** on the Tasks page). Minimal example:
+Either press **Add task** on the Tasks page and paste the YAML (stored in the database as a new version), or drop a YAML file in `tasks/` and restart the API (or press **Sync**). Use the file route when the task should live in git. Task names are short (`fizzbuzz`, `staging-db`); the category is its own field, so it is not repeated in the name. Minimal example:
 
 ```yaml
-id: tool-log-count
+id: log-count
 category: exact-match
 description: Needs a tool to count over a 320-line log.
 difficulty: easy                       # easy | medium | hard (optional)

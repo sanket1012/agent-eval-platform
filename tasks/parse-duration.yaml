@@ -1,4 +1,4 @@
-id: code-parse-duration
+id: parse-duration
 category: code
 description: Spec-heavy parsing with many edge cases that must be read carefully from the prompt.
 difficulty: medium

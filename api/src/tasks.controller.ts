@@ -1,6 +1,6 @@
-import { Controller, Get, Param, NotFoundException, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, NotFoundException, Post } from '@nestjs/common';
 import { Db } from './db.service';
-import { syncTasks } from './seed';
+import { addTaskYaml, syncTasks } from './seed';
 
 @Controller()
 export class TasksController {
@@ -12,6 +12,13 @@ export class TasksController {
   /** Load every tasks/*.yaml into the DB as immutable content-hashed versions. Idempotent. */
   @Post('tasks/sync')
   sync() { return syncTasks(this.db, process.env.TASKS_DIR ?? '/tasks'); }
+
+  /** Add (or update, as a new version) one task from YAML text. */
+  @Post('tasks')
+  add(@Body() body: { yaml?: string }) {
+    if (typeof body?.yaml !== 'string' || !body.yaml.trim()) throw new BadRequestException('send {"yaml": "<task yaml>"}');
+    return addTaskYaml(this.db, body.yaml);
+  }
 
   /** Latest version of each task. */
   @Get('tasks')

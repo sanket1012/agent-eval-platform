@@ -11,7 +11,7 @@ from evalworker.models import ModelCatalog
 from evalworker.types import TaskSpec
 
 pytestmark = pytest.mark.skipif(not (os.environ.get("RUN_REAL_JUDGE") and os.environ.get("OPENROUTER_API_KEY")), reason="opt-in live test")
-TASKS = sorted(Path(os.environ.get("TASKS_DIR", "/tasks")).glob("judge-*.yaml"))
+TASKS = sorted(p for p in Path(os.environ.get("TASKS_DIR", "/tasks")).glob("*.yaml") if yaml.safe_load(p.read_text()).get("category") == "llm-judge")
 
 
 @pytest.mark.parametrize("path", TASKS, ids=[p.stem for p in TASKS])

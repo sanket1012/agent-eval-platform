@@ -1,4 +1,4 @@
-id: tool-log-count
+id: log-count
 category: exact-match
 description: "Needs a tool to count over a 320-line log; substring-IP trap (10.0.3.140, 10.0.3.141 share a prefix with 10.0.3.14)."
 difficulty: easy

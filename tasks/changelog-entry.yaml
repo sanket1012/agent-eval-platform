@@ -1,4 +1,4 @@
-id: skill-changelog-entry
+id: changelog-entry
 category: skill
 description: Changelog entry must use the team's NEW format (older entries in the file use a legacy style, so the format cannot be copied from the file); the format lives only in a skill.
 difficulty: medium

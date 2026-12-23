@@ -3,7 +3,9 @@ import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ciText, compact, pct, pp, secs, signed, usd } from '../format';
 import type { Comparison, PerTask } from '../types';
+import { usePager } from '../pager';
 import ForestPlot from './ForestPlot.vue';
+import Pager from './Pager.vue';
 import VerdictBadge from './VerdictBadge.vue';
 
 const props = defineProps<{ cmp: Comparison; experimentId: string }>();
@@ -14,9 +16,16 @@ const s = computed(() => props.cmp.subsets[subset.value]);
 const names: Record<SubsetKey, string> = { all: 'All tasks', deterministic: 'Deterministic graders only', judge: 'LLM-judge tasks only' };
 
 const rows = computed<PerTask[]>(() => props.cmp.per_task.filter((t) => (subset.value === 'all' || (subset.value === 'judge') === t.judge) && (!onlyDiff.value || t.a.rate !== t.b.rate)));
+const pager = usePager(rows);
 const nSame = computed(() => props.cmp.per_task.filter((t) => t.a.rate === t.b.rate).length);
 const tone = (t: PerTask) => ({ better: 'b-good', worse: 'b-bad', same: 'b-neutral', unclear: 'b-warn' })[t.verdict];
-const toneText = (t: PerTask) => ({ better: '▲ better', worse: '▼ worse', same: 'same', unclear: '? unclear' })[t.verdict];
+const toneText = (t: PerTask) => ({ better: '▲ better', worse: '▼ worse', same: 'same', unclear: '? can’t tell' })[t.verdict];
+const toneHint = (t: PerTask) => ({
+  better: 'The 95% interval for this task excludes 0: the candidate passes more often.',
+  worse: 'The 95% interval for this task excludes 0: the candidate passes less often.',
+  same: 'Identical pass rates.',
+  unclear: 'The pass rates differ, but with so few trials per task the gap could be luck (the interval includes 0). Run more trials to settle it.',
+})[t.verdict];
 
 const catRows = computed(() => props.cmp.by_category.map((c) => ({ label: `${c.category} (${c.n_tasks})`, ...c.delta })));
 const resRows = computed(() => (['cost_usd', 'latency_s', 'tokens', 'steps'] as const).flatMap((k) => (props.cmp.resources[k] ? [{ k, ...props.cmp.resources[k]! }] : [])));
@@ -95,16 +104,17 @@ const share = computed(() => s.value?.pass.noise);
       <label><input v-model="onlyDiff" type="checkbox" /> only tasks where the pass rate differs <span class="muted">({{ nSame }} identical hidden)</span></label>
     </div>
     <table>
-      <thead><tr><th>Task</th><th>Category</th><th class="num">Baseline</th><th class="num">Candidate</th><th class="num">Δ</th><th>95% interval</th><th /></tr></thead>
+      <thead><tr><th>Task</th><th>Category</th><th class="num">Baseline</th><th class="num">Candidate</th><th class="num">Δ</th><th>95% interval</th><th title="Does this task alone show a real change? Per-task samples are small, so most are unclear.">Verdict</th></tr></thead>
       <tbody>
-        <tr v-for="t in rows" :key="t.task_id">
+        <tr v-for="t in pager.slice.value" :key="t.task_id">
           <td><RouterLink :to="{ name: 'experiment', params: { id: experimentId }, query: { tab: 'trials', task: t.task_id } }">{{ t.task_id }}</RouterLink> <span v-if="t.judge" class="chip b-warn">judge</span></td>
           <td class="muted">{{ t.category }}</td><td class="num">{{ t.a.passes }}/{{ t.a.n }}</td><td class="num">{{ t.b.passes }}/{{ t.b.n }}</td>
-          <td class="num">{{ pp(t.delta, 0) }}</td><td class="muted nowrap">{{ pp(t.ci[0], 0) }} to {{ pp(t.ci[1], 0) }}</td><td><span class="badge" :class="tone(t)">{{ toneText(t) }}</span></td>
+          <td class="num">{{ pp(t.delta, 0) }}</td><td class="muted nowrap">{{ pp(t.ci[0], 0) }} to {{ pp(t.ci[1], 0) }}</td><td><span class="badge" :class="tone(t)" :title="toneHint(t)">{{ toneText(t) }}</span></td>
         </tr>
         <tr v-if="!rows.length"><td colspan="7" class="muted">No differing tasks.</td></tr>
       </tbody>
     </table>
+    <Pager v-model:page="pager.page.value" v-model:size="pager.size.value" :total="pager.total.value" />
     <div class="hint">Per-task intervals are wide (few trials). Treat flags as leads, not findings.</div>
   </div>
 </template>

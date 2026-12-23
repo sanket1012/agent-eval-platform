@@ -1,4 +1,4 @@
-id: judge-customer-reply
+id: customer-reply
 category: llm-judge
 description: Tone and policy-adherence writing task. A good reply must not over-promise beyond the policy document.
 difficulty: medium

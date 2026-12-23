@@ -15,7 +15,8 @@ const eta = (r: ExperimentRow) => { const m = etaMinutes(r); return m == null ? 
 /** Queued trials but none ever started: almost always "the worker container is not running". */
 const stalled = (r: ExperimentRow) => expState(r).key === 'queued' && r.finished === 0 && Date.now() - new Date(r.created_at).getTime() > 60_000;
 const withErrors = computed(() => state.rows.filter((r) => r.errors > 0));
-const finishedRows = computed(() => [...completed.value, ...cancelled.value].sort((a, b) => b.seq - a.seq));
+const allFinished = computed(() => [...completed.value, ...cancelled.value].sort((a, b) => b.seq - a.seq));
+const finishedRows = computed(() => allFinished.value.slice(0, 5));
 </script>
 
 <template>
@@ -53,19 +54,19 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
     <div v-if="stalled(r)" class="alert warn" style="margin: 10px 0 0">No trial started after 1 min. Is the worker up? <span class="mono">docker compose ps</span></div>
   </div>
 
-  <h2 class="section">Finished <span class="count">{{ finishedRows.length }}</span></h2>
+  <div class="row" style="margin: 24px 0 12px"><h2 style="margin: 0">Recently finished <span class="count">{{ allFinished.length }}</span></h2><span class="spacer" /><RouterLink v-if="allFinished.length > finishedRows.length" to="/experiments">View all →</RouterLink></div>
   <div class="card flush">
     <table>
-      <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Trials</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
+      <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
       <tbody>
         <tr v-for="r in finishedRows" :key="r.id">
           <td><RouterLink :to="`/experiments/${r.id}`"><b>{{ expCode(r.seq) }}</b></RouterLink> <span class="muted">{{ r.name }}</span><div class="hint">{{ dt(r.created_at) }}</div></td>
           <td class="nowrap">{{ r.n_configs }} × {{ r.n_tasks }} × {{ r.n_trials }}</td>
-          <td class="num">{{ r.finished }}</td><td class="num" :class="{ bad: r.errors > 0 }">{{ r.errors }}</td><td class="num">{{ usd(r.cost_usd) }}</td>
+          <td class="num" :class="{ bad: r.errors > 0 }">{{ r.errors }}</td><td class="num">{{ usd(r.cost_usd) }}</td>
           <td><span class="badge" :class="expState(r).cls">{{ expState(r).label }}</span></td>
           <td><RouterLink class="btn small" :to="`/experiments/${r.id}?tab=compare`">View results</RouterLink></td>
         </tr>
-        <tr v-if="state.loaded && !finishedRows.length"><td colspan="7" class="muted" style="padding: 20px">None yet.</td></tr>
+        <tr v-if="state.loaded && !finishedRows.length"><td colspan="6" class="muted" style="padding: 20px">None yet.</td></tr>
       </tbody>
     </table>
   </div>

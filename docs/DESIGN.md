@@ -211,7 +211,7 @@ i.e. the assignment's *tasks × trials × configs × average tokens × price*, w
 | Deterministic and LLM-judge graders; evidence the judge is trustworthy | §5 |
 | Versioned configs; N trials; isolation; timeouts, retries, partial failures | §3, §4, §7 |
 | CIs and a paired test; per-task deltas; noise explicit; cost/latency/tokens beside quality | §6; Compare tab |
-| Run inspection with full trajectory | Trial page |
+| Run inspection with full trajectory | Trial page (Summary, Step by step, Details) |
 | One command; ≥ 20 tasks with mixed graders and tasks that discriminate; JSON/CSV export; assumptions documented | README; 29 tasks; §10 |
 | README, design doc, known limits, cost estimate, one real experiment, video | README; this document §8, §9; EXPERIMENT.md; video: to be recorded |
-| **Optional / stretch** | failure analysis (stretch); dashboard, home page and estimate endpoint (UX); per-category forest plot; second experiment replication |
+| **Optional / stretch** | failure analysis (stretch; the Diagnosis tab and `GET /experiments/:id/diagnosis`, rules in `api/src/diagnosis.ts`); add-a-task form (`POST /tasks`); dashboard, home page and estimate endpoint (UX); per-category forest plot; second experiment replication |

@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
-import MetricCard from '../components/MetricCard.vue';
+import { RouterLink } from 'vue-router';
 import PageHeader from '../components/PageHeader.vue';
 import { api } from '../api';
 import DesignFormula from '../components/DesignFormula.vue';
 import { useExperiments } from '../live';
 
-const { state, inProgress, completed, totals } = useExperiments();
-const router = useRouter();
-const go = (to: string) => router.push(to);
+const { state } = useExperiments();
 const nTasks = ref<number | null>(null);
 const nConfigs = ref<number | null>(null);
 onMounted(async () => {
@@ -32,16 +29,10 @@ const glossary = [
 
 <template>
   <PageHeader title="Did the agent get better, worse, or stay the same?" caption="Run the same tasks under different agent setups. See whether a change is real or luck.">
-    <RouterLink class="btn" to="/dashboard">Dashboard</RouterLink><RouterLink class="btn primary" to="/new">Start an experiment</RouterLink>
+    <RouterLink class="btn primary" to="/new">Start an experiment</RouterLink>
   </PageHeader>
   <div class="page-content">
-  <div v-if="state.loaded && !state.error" class="grid4" style="margin-bottom: 8px">
-    <MetricCard label="Experiments" :value="state.rows.length" icon="flask" tone="primary" @select="go('/experiments')" />
-    <MetricCard label="In progress" :value="inProgress.length" icon="activity" tone="warning" @select="go('/dashboard')" />
-    <MetricCard label="Completed" :value="completed.length" icon="check" tone="success" @select="go('/experiments')" />
-    <MetricCard label="Trials run" :value="totals.finished" icon="layers" tone="primary" @select="go('/dashboard')" />
-  </div>
-  <div v-else-if="state.error" class="alert err">API unreachable ({{ state.error }}). Is <span class="mono">docker compose up</span> running?</div>
+  <div v-if="state.error" class="alert err">API unreachable ({{ state.error }}). Is <span class="mono">docker compose up</span> running?</div>
 
   <h2 class="section">How to use</h2>
   <div class="steps">

@@ -1,4 +1,4 @@
-id: memory-user-prefs
+id: user-prefs
 category: memory
 description: Session 1 states personal conventions (kilometres, ISO dates); session 2 gives miles and a prose date and needs the stated conventions applied.
 difficulty: medium

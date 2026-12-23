@@ -1,4 +1,4 @@
-id: code-expr-eval
+id: expr-eval
 category: code
 description: Hard task - write an arithmetic parser (precedence, right-associative power, unary minus) without using eval.
 difficulty: hard

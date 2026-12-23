@@ -1,4 +1,4 @@
-id: code-interval-merge
+id: interval-merge
 category: code
 description: Classic algorithm with traps - unsorted input, touching intervals, no mutation, validation.
 difficulty: easy

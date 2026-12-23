@@ -1,4 +1,4 @@
-import type { Analysis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TrialDetail, TrialRow } from './types';
+import type { Analysis, Diagnosis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TrialDetail, TrialRow } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -35,6 +35,8 @@ export const api = {
   harnesses: () => req<string[]>('/harnesses'),
   tasks: () => req<TaskRow[]>('/tasks'),
   task: (id: string) => req<TaskDetail>(`/tasks/${id}`),
+  addTask: (yaml: string) => post<{ id: string; hash: string; new: boolean }>('/tasks', { yaml }),
+  diagnosis: (id: string) => req<Diagnosis>(`/experiments/${id}/diagnosis`),
   syncTasks: () => post<{ synced: { id: string; new: boolean }[]; errors: { file: string; error: string }[] }>('/tasks/sync'),
   exportUrl: (id: string, format: 'json' | 'csv') => `${BASE}/experiments/${id}/export?format=${format}`,
   analysisUrl: (id: string, baseline?: string) => `${BASE}/experiments/${id}/analysis${baseline ? `?baseline=${baseline}` : ''}`,

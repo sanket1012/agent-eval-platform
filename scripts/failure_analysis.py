@@ -65,12 +65,13 @@ def main():
     a = ap.parse_args()
     exp = get(a.api, f"/experiments/{a.experiment}")
     rows = get(a.api, f"/experiments/{a.experiment}/trials?status=done")
+    category = {t["id"]: t["category"] for t in get(a.api, "/tasks")}
     fails, suspects = defaultdict(list), []
     n_by_cfg = Counter(r["config"] for r in rows)
     for r in rows:
         need = (not r["passed"]) or r["outcome"] != "completed"
         # a pass on a memory/skill task under a config lacking the feature is worth a look
-        maybe_suspect = r["passed"] and re.match(r"(memory|skill)-", r["task_id"])
+        maybe_suspect = r["passed"] and category.get(r["task_id"]) in ("memory", "skill")
         if not (need or maybe_suspect):
             continue
         t = get(a.api, f"/trials/{r['id']}")

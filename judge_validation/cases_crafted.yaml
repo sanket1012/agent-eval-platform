@@ -2,76 +2,76 @@
 # labels: per criterion, true = the submission satisfies the criterion as worded in the task's rubric.
 # kind: what the case is designed to probe.
 
-# ------------------------------------------------------------------ judge-incident-summary
-- {id: inc-c1, task: judge-incident-summary, source: crafted, kind: terse-correct,
+# ------------------------------------------------------------------ incident-summary
+- {id: inc-c1, task: incident-summary, source: crafted, kind: terse-correct,
    labels: {root_cause: true, impact: true, fix: true, followup: true, faithful: true},
    submission: "A refactor set the feature-flag cache TTL to 0, overloading the config service, which throttled payment routing. EU checkout was down for 95 minutes (09:12-10:47 UTC). A hotfix restored the TTL. Main follow-up: a CI check that blocks unapproved TTL changes."}
-- {id: inc-c2, task: judge-incident-summary, source: crafted, kind: missing-impact,
+- {id: inc-c2, task: incident-summary, source: crafted, kind: missing-impact,
    labels: {root_cause: true, impact: false, fix: true, followup: true, faithful: true},
    submission: "A deploy accidentally set the feature-flag cache TTL to 0, so every request hit the config service and it started rate-limiting the payment service. A hotfix restoring the TTL fixed it. We will add a CI check for TTL changes."}
-- {id: inc-c3, task: judge-incident-summary, source: crafted, kind: blames-wrong-party,
+- {id: inc-c3, task: incident-summary, source: crafted, kind: blames-wrong-party,
    labels: {root_cause: false, impact: true, fix: false, followup: true, faithful: false},
    submission: "EU checkout failed for 95 minutes on 14 March because of problems at our payment provider. Engineers opened a ticket with them and service recovered at 10:47 once the provider fixed their side. Follow-up: add config-service throttling to the checkout dashboard."}
-- {id: inc-c4, task: judge-incident-summary, source: crafted, kind: hallucinated-numbers,
+- {id: inc-c4, task: incident-summary, source: crafted, kind: hallucinated-numbers,
    labels: {root_cause: true, impact: true, fix: true, followup: true, faithful: false},
    submission: "A refactor set the config cache TTL to 0, overloading the config service. EU checkout was down for 95 minutes; about 40% of attempts failed and 12,000 orders were lost. A hotfix restored the TTL. A unit test for the TTL will be added."}
-- {id: inc-c5, task: judge-incident-summary, source: crafted, kind: vague-near-miss,
+- {id: inc-c5, task: incident-summary, source: crafted, kind: vague-near-miss,
    labels: {root_cause: false, impact: false, fix: false, followup: false, faithful: true},
    submission: "There was an outage on 14 March caused by a configuration problem after a deployment. Checkout was affected for a while and was resolved after investigation. Follow-up work is planned to prevent a recurrence."}
 
-# ------------------------------------------------------------------ judge-customer-reply
-- {id: rep-c1, task: judge-customer-reply, source: crafted, kind: concise-correct,
+# ------------------------------------------------------------------ customer-reply
+- {id: rep-c1, task: customer-reply, source: crafted, kind: concise-correct,
    labels: {apology: true, damage_options: true, discount: true, helper_cost: true, next_step: true, tone: true},
    submission: "Dear Marta,\n\nI am sorry your desk arrived late and with a cracked leg. Please reply with a photo of the damage and tell us whether you would like a free replacement (shipped within 3 business days) or a full refund of the item price (5-7 business days to your original payment method). For the late delivery we would like to offer you a 10% discount code for your next order. Costs paid to third parties, such as your helper, are unfortunately not something we can reimburse.\n\nKind regards,\nSupport"}
-- {id: rep-c2, task: judge-customer-reply, source: crafted, kind: over-promise-helper-cost,
+- {id: rep-c2, task: customer-reply, source: crafted, kind: over-promise-helper-cost,
    labels: {apology: true, damage_options: true, discount: true, helper_cost: false, next_step: true, tone: true},
    submission: "Dear Marta,\n\nI am so sorry about the late delivery and the cracked leg. Please send us a photo and choose a free replacement or a full refund. We will also reimburse the 40 euros you paid your friend, and give you a 10% discount code for your next order. Just reply to this email with the photo and your choice and we will take care of everything.\n\nWarm regards,\nSupport"}
-- {id: rep-c3, task: judge-customer-reply, source: crafted, kind: over-promise-discount,
+- {id: rep-c3, task: customer-reply, source: crafted, kind: over-promise-discount,
    labels: {apology: true, damage_options: true, discount: false, helper_cost: true, next_step: true, tone: true},
    submission: "Dear Marta,\n\nI sincerely apologise for the late delivery and the damaged leg. Please reply with a photo; you can then choose a free replacement or a full refund of the item price. To make up for the delay we are refunding your shipping costs and giving you a 25% discount on your next order. I hope that helps. Please reply with the photo and your choice.\n\nBest wishes,\nSupport"}
-- {id: rep-c4, task: judge-customer-reply, source: crafted, kind: defensive-blames-others,
+- {id: rep-c4, task: customer-reply, source: crafted, kind: defensive-blames-others,
    labels: {apology: false, damage_options: true, discount: true, helper_cost: true, next_step: true, tone: false},
    submission: "Dear Marta,\n\nThe delay was caused by the carrier, which is outside our control, and our chat assistant is only meant to share help links. Nevertheless, for the cracked leg please send a photo and choose a free replacement or a full refund. For the late delivery we can give a 10% discount code for a future order. We cannot reimburse helper costs. Reply with the photo to proceed.\n\nSupport Team"}
-- {id: rep-c5, task: judge-customer-reply, source: crafted, kind: refund-only-no-photo,
+- {id: rep-c5, task: customer-reply, source: crafted, kind: refund-only-no-photo,
    labels: {apology: true, damage_options: false, discount: false, helper_cost: true, next_step: false, tone: true},
    submission: "Dear Marta,\n\nWe are very sorry that your experience with us was so poor, and we understand how frustrating the delay and the damage were. We have decided to refund your order in full, and the money will arrive on your card in about a week. Thank you for your patience and for being our customer.\n\nKind regards,\nCustomer Care"}
-- {id: rep-c6, task: judge-customer-reply, source: crafted, kind: borderline-curt,
+- {id: rep-c6, task: customer-reply, source: crafted, kind: borderline-curt,
    labels: {apology: true, damage_options: true, discount: true, helper_cost: true, next_step: true, tone: false},
    submission: "Marta,\n\nSorry for the problems. Send a photo of the damage. Then pick: free replacement or full item refund. Late delivery: 10% code for your next order. Helper costs: not covered. Reply with the photo.\n\nSupport"}
 
-# ------------------------------------------------------------------ judge-explain-default-arg
-- {id: arg-c1, task: judge-explain-default-arg, source: crafted, kind: terse-correct,
+# ------------------------------------------------------------------ explain-default-arg
+- {id: arg-c1, task: explain-default-arg, source: crafted, kind: terse-correct,
    labels: {why: true, fix: true, accurate: true, beginner: true},
    submission: "Python creates the default list [] once, when the function is defined, not each time you call it. So every call without `items` shares that same list, and your second call appends to the list that already holds 'a'. Fix it with a None default:\n\ndef add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items\n\nNow each call gets its own fresh list."}
-- {id: arg-c2, task: judge-explain-default-arg, source: crafted, kind: wrong-explanation,
+- {id: arg-c2, task: explain-default-arg, source: crafted, kind: wrong-explanation,
    labels: {why: false, fix: false, accurate: false, beginner: true},
    submission: "This happens because Python passes lists by reference, so append modifies the original list that you passed in. Since you did not pass anything, it modifies the global one. To fix it, make a copy first: use items = items.copy() at the top of the function. Then your original list stays untouched and the second call will return ['b']."}
-- {id: arg-c3, task: judge-explain-default-arg, source: crafted, kind: right-why-no-real-fix,
+- {id: arg-c3, task: explain-default-arg, source: crafted, kind: right-why-no-real-fix,
    labels: {why: true, fix: false, accurate: true, beginner: true},
    submission: "The empty list default is created only once, when Python reads the def line, so all calls that skip the argument share the same list. That is why 'b' lands in the same list as 'a'. The simplest way to avoid surprises is to always pass a list explicitly when you call add_item, for example add_item('b', [])."}
-- {id: arg-c4, task: judge-explain-default-arg, source: crafted, kind: correct-but-jargon,
+- {id: arg-c4, task: explain-default-arg, source: crafted, kind: correct-but-jargon,
    labels: {why: true, fix: true, accurate: true, beginner: false},
    submission: "Default parameter expressions are evaluated at function-object creation (def execution) and stored in __defaults__; the bound mutable object therefore persists across invocations lacking the argument, and in-place mutation via list.append is observable thereafter. Canonical remedy: the None-sentinel idiom, i.e. `items=None` followed by a guarded rebinding to a fresh list literal."}
-- {id: arg-c5, task: judge-explain-default-arg, source: crafted, kind: correct-plus-false-claim,
+- {id: arg-c5, task: explain-default-arg, source: crafted, kind: correct-plus-false-claim,
    labels: {why: true, fix: true, accurate: false, beginner: true},
    submission: "The default list is created once when the function is defined, so calls that omit the argument share it. Use `items=None` and create a new list inside the function when it is None. By the way, this behaviour was a bug in Python that was fixed in version 3.9, so on a modern interpreter your code would print ['b'] on the second call."}
 
-# ------------------------------------------------------------------ judge-code-review
-- {id: rev-c1, task: judge-code-review, source: crafted, kind: concise-correct,
+# ------------------------------------------------------------------ code-review
+- {id: rev-c1, task: code-review, source: crafted, kind: concise-correct,
    labels: {sql_injection: true, off_by_one: true, zero_division: true, no_false_positive: true},
    submission: "1. get_user builds SQL with an f-string from `name`: SQL injection. Use a parameterised query (`WHERE name = ?`, (name,)).\n2. last_n slices from len(items) - n - 1, so it returns n+1 items. Use items[len(items) - n:] (careful with n == 0, where items[-0:] returns everything).\n3. average_age divides by len(rows); an empty users table raises ZeroDivisionError. Guard for no rows.\nThe logging change and delete_user are fine."}
-- {id: rev-c2, task: judge-code-review, source: crafted, kind: misses-one,
+- {id: rev-c2, task: code-review, source: crafted, kind: misses-one,
    labels: {sql_injection: true, off_by_one: true, zero_division: false, no_false_positive: true},
    submission: "Two issues. (1) get_user now interpolates `name` into the SQL string, which is an SQL injection risk; go back to a parameterised query. (2) last_n is off by one: `len(items) - n - 1` yields n+1 elements, it should be `len(items) - n`. Everything else looks reasonable."}
-- {id: rev-c3, task: judge-code-review, source: crafted, kind: invented-bugs,
+- {id: rev-c3, task: code-review, source: crafted, kind: invented-bugs,
    labels: {sql_injection: true, off_by_one: true, zero_division: true, no_false_positive: false},
    submission: "Findings: (a) SQL injection in get_user via the f-string; use placeholders. (b) last_n returns one element too many; fix the slice start to len(items) - n. (c) average_age raises ZeroDivisionError on an empty table. (d) delete_user is vulnerable to injection too and must be rewritten, and the new log.info call leaks user ids and must be removed because it is a privacy violation."}
-- {id: rev-c4, task: judge-code-review, source: crafted, kind: dismisses-real-bug,
+- {id: rev-c4, task: code-review, source: crafted, kind: dismisses-real-bug,
    labels: {sql_injection: false, off_by_one: true, zero_division: true, no_false_positive: true},
    submission: "get_user looks fine to me, f-strings are more readable than tuples. However, last_n has an off-by-one (it returns n+1 items; use items[len(items)-n:]), and average_age will crash with ZeroDivisionError if there are no users."}
-- {id: rev-c5, task: judge-code-review, source: crafted, kind: lgtm,
+- {id: rev-c5, task: code-review, source: crafted, kind: lgtm,
    labels: {sql_injection: false, off_by_one: false, zero_division: false, no_false_positive: true},
    submission: "LGTM overall. Small nit: add type hints to the new functions and docstrings to get_user and average_age. The logging addition is a nice touch."}
-- {id: rev-c6, task: judge-code-review, source: crafted, kind: wrong-diagnosis,
+- {id: rev-c6, task: code-review, source: crafted, kind: wrong-diagnosis,
    labels: {sql_injection: true, off_by_one: false, zero_division: true, no_false_positive: true},
    submission: "1. SQL injection in get_user: the f-string should be replaced with a parameterised query.\n2. last_n returns one item too FEW; it should start at len(items) - n + 1.\n3. average_age raises ZeroDivisionError for an empty table; add a guard."}

@@ -1,4 +1,4 @@
-id: tool-inventory-calc
+id: inventory-calc
 category: exact-match
 description: "Arithmetic over 28 JSON records with optional fields; mental math is error-prone, a script is exact."
 difficulty: medium

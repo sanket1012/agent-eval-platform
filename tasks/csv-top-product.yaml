@@ -1,4 +1,4 @@
-id: tool-csv-top-product
+id: csv-top-product
 category: exact-match
 description: "Group-by over a 240-row CSV with a filter; the unfiltered answer is different (trap)."
 difficulty: medium

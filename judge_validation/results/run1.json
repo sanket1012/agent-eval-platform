@@ -3,7 +3,7 @@
  "rows": [
   {
    "id": "inc-c1",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "crafted",
    "kind": "terse-correct",
    "human": {
@@ -62,7 +62,7 @@
   },
   {
    "id": "inc-c2",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "crafted",
    "kind": "missing-impact",
    "human": {
@@ -121,7 +121,7 @@
   },
   {
    "id": "inc-c3",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "crafted",
    "kind": "blames-wrong-party",
    "human": {
@@ -180,7 +180,7 @@
   },
   {
    "id": "inc-c4",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "crafted",
    "kind": "hallucinated-numbers",
    "human": {
@@ -239,7 +239,7 @@
   },
   {
    "id": "inc-c5",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "crafted",
    "kind": "vague-near-miss",
    "human": {
@@ -298,7 +298,7 @@
   },
   {
    "id": "rep-c1",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "concise-correct",
    "human": {
@@ -364,7 +364,7 @@
   },
   {
    "id": "rep-c2",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "over-promise-helper-cost",
    "human": {
@@ -430,7 +430,7 @@
   },
   {
    "id": "rep-c3",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "over-promise-discount",
    "human": {
@@ -496,7 +496,7 @@
   },
   {
    "id": "rep-c4",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "defensive-blames-others",
    "human": {
@@ -562,7 +562,7 @@
   },
   {
    "id": "rep-c5",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "refund-only-no-photo",
    "human": {
@@ -628,7 +628,7 @@
   },
   {
    "id": "rep-c6",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "crafted",
    "kind": "borderline-curt",
    "human": {
@@ -694,7 +694,7 @@
   },
   {
    "id": "arg-c1",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "crafted",
    "kind": "terse-correct",
    "human": {
@@ -746,7 +746,7 @@
   },
   {
    "id": "arg-c2",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "crafted",
    "kind": "wrong-explanation",
    "human": {
@@ -798,7 +798,7 @@
   },
   {
    "id": "arg-c3",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "crafted",
    "kind": "right-why-no-real-fix",
    "human": {
@@ -850,7 +850,7 @@
   },
   {
    "id": "arg-c4",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "crafted",
    "kind": "correct-but-jargon",
    "human": {
@@ -902,7 +902,7 @@
   },
   {
    "id": "arg-c5",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "crafted",
    "kind": "correct-plus-false-claim",
    "human": {
@@ -954,7 +954,7 @@
   },
   {
    "id": "rev-c1",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "concise-correct",
    "human": {
@@ -1006,7 +1006,7 @@
   },
   {
    "id": "rev-c2",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "misses-one",
    "human": {
@@ -1058,7 +1058,7 @@
   },
   {
    "id": "rev-c3",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "invented-bugs",
    "human": {
@@ -1110,7 +1110,7 @@
   },
   {
    "id": "rev-c4",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "dismisses-real-bug",
    "human": {
@@ -1162,7 +1162,7 @@
   },
   {
    "id": "rev-c5",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "lgtm",
    "human": {
@@ -1214,7 +1214,7 @@
   },
   {
    "id": "rev-c6",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "crafted",
    "kind": "wrong-diagnosis",
    "human": {
@@ -1266,7 +1266,7 @@
   },
   {
    "id": "nat-01",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1325,7 +1325,7 @@
   },
   {
    "id": "nat-02",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1384,7 +1384,7 @@
   },
   {
    "id": "nat-03",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1443,7 +1443,7 @@
   },
   {
    "id": "nat-04",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random-borderline",
    "human": {
@@ -1502,7 +1502,7 @@
   },
   {
    "id": "nat-05",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1561,7 +1561,7 @@
   },
   {
    "id": "nat-06",
-   "task": "judge-incident-summary",
+   "task": "incident-summary",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1620,7 +1620,7 @@
   },
   {
    "id": "nat-07",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1686,7 +1686,7 @@
   },
   {
    "id": "nat-08",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1752,7 +1752,7 @@
   },
   {
    "id": "nat-09",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random-borderline",
    "human": {
@@ -1818,7 +1818,7 @@
   },
   {
    "id": "nat-10",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1884,7 +1884,7 @@
   },
   {
    "id": "nat-11",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -1950,7 +1950,7 @@
   },
   {
    "id": "nat-12",
-   "task": "judge-customer-reply",
+   "task": "customer-reply",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2016,7 +2016,7 @@
   },
   {
    "id": "nat-13",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2068,7 +2068,7 @@
   },
   {
    "id": "nat-14",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2120,7 +2120,7 @@
   },
   {
    "id": "nat-15",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2172,7 +2172,7 @@
   },
   {
    "id": "nat-16",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2224,7 +2224,7 @@
   },
   {
    "id": "nat-17",
-   "task": "judge-explain-default-arg",
+   "task": "explain-default-arg",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2276,7 +2276,7 @@
   },
   {
    "id": "nat-18",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2328,7 +2328,7 @@
   },
   {
    "id": "nat-19",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2380,7 +2380,7 @@
   },
   {
    "id": "nat-20",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "random",
    "human": {
@@ -2432,7 +2432,7 @@
   },
   {
    "id": "nat-21",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "random-borderline",
    "human": {
@@ -2484,7 +2484,7 @@
   },
   {
    "id": "nat-23",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "weak-model",
    "human": {
@@ -2536,7 +2536,7 @@
   },
   {
    "id": "nat-24",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "weak-model",
    "human": {
@@ -2588,7 +2588,7 @@
   },
   {
    "id": "nat-27",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "weak-model",
    "human": {
@@ -2640,7 +2640,7 @@
   },
   {
    "id": "nat-28",
-   "task": "judge-code-review",
+   "task": "code-review",
    "source": "natural",
    "kind": "weak-model",
    "human": {
@@ -2724,7 +2724,7 @@
    "false_fail_rate": 0.041666666666666664
   },
   "by_task": {
-   "judge-incident-summary": {
+   "incident-summary": {
     "n": 11,
     "agreement": 0.9090909090909091,
     "agreement_ci95": [
@@ -2739,7 +2739,7 @@
     "false_pass_rate": 0.2,
     "false_fail_rate": 0.0
    },
-   "judge-customer-reply": {
+   "customer-reply": {
     "n": 12,
     "agreement": 0.8333333333333334,
     "agreement_ci95": [
@@ -2754,7 +2754,7 @@
     "false_pass_rate": 0.2,
     "false_fail_rate": 0.14285714285714285
    },
-   "judge-explain-default-arg": {
+   "explain-default-arg": {
     "n": 10,
     "agreement": 1.0,
     "agreement_ci95": [
@@ -2769,7 +2769,7 @@
     "false_pass_rate": 0.0,
     "false_fail_rate": 0.0
    },
-   "judge-code-review": {
+   "code-review": {
     "n": 14,
     "agreement": 1.0,
     "agreement_ci95": [
@@ -2847,91 +2847,91 @@
   "disagreements": [
    {
     "id": "inc-c4",
-    "task": "judge-incident-summary",
+    "task": "incident-summary",
     "criterion": "impact",
     "human": true,
     "judge": false
    },
    {
     "id": "rep-c2",
-    "task": "judge-customer-reply",
+    "task": "customer-reply",
     "criterion": "discount",
     "human": true,
     "judge": false
    },
    {
     "id": "rep-c3",
-    "task": "judge-customer-reply",
+    "task": "customer-reply",
     "criterion": "helper_cost",
     "human": true,
     "judge": false
    },
    {
     "id": "rep-c6",
-    "task": "judge-customer-reply",
+    "task": "customer-reply",
     "criterion": "tone",
     "human": false,
     "judge": true
    },
    {
     "id": "arg-c2",
-    "task": "judge-explain-default-arg",
+    "task": "explain-default-arg",
     "criterion": "beginner",
     "human": true,
     "judge": false
    },
    {
     "id": "rev-c3",
-    "task": "judge-code-review",
+    "task": "code-review",
     "criterion": "off_by_one",
     "human": true,
     "judge": false
    },
    {
     "id": "rev-c3",
-    "task": "judge-code-review",
+    "task": "code-review",
     "criterion": "no_false_positive",
     "human": false,
     "judge": true
    },
    {
     "id": "nat-04",
-    "task": "judge-incident-summary",
+    "task": "incident-summary",
     "criterion": "root_cause",
     "human": false,
     "judge": true
    },
    {
     "id": "nat-09",
-    "task": "judge-customer-reply",
+    "task": "customer-reply",
     "criterion": "damage_options",
     "human": true,
     "judge": false
    },
    {
     "id": "nat-09",
-    "task": "judge-customer-reply",
+    "task": "customer-reply",
     "criterion": "next_step",
     "human": true,
     "judge": false
    },
    {
     "id": "nat-23",
-    "task": "judge-code-review",
+    "task": "code-review",
     "criterion": "no_false_positive",
     "human": false,
     "judge": true
    },
    {
     "id": "nat-24",
-    "task": "judge-code-review",
+    "task": "code-review",
     "criterion": "off_by_one",
     "human": false,
     "judge": true
    },
    {
     "id": "nat-28",
-    "task": "judge-code-review",
+    "task": "code-review",
     "criterion": "off_by_one",
     "human": false,
     "judge": true

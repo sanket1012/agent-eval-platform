@@ -1,4 +1,4 @@
-id: state-organize-files
+id: organize-files
 category: state-check
 description: File-system state task with a case-sensitivity trap (uppercase extension) and files that must stay put.
 difficulty: medium

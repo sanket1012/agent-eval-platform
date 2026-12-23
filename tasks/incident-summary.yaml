@@ -1,4 +1,4 @@
-id: judge-incident-summary
+id: incident-summary
 category: llm-judge
 description: Faithful, concise summary of a post-mortem. Deterministic length check + rubric judge for content and faithfulness.
 difficulty: medium

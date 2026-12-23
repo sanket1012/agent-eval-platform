@@ -1,4 +1,4 @@
-id: judge-code-review
+id: code-review
 category: llm-judge
 description: Review of a diff with three planted defects and several correct lines. Rewards finding the real bugs and penalises invented ones.
 difficulty: hard

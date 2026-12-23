@@ -52,7 +52,7 @@ def tool_log_count():
             answer += 1
         lines.append(f'{ip} - - [01/Mar/2026:{10 + i // 60:02d}:{i % 60:02d}:{rnd.randint(0, 59):02d} +0000] "GET {rnd.choice(paths)} HTTP/1.1" {st} {rnd.randint(200, 9000)}')
     assert 6 <= answer <= 25, answer
-    emit(dict(id="tool-log-count", category="exact-match", difficulty="easy",
+    emit(dict(id="log-count", category="exact-match", difficulty="easy",
               description="Needs a tool to count over a 320-line log; substring-IP trap (10.0.3.140, 10.0.3.141 share a prefix with 10.0.3.14).",
               prompt="access.log in the workspace is a web server log (client IP first, HTTP status code after the quoted request).\nHow many requests came from the client IP exactly 10.0.3.14 and returned a 5xx status code?\nReply with only the number.",
               files={"access.log": "\n".join(lines) + "\n"},
@@ -79,7 +79,7 @@ def tool_csv_top_product():
             break
     else:
         raise SystemExit("no seed found")
-    emit(dict(id="tool-csv-top-product", category="exact-match", difficulty="medium",
+    emit(dict(id="csv-top-product", category="exact-match", difficulty="medium",
               description="Group-by over a 240-row CSV with a filter; the unfiltered answer is different (trap).",
               prompt="orders.csv (columns: order_id,product,qty,unit_price,status) is in the workspace.\nCounting ONLY orders whose status is exactly \"shipped\", which product has the highest total revenue (sum of qty * unit_price)?\nReply with only the product name.",
               files={"orders.csv": "order_id,product,qty,unit_price,status\n" + "\n".join(rows) + "\n"},
@@ -108,7 +108,7 @@ def tool_grep_todo():
     files["src/core/todo_list.txt"] = "TODO TODO TODO\n"
     files["README.md"] = "TODO: top-level readme is outside src/\n"
     assert 4 <= answer <= 9, answer
-    emit(dict(id="tool-grep-todo", category="exact-match", difficulty="easy",
+    emit(dict(id="grep-todo", category="exact-match", difficulty="easy",
               description="Recursive search with traps: lowercase 'todo', 'TODOS', non-.py files, files outside src/.",
               prompt="Under the src/ directory (recursively), how many .py files contain the exact uppercase word TODO at least once?\nDo not count other file types, lowercase 'todo', or the word 'TODOS'. Reply with only the number.",
               files=files, graders=[{"type": "exact_match", "expected": str(answer)}],
@@ -126,7 +126,7 @@ def tool_inventory_calc():
         if it["qty"] > 0:
             total += it["qty"] * it["unit_price"] * (1 - it.get("discount_pct", 0) / 100)
     ans = f"{round(total, 2):.2f}"
-    emit(dict(id="tool-inventory-calc", category="exact-match", difficulty="medium",
+    emit(dict(id="inventory-calc", category="exact-match", difficulty="medium",
               description="Arithmetic over 28 JSON records with optional fields; mental math is error-prone, a script is exact.",
               prompt="inventory.json holds a list of items with qty, unit_price and an optional discount_pct (percent off the unit price; missing means 0).\nCompute the total value = sum of qty * unit_price * (1 - discount_pct/100) over items with qty > 0, rounded to 2 decimals.\nReply with only the number, with exactly two decimals and no thousands separator.",
               files={"inventory.json": json.dumps(items, indent=1) + "\n"}, graders=[{"type": "exact_match", "expected": ans}],
@@ -146,7 +146,7 @@ def state_log_extract():
         if lvl == "ERROR":
             rows.append(f"{ts},{svc},{m}")
     expected = "timestamp,service,message\n" + "\n".join(rows) + "\n"
-    emit(dict(id="state-log-extract", category="state-check", difficulty="medium",
+    emit(dict(id="log-extract", category="state-check", difficulty="medium",
               description="Produce a CSV from a log; trap lines mention 'ERROR' in an INFO message; the header and order matter.",
               prompt="app.log has lines like `2026-03-01T10:15:02Z [ERROR] payments: Card declined (code=51)`.\nWrite errors.csv containing a header line `timestamp,service,message` followed by one row per line whose LEVEL is ERROR (not merely mentioning the word),\nin the original order. The service is the word before the colon, the message is everything after `: `. Messages contain no commas. Reply \"done\".",
               files={"app.log": "\n".join(lines) + "\n"}, graders=[{"type": "file_equals", "path": "errors.csv", "expected": expected}],
@@ -156,7 +156,7 @@ def state_log_extract():
 def skill_release():
     token = hashlib.sha1(b"2026.12.3").hexdigest()[:8]
     script = '#!/bin/sh\n# release preflight\nprintf \'PREFLIGHT-OK token=%s\\n\' "$(tr -d \'[:space:]\' < VERSION | sha1sum | cut -c1-8)"\n'
-    emit(dict(id="skill-release-procedure", category="skill", difficulty="hard",
+    emit(dict(id="release-procedure", category="skill", difficulty="hard",
               description="Procedure documented only in a skill: bump VERSION first, then run the preflight script and record ITS token in the notes. Order matters (token depends on VERSION).",
               prompt="Prepare release 2026.12.3 in this repo following our team's release procedure. Reply \"done\" when finished.",
               files={"VERSION": "2026.12.2\n", "scripts/preflight.sh": script, "RELEASE_NOTES.md": "# Release notes\n\n## v2026.12.2\nLogin redirect fix and VAT rounding.\n"},

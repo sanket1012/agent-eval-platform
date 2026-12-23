@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -10,6 +11,7 @@ const props = defineProps<{ id: string }>();
 const t = ref<TrialDetail | null>(null);
 const error = ref('');
 const showResults = ref(true);
+const tab = ref<'summary' | 'steps' | 'details'>('summary');
 const open = ref(new Set<number>());   // seqs whose long output is expanded
 const LIMIT = 1400;
 
@@ -43,7 +45,6 @@ const items = computed<Item[]>(() => {
 });
 
 const isErr = (i: Item) => i.type === 'tool' && !!(i.result?.is_error);
-const stripClass = (i: Item) => i.type === 'phase' ? 'phase' : i.type === 'msg' ? 'msg' : i.type === 'tool' ? (isErr(i) ? 'err' : i.result?.kind === 'tool_result' ? 'tool' : 'special') : 'special';
 const nCalls = computed(() => items.value.filter((i) => i.type === 'tool').length);
 const nErr = computed(() => items.value.filter(isErr).length);
 const special = (r?: TraceEvent) => (r?.kind === 'memory_write' ? 'memory write' : r?.kind === 'skill_invoked' ? 'skill loaded' : r?.kind === 'memory_read' ? 'memory read' : '');
@@ -55,6 +56,26 @@ function args(a: unknown): string {
 const clip = (seq: number, s: string) => (open.value.has(seq) ? { text: s, cut: 0 } : truncate(s, LIMIT));
 const toggle = (seq: number) => { const s = new Set(open.value); s.has(seq) ? s.delete(seq) : s.add(seq); open.value = s; };
 const u = computed(() => t.value?.usage);
+/** What a grader checks, in one line: "plan.md must match /…/". graders[i] in the task lines up with grader_results[i]. */
+function checks(i: number): string {
+  const g = (t.value?.task?.graders?.[i] ?? {}) as Record<string, unknown>;
+  const bits = [g.path && String(g.path), g.negate ? 'must NOT' : g.regex ? 'must' : '', g.regex && `match /${g.regex}/`, g.text && `contain "${g.text}"`, g.expected !== undefined && `equal ${JSON.stringify(g.expected)}`, g.files && `pass hidden tests (${Object.keys(g.files as object).join(', ')})`].filter(Boolean);
+  return bits.join(' ');
+}
+const finalReply = computed(() => [...(t.value?.events ?? [])].reverse().find((e) => e.kind === 'assistant_message')?.content ?? '');
+/** One plain sentence on what happened, so nobody has to read the trace to know the result. */
+const verdict = computed(() => {
+  const x = t.value;
+  if (!x) return null;
+  if (x.status === 'error') return { cls: 'other', icon: 'alert', title: 'Not scored: infrastructure error', text: `${x.error_class ?? 'error'}${x.error_message ? ': ' + x.error_message : ''}. This is a failure of our setup, not of the agent, so it is excluded from the results.` };
+  if (x.status !== 'done') return { cls: 'other', icon: 'clock', title: `Not finished yet (${x.status})`, text: 'The result appears here when the trial completes.' };
+  const gs = x.grader_results ?? [];
+  const bad = gs.filter((g) => !g.passed);
+  const lim = x.outcome && x.outcome !== 'completed' ? `The agent was stopped (${x.outcome.replace('_', ' ')}), which counts as a failure. ` : '';
+  if (x.passed) return { cls: 'pass', icon: 'check', title: 'Passed', text: `${lim}${gs.length} of ${gs.length} checks passed (${gs.map((g) => g.grader).join(', ')}).` };
+  const unmet = bad.flatMap((g) => judgeCriteria(g.details)).filter((c) => !c.met).map((c) => c.id);
+  return { cls: 'fail', icon: 'x', title: 'Failed', text: `${lim}${bad.length ? `Failed: ${gs.map((g, i) => (g.passed ? '' : `${g.grader}${checks(i) ? ' (' + checks(i) + ')' : ''}`)).filter(Boolean).join('; ')}.` : ''}${unmet.length ? ` The judge found these criteria unmet: ${unmet.join(', ')}.` : ''}` };
+});
 const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (d.criteria as { id: string; met: boolean; evidence: string }[]) : []);
 </script>
 
@@ -64,42 +85,35 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
     <PageHeader :back="`/experiments/${t.experiment_id}?tab=trials`">
       <template #title><span class="code">{{ expCode(t.experiment_seq) }}</span>{{ t.task_id }} <span class="muted" style="font-weight: 400">· trial {{ t.trial_index }}</span></template>
       <template #caption>{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }}</template>
-      <span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'">{{ t.passed ? 'Passed' : 'Failed' }} · score {{ t.score?.toFixed(2) }}</span>
-      <span v-else class="badge b-bad">{{ t.status }}</span>
     </PageHeader>
     <div class="page-content">
-    <div v-if="t.status === 'error'" class="alert err"><b>Infrastructure error ({{ t.error_class }}):</b> {{ t.error_message }} Excluded from scores.</div>
-    <div v-if="t.outcome && t.outcome !== 'completed'" class="alert warn">Ended with <b>{{ t.outcome }}</b>: counted as an agent failure.</div>
-
-    <div class="grid3 top">
-      <div class="card"><h3>Usage</h3>
-        <table class="kv plain"><tbody>
-          <tr><td>Cost</td><td class="num">{{ usd(u?.cost_usd) }}<span v-if="u?.judge_cost_usd" class="muted"> + {{ usd(u.judge_cost_usd) }} judge</span></td></tr>
-          <tr><td>Latency</td><td class="num">{{ secs(u?.latency_s) }}</td></tr>
-          <tr><td>Tokens in / out</td><td class="num">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</td></tr>
-          <tr><td>Cached read / write</td><td class="num">{{ compact(u?.cache_read_tokens) }} / {{ compact(u?.cache_write_tokens) }}</td></tr>
-          <tr><td>Model calls · tool steps</td><td class="num">{{ u?.api_calls ?? '–' }} · {{ u?.steps ?? '–' }}</td></tr>
-        </tbody></table></div>
-      <div class="card"><h3>Execution</h3>
-        <table class="kv plain"><tbody>
-          <tr><td>Outcome</td><td class="num">{{ t.outcome ?? '–' }}</td></tr><tr><td>Attempts</td><td class="num">{{ t.attempts }} / {{ t.max_attempts }}</td></tr>
-          <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr><tr><td>Tool calls · errors</td><td class="num">{{ nCalls }} · <span :class="{ bad: nErr }">{{ nErr }}</span></td></tr>
-          <tr><td title="Fingerprint of the exact skill text the agent could read. Two trials are only comparable if their digests match.">Skills seen</td><td class="num"><span v-if="t.harness_meta?.skills?.digest" class="mono">{{ t.harness_meta.skills.installed.length }} · {{ t.harness_meta.skills.digest }}</span><span v-else-if="t.harness_meta?.skills" class="muted">none installed</span><span v-else class="muted" title="This trial ran before skill digests were recorded">not recorded</span></td></tr>
-        </tbody></table>
-        <div v-if="t.attempt_log.length" style="margin-top: 6px"><div class="hint">Retried attempts:</div>
-          <div v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">#{{ a.attempt }} {{ a.error_class }}</div></div></div>
-      <div class="card"><h3>Trajectory at a glance</h3>
-        <div style="display: flex; flex-wrap: wrap; gap: 3px">
-          <a v-for="i in items" :key="i.seq" :href="`#ev-${i.seq}`" class="sq" :class="stripClass(i)" :title="i.type === 'tool' ? i.call.tool_name : i.type" />
-        </div>
-        <div class="hint" style="margin-top: 6px"><span class="key msg" /> assistant · <span class="key tool" /> tool · <span class="key err" /> tool error · <span class="key special" /> memory/skill · <span class="key phase" /> phase start</div></div>
+    <div v-if="verdict" class="card verdict" :class="verdict.cls">
+      <div class="icon-box"><Icon :name="verdict.icon" :size="22" /></div>
+      <div><h2>{{ verdict.title }}</h2><p class="lead" style="margin: 0">{{ verdict.text }}</p></div>
     </div>
+    <div v-if="t.attempt_log.length" class="alert warn">This trial was retried after infrastructure errors: <span v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">attempt {{ a.attempt }}: {{ a.error_class }}</span> Only the last attempt is graded.</div>
+
+    <div class="tabs">
+      <button :class="{ on: tab === 'summary' }" @click="tab = 'summary'">Summary</button>
+      <button :class="{ on: tab === 'steps' }" @click="tab = 'steps'">Step by step <span class="count">{{ items.length }}</span></button>
+      <button :class="{ on: tab === 'details' }" @click="tab = 'details'">Details</button>
+    </div>
+
+    <template v-if="tab === 'summary'">
+      <div class="card stats">
+        <div><span class="overline">Cost</span><div class="v">{{ usd(u?.cost_usd) }}</div><div v-if="u?.judge_cost_usd" class="hint">+ {{ usd(u.judge_cost_usd) }} judge</div></div>
+        <div><span class="overline">Time</span><div class="v">{{ secs(u?.latency_s) }}</div></div>
+        <div><span class="overline">Tokens in / out</span><div class="v">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</div></div>
+        <div><span class="overline">Tool calls</span><div class="v">{{ nCalls }}<span v-if="nErr" class="bad"> ({{ nErr }} errors)</span></div></div>
+        <div><span class="overline">Task</span><div class="v" style="font-size: 14px; font-weight: 500">{{ t.task?.description || t.task_id }}</div></div>
+      </div>
 
     <div class="card">
       <h2>Grading</h2>
       <div v-if="!t.grader_results" class="muted">Not graded.</div>
       <div v-for="(g, gi) in t.grader_results ?? []" :key="gi" style="margin-bottom: 14px">
         <div class="row"><span class="badge" :class="g.passed ? 'b-good' : 'b-bad'">{{ g.passed ? 'pass' : 'fail' }}</span><b>{{ g.grader }}</b><span class="muted">score {{ g.score.toFixed(2) }}</span></div>
+        <div v-if="checks(gi)" class="hint" style="margin-left: 2px">Checks that {{ checks(gi) }}</div>
         <div v-if="judgeCriteria(g.details).length" style="margin: 6px 0 0 4px">
           <div v-for="c in judgeCriteria(g.details)" :key="c.id" style="display: flex; gap: 8px; padding: 3px 0"><span :class="c.met ? 'good' : 'bad'" style="width: 16px">{{ c.met ? '✓' : '✗' }}</span><span><b>{{ c.id }}</b> <span class="muted">{{ c.evidence }}</span></span></div>
           <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
@@ -109,8 +123,14 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
       </div>
     </div>
 
+      <div class="card"><h2>The agent's final reply</h2>
+        <div v-if="finalReply" class="bubble">{{ finalReply }}</div><div v-else class="muted">No final reply was recorded.</div></div>
+    </template>
+
+    <template v-if="tab === 'steps'">
     <div class="card">
-      <div class="row"><h2 style="margin: 0">Trajectory</h2><span class="spacer" /><label><input v-model="showResults" type="checkbox" /> show tool output</label></div>
+      <div class="row"><h2 style="margin: 0">Everything the agent did, in order</h2><span class="spacer" /><label><input v-model="showResults" type="checkbox" /> show tool output</label></div>
+      <p class="hint" style="margin: 4px 0 0"><span class="key phase" /> task given · <span class="key msg" /> agent message · <span class="key tool" /> tool call and what came back · <span class="key special" /> memory or skill use</p>
       <div v-if="!items.length" class="muted" style="margin-top: 8px">No trace was stored for this trial.</div>
       <div v-for="i in items" :id="`ev-${i.seq}`" :key="i.seq" class="ev" :class="i.type">
         <template v-if="i.type === 'phase'">
@@ -137,19 +157,37 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
       </div>
     </div>
 
+    </template>
+
+    <template v-if="tab === 'details'">
+      <div class="grid2">
+        <div class="card"><h3>Usage</h3>
+          <table class="kv plain"><tbody>
+            <tr><td>Cost</td><td class="num">{{ usd(u?.cost_usd) }}<span v-if="u?.judge_cost_usd" class="muted"> + {{ usd(u.judge_cost_usd) }} judge</span></td></tr>
+            <tr><td>Latency</td><td class="num">{{ secs(u?.latency_s) }}</td></tr>
+            <tr><td>Tokens in / out</td><td class="num">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</td></tr>
+            <tr><td>Cached read / write</td><td class="num">{{ compact(u?.cache_read_tokens) }} / {{ compact(u?.cache_write_tokens) }}</td></tr>
+            <tr><td>Model calls · tool steps</td><td class="num">{{ u?.api_calls ?? '–' }} · {{ u?.steps ?? '–' }}</td></tr>
+          </tbody></table></div>
+        <div class="card"><h3>Execution</h3>
+          <table class="kv plain"><tbody>
+            <tr><td>How it ended</td><td class="num">{{ t.outcome ? t.outcome.replace('_', ' ') : '–' }}</td></tr><tr><td>Attempts</td><td class="num">{{ t.attempts }} / {{ t.max_attempts }}</td></tr>
+            <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr>
+            <tr><td title="Fingerprint of the exact skill text the agent could read. Two trials are only comparable if their digests match.">Skills available</td><td class="num"><span v-if="t.harness_meta?.skills?.digest" class="mono">{{ t.harness_meta.skills.installed.length }} · {{ t.harness_meta.skills.digest }}</span><span v-else-if="t.harness_meta?.skills" class="muted">none installed</span><span v-else class="muted" title="This trial ran before skill digests were recorded">not recorded</span></td></tr>
+          </tbody></table></div>
+      </div>
     <div class="grid2">
       <details class="card"><summary>Task as run (version {{ t.task_hash }})</summary><pre class="block light">{{ JSON.stringify(t.task, null, 2) }}</pre></details>
       <details class="card"><summary>Config as run (version {{ t.config_hash }})</summary><pre class="block light">{{ JSON.stringify(t.config, null, 2) }}</pre><div v-if="t.harness_meta" class="hint">Harness metadata (tools, system prompt) is stored with the trace.</div></details>
     </div>
+    </template>
     </div>
   </template>
 </template>
 
 <style scoped>
-.top { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) minmax(220px, .8fr); } @media (max-width: 1100px) { .top { grid-template-columns: 1fr; } }
 .kv td:first-child { white-space: nowrap; color: var(--ink3); } .kv td { padding: 6px 8px; } .kv td.num { white-space: normal; }
-.sq { width: 12px; height: 12px; border-radius: 2px; display: inline-block; background: var(--line-input); }
-.sq.msg, .key.msg { background: var(--primary); } .sq.tool, .key.tool { background: var(--good-solid); } .sq.err, .key.err { background: var(--bad-solid); } .sq.special, .key.special { background: #7a5af8; } .sq.phase, .key.phase { background: var(--ink); }
+.key.msg { background: var(--primary); } .key.tool { background: var(--good-solid); } .key.err { background: var(--bad-solid); } .key.special { background: #7a5af8; } .key.phase { background: var(--ink); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .ev { border-left: 3px solid var(--line); padding: 4px 0 8px 14px; margin: 10px 0; }
 .ev.tool { border-left-color: var(--good-solid); } .ev.msg { border-left-color: var(--primary); } .ev.phase { border-left-color: var(--ink); } .ev.note { border-left-color: #7a5af8; }
