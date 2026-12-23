@@ -8,7 +8,8 @@ import pytest
 from evalworker import sandbox
 from evalworker.errors import ConfigError, classify_error_text
 from evalworker.graders import GradeContext, grade_task
-from evalworker.harness import HarnessAdapter, get_harness, list_harnesses, register_harness
+from evalworker.harness import HarnessAdapter, get_harness, list_harnesses
+from evalworker.harnesses import HARNESSES
 from evalworker.models import ModelCatalog, compute_cost
 from evalworker.trace import normalize_messages, redact
 from evalworker.types import ResolvedModel, TaskSpec, Usage, canonical_hash
@@ -119,14 +120,17 @@ def test_crashing_grader_is_a_failure_not_an_exception(tmp_path):
 def test_new_harness_needs_no_core_change():
     assert {"minimal", "hermes"} <= set(list_harnesses())
 
-    @register_harness
-    class Echo(HarnessAdapter):                         # the entire cost of adding a harness
+    class Echo(HarnessAdapter):                         # the entire cost of adding a harness: a class ...
         name = "echo-test"
 
         def run_phase(self, ctx):
             from evalworker.types import HarnessResult
             return HarnessResult([], "echo", Usage(), "completed")
-    assert get_harness("echo-test").name == "echo-test"
+    HARNESSES["echo-test"] = Echo                       # ... and one line in harnesses/__init__.py
+    try:
+        assert get_harness("echo-test").name == "echo-test"
+    finally:
+        del HARNESSES["echo-test"]
     with pytest.raises(ConfigError):
         get_harness("nope")
 
@@ -181,6 +185,23 @@ def test_skills_setting_accepts_true_false_or_list(skills_lib):
         installed(["nope"])
     with pytest.raises(ValueError):
         installed("yes")
+
+
+def test_skills_digest_pins_the_skill_text(tmp_path):
+    from evalworker.types import ConfigSpec
+    lib = tmp_path / "lib"; (lib / "s1").mkdir(parents=True); (lib / "s1" / "SKILL.md").write_text("use km")
+    cfg = ConfigSpec(name="c", harness="minimal", model="fake/scripted", settings={"skills": True})
+    off = ConfigSpec(name="c", harness="minimal", model="fake/scripted", settings={})
+
+    def digest(c):
+        with sandbox.trial_dirs() as d:
+            sandbox.install_skills(d, c, lib)
+            return sandbox.skills_digest(d)
+    first = digest(cfg)
+    assert first and digest(cfg) == first                  # stable across trials
+    assert digest(off) is None                             # nothing installed, nothing to pin
+    (lib / "s1" / "SKILL.md").write_text("use miles")      # same config hash, different skill text ...
+    assert digest(cfg) != first                            # ... is now visible in the trial record
 
 
 def test_providers_mix_in_one_catalog_each_with_its_own_key(monkeypatch):

@@ -10,7 +10,7 @@ import time
 from typing import Any
 
 from ..errors import InfraError, classify_error_text, classify_exception
-from ..harness import HarnessAdapter, PhaseContext, register_harness
+from ..harness import HarnessAdapter, PhaseContext
 from ..types import ConfigSpec, HarnessResult, Usage
 
 _DEFAULT_TOOLSETS = ["file", "terminal"]
@@ -21,7 +21,6 @@ _DEFAULT_TOOLSETS = ["file", "terminal"]
 _HERMES_CONFIG = "agent:\n  api_max_retries: 3\n  auto_recovery_cycles: 0\n  offline_wait_minutes: 0\n"
 
 
-@register_harness
 class HermesHarness(HarnessAdapter):
     name = "hermes"
     tool_kinds = {"memory": "memory_write", "skill_view": "skill_invoked", "skills_list": "skill_list"}

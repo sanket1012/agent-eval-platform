@@ -1,8 +1,6 @@
 """The harness adapter interface. A new harness = one subclass in evalworker/harnesses/, nothing else changes."""
 from __future__ import annotations
 
-import importlib
-import pkgutil
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,32 +53,13 @@ class HarnessAdapter(ABC):
         and return exit_reason='agent_error' for failures that are the agent's own."""
 
 
-_HARNESSES: dict[str, type[HarnessAdapter]] = {}
-_DISCOVERED = False
-
-
-def register_harness(cls: type[HarnessAdapter]) -> type[HarnessAdapter]:
-    _HARNESSES[cls.name] = cls
-    return cls
-
-
-def _discover() -> None:
-    global _DISCOVERED
-    if _DISCOVERED:
-        return
-    from . import harnesses
-    for m in pkgutil.iter_modules(harnesses.__path__):
-        importlib.import_module(f"{harnesses.__name__}.{m.name}")
-    _DISCOVERED = True
-
-
 def get_harness(name: str) -> HarnessAdapter:
-    _discover()
-    if name not in _HARNESSES:
-        raise ConfigError(f"unknown harness {name!r}; available: {sorted(_HARNESSES)}")
-    return _HARNESSES[name]()
+    from .harnesses import HARNESSES   # imported here: the adapters import this module for HarnessAdapter
+    if name not in HARNESSES:
+        raise ConfigError(f"unknown harness {name!r}; available: {sorted(HARNESSES)}")
+    return HARNESSES[name]()
 
 
 def list_harnesses() -> list[str]:
-    _discover()
-    return sorted(_HARNESSES)
+    from .harnesses import HARNESSES
+    return sorted(HARNESSES)

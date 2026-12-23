@@ -28,7 +28,7 @@ from ..errors import InfraError, classify_exception
 from ..models import ModelCatalog, compute_cost
 from ..sandbox import safe_join
 from ..types import GradeResult, Usage
-from . import GradeContext, register_grader
+from . import GradeContext
 
 DEFAULT_JUDGE_MODEL = "google/gemini-2.5-flash-lite"
 MAX_SUBMISSION_CHARS = 12000
@@ -162,7 +162,6 @@ def _read_source(spec_source: str, ctx: GradeContext) -> tuple[str | None, str]:
     raise ValueError(f"unknown judge source {spec_source!r}; use final_response or file:<path>")
 
 
-@register_grader("llm_judge")
 def llm_judge(spec: dict[str, Any], ctx: GradeContext) -> GradeResult:
     criteria = normalize_criteria(spec["criteria"])
     text, what = _read_source(spec.get("source", "final_response"), ctx)

@@ -1,4 +1,4 @@
-"""Baseline harness: a plain tool-calling loop over the OpenAI-compatible chat API (~150 lines).
+"""Baseline harness: a plain tool-calling loop over the OpenAI-compatible chat API (about 170 lines).
 
 Deliberately simple so differences against Hermes are attributable to the harness, not to this one's cleverness.
 Supports the same user-visible settings as Hermes (tools, skills, memory, step/token budgets).
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import InfraError, classify_exception
-from ..harness import HarnessAdapter, PhaseContext, register_harness
+from ..harness import HarnessAdapter, PhaseContext
 from ..sandbox import safe_join, scrubbed_env
 from ..types import ConfigSpec, HarnessResult, Usage
 
@@ -36,7 +36,6 @@ _TOOL_DEFS: dict[str, dict[str, Any]] = {
 }
 
 
-@register_harness
 class MinimalHarness(HarnessAdapter):
     name = "minimal"
     tool_kinds = {"memory": "memory_write", "skill_view": "skill_invoked", "skills_list": "skill_list"}

@@ -43,7 +43,7 @@ const sortedCopy = (xs: number[]) => [...xs].sort((a, b) => a - b);
 export interface CI { est: number; lo: number; hi: number; degenerate?: boolean }
 export interface Cell { a: number[]; b: number[] }
 
-export interface BootOpts { iters?: number; seed?: number; level?: number; mode?: 'tasks' | 'both'; expand?: boolean }
+export interface BootOpts { iters?: number; seed?: number; level?: number; expand?: boolean }
 const DEF_ITERS = 10000;
 const DEF_SEED = 1234;
 
@@ -83,7 +83,7 @@ export function expandedTail(level: number, T: number): number {
   return normCdf(-Math.sqrt(T / (T - 1)) * Math.abs(tQuantile(alpha, T - 1)));
 }
 
-function percentileCI(est: number, draws: number[], level: number, T: number, expand: boolean): CI {
+export function percentileCI(est: number, draws: number[], level: number, T: number, expand: boolean): CI {
   const s = sortedCopy(draws);
   const tail = expand ? expandedTail(level, T) : (1 - level) / 2;
   return { est, lo: quantile(s, tail), hi: quantile(s, 1 - tail) };
@@ -100,15 +100,13 @@ export function zeroDifferenceBound(T: number, level = 0.95): number {
 }
 
 /**
- * Paired bootstrap CI for the mean per-task difference (b - a).
- *   mode 'tasks' (cluster bootstrap): resample whole tasks. Each task's observed mean already carries its trial
- *      noise, so this captures both sources of uncertainty once.
- *   expand (default true): small-sample tail correction, see expandedTail().
- *   mode 'both' (two-stage): additionally resample trials inside each sampled task. Known to count within-task
- *      noise twice, so it is conservative; kept only so the simulation can show the difference.
+ * Paired bootstrap CI for the mean per-task difference (b - a): a cluster bootstrap that resamples whole tasks.
+ * Each task's observed mean already carries its trial noise, so one level of resampling counts both noise sources once
+ * (resampling trials inside tasks as well counts within-task noise twice and over-covers; see docs/stats-validation.md).
+ * expand (default true): small-sample tail correction, see expandedTail().
  */
 export function bootstrapDelta(cells: Cell[], opts: BootOpts = {}): CI {
-  const { iters = DEF_ITERS, seed = DEF_SEED, level = 0.95, mode = 'tasks', expand = true } = opts;
+  const { iters = DEF_ITERS, seed = DEF_SEED, level = 0.95, expand = true } = opts;
   const T = cells.length;
   if (!T) return { est: NaN, lo: NaN, hi: NaN };
   const d = cells.map((c) => mean(c.b) - mean(c.a));
@@ -118,15 +116,7 @@ export function bootstrapDelta(cells: Cell[], opts: BootOpts = {}): CI {
   const draws = new Array<number>(iters);
   for (let i = 0; i < iters; i++) {
     let s = 0;
-    for (let k = 0; k < T; k++) {
-      const t = Math.floor(rng() * T);
-      if (mode === 'tasks') { s += d[t]; continue; }
-      const { a, b } = cells[t];
-      let sa = 0, sb = 0;
-      for (let j = 0; j < a.length; j++) sa += a[Math.floor(rng() * a.length)];
-      for (let j = 0; j < b.length; j++) sb += b[Math.floor(rng() * b.length)];
-      s += sb / b.length - sa / a.length;
-    }
+    for (let k = 0; k < T; k++) s += d[Math.floor(rng() * T)];
     draws[i] = s / T;
   }
   return percentileCI(est, draws, level, T, expand);

@@ -1,12 +1,10 @@
 """Grader registry. A grader inspects the finished trial (workspace + final answer + trace) and returns a GradeResult.
 
-Deterministic graders live here; the LLM-as-judge grader is added in graders/llm_judge.py (Day 3).
-Adding a grader = one @register_grader function.
+Deterministic graders live here; the LLM-as-judge grader is in graders/llm_judge.py.
+Adding a grader = write the function, then add it to _graders() below.
 """
 from __future__ import annotations
 
-import importlib
-import pkgutil
 import os
 import re
 import shutil
@@ -33,14 +31,6 @@ class GradeContext:
 
 
 GraderFn = Callable[[dict[str, Any], GradeContext], GradeResult]
-_GRADERS: dict[str, GraderFn] = {}
-
-
-def register_grader(name: str):
-    def deco(fn: GraderFn) -> GraderFn:
-        _GRADERS[name] = fn
-        return fn
-    return deco
 
 
 def _norm(s: str) -> str:
@@ -53,7 +43,6 @@ def _contains_token(needle: str, haystack: str) -> bool:
     return re.search(pat, _norm(haystack)) is not None
 
 
-@register_grader("exact_match")
 def exact_match(spec, ctx):
     exp, got = str(spec["expected"]), ctx.final_response
     ok = (_norm(exp) == _norm(got)) if spec.get("normalize", True) else exp == got
@@ -62,7 +51,6 @@ def exact_match(spec, ctx):
     return GradeResult("exact_match", 1.0 if ok else 0.0, ok, f"expected {exp!r}, got {got[:200]!r}")
 
 
-@register_grader("file_equals")
 def file_equals(spec, ctx):
     p = safe_join(ctx.workspace, spec["path"])
     if not p.exists():
@@ -72,7 +60,6 @@ def file_equals(spec, ctx):
     return GradeResult("file_equals", 1.0 if ok else 0.0, ok, f"{spec['path']}: {got[:200]!r}")
 
 
-@register_grader("file_contains")
 def file_contains(spec, ctx):
     p = safe_join(ctx.workspace, spec["path"])
     if not p.exists():
@@ -84,7 +71,6 @@ def file_contains(spec, ctx):
     return GradeResult("file_contains", 1.0 if ok else 0.0, ok, f"{spec['path']}: {got[:200]!r}")
 
 
-@register_grader("file_exists")
 def file_exists(spec, ctx):
     p = safe_join(ctx.workspace, spec["path"])
     want = spec.get("exists", True)
@@ -92,7 +78,6 @@ def file_exists(spec, ctx):
     return GradeResult("file_exists", 1.0 if ok else 0.0, ok, f"{spec['path']} {'exists' if p.exists() else 'does not exist'} (wanted: {'present' if want else 'absent'})")
 
 
-@register_grader("json_equals")
 def json_equals(spec, ctx):
     """Parse a JSON file and compare to `expected` (order of keys irrelevant). `subset: true` only checks the given keys."""
     import json as _json
@@ -112,7 +97,6 @@ def json_equals(spec, ctx):
     return GradeResult("json_equals", 1.0 if ok else 0.0, ok, f"{spec['path']}: {_json.dumps(got)[:300]}")
 
 
-@register_grader("text_stats")
 def text_stats(spec, ctx):
     """Deterministic length constraints on a file or the final response: min_words / max_words / max_lines."""
     if "path" in spec:
@@ -127,7 +111,6 @@ def text_stats(spec, ctx):
     return GradeResult("text_stats", 1.0 if ok else 0.0, ok, f"{words} words, {lines} non-empty lines", {"words": words, "lines": lines})
 
 
-@register_grader("pytest")
 def pytest_grader(spec, ctx):
     """Run hidden tests against a COPY of the workspace. Test files are injected after the agent finishes,
     so the agent can neither see nor edit them.
@@ -155,23 +138,22 @@ def pytest_grader(spec, ctx):
         return GradeResult("pytest", 1.0 if ok else 0.0, ok, (p.stdout + p.stderr)[-1500:], {"returncode": p.returncode})
 
 
-def _discover() -> None:
-    from . import __name__ as pkg  # noqa: F401
-    import evalworker.graders as g
-    for m in pkgutil.iter_modules(g.__path__):
-        importlib.import_module(f"evalworker.graders.{m.name}")
+def _graders() -> dict[str, GraderFn]:
+    from .llm_judge import llm_judge   # imported here: llm_judge imports this module for GradeContext
+    return {"exact_match": exact_match, "file_equals": file_equals, "file_contains": file_contains, "file_exists": file_exists,
+            "json_equals": json_equals, "text_stats": text_stats, "pytest": pytest_grader, "llm_judge": llm_judge}
 
 
 def grade_task(ctx: GradeContext) -> tuple[float, bool, list[GradeResult]]:
     """Run all graders for the task. score = weighted mean; passed = every `required` grader passed."""
-    _discover()
+    registry = _graders()
     results: list[GradeResult] = []
     total_w = score = 0.0
     passed = True
     for spec in ctx.task.graders:
-        fn = _GRADERS.get(spec["type"])
+        fn = registry.get(spec["type"])
         if fn is None:
-            raise ConfigError(f"unknown grader {spec['type']!r}; available: {sorted(_GRADERS)}")
+            raise ConfigError(f"unknown grader {spec['type']!r}; available: {sorted(registry)}")
         try:
             r = fn(spec, ctx)
         except InfraError:

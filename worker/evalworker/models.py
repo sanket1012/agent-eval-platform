@@ -1,42 +1,30 @@
 """Model adapter layer: turns a catalog id into an OpenAI-compatible endpoint + price.
 
 Adding a model that an existing provider serves = one entry in config/models.yaml.
-Adding a new provider = one function registered with @register_provider.
+Adding a new provider = one more branch in ModelCatalog.resolve (every provider just needs an OpenAI-compatible endpoint).
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import yaml
 
 from .errors import ConfigError
 from .types import ResolvedModel, Usage
 
-_PROVIDERS: dict[str, Callable[[str, dict[str, Any]], ResolvedModel]] = {}
-
-
-def register_provider(name: str):
-    def deco(fn):
-        _PROVIDERS[name] = fn
-        return fn
-    return deco
-
-
 def _prices(model_id: str, entry: dict[str, Any]) -> dict[str, Any]:
     return {**{k: entry.get(k) for k in ("price_in_per_m", "price_out_per_m", "price_cache_read_per_m", "price_cache_write_per_m")},
             "api_name": entry.get("api_name", "")}
 
 
-@register_provider("openrouter")
 def _openrouter(model_id: str, entry: dict[str, Any]) -> ResolvedModel:
     return ResolvedModel(id=model_id, provider="openrouter",
                          base_url=os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
                          api_key=os.environ.get("OPENROUTER_API_KEY", ""), **_prices(model_id, entry))
 
 
-@register_provider("openai_compatible")
 def _openai_compatible(model_id: str, entry: dict[str, Any]) -> ResolvedModel:
     if "base_url" not in entry:
         raise ConfigError(f"model {model_id}: openai_compatible needs base_url")
@@ -47,7 +35,6 @@ def _openai_compatible(model_id: str, entry: dict[str, Any]) -> ResolvedModel:
     return ResolvedModel(id=model_id, provider="openai_compatible", base_url=entry["base_url"], api_key=key, **_prices(model_id, entry))
 
 
-@register_provider("fake")
 def _fake(model_id: str, entry: dict[str, Any]) -> ResolvedModel:
     return ResolvedModel(id=model_id, provider="fake", base_url=os.environ.get("FAKE_LLM_URL", "http://127.0.0.1:0/v1"),
                          api_key="fake", **_prices(model_id, entry))
@@ -67,9 +54,10 @@ class ModelCatalog:
         if entry is None:
             raise ConfigError(f"unknown model {model_id!r}; add it to config/models.yaml")
         provider = entry.get("provider", "openrouter")
-        if provider not in _PROVIDERS:
-            raise ConfigError(f"model {model_id}: unknown provider {provider!r}")
-        return _PROVIDERS[provider](model_id, entry)
+        providers = {"openrouter": _openrouter, "openai_compatible": _openai_compatible, "fake": _fake}
+        if provider not in providers:
+            raise ConfigError(f"model {model_id}: unknown provider {provider!r}; available: {sorted(providers)}")
+        return providers[provider](model_id, entry)
 
 
 def compute_cost(model: ResolvedModel, usage: Usage) -> float | None:

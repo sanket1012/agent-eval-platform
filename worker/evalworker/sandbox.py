@@ -11,6 +11,7 @@ run inside the worker container, which is what compose does. A leak found by ins
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 import shutil
@@ -157,6 +158,21 @@ def install_skills(dirs: TrialDirs, config: ConfigSpec, library: Path) -> list[s
         shutil.copytree(src, dirs.skills_dir / name)
         installed.append(name)
     return installed
+
+
+def skills_digest(dirs: TrialDirs) -> str | None:
+    """Fingerprint of the exact skill text this trial's agent could read (None when no skills were installed).
+
+    A config stores only `skills: true` or a list of names, not the skill text, so editing a skill would silently change
+    results under the same config hash. Recording this digest per trial makes that visible: two trials are only comparable
+    if their digests match."""
+    files = sorted(p for p in dirs.skills_dir.rglob("*") if p.is_file()) if dirs.skills_dir.exists() else []
+    if not files:
+        return None
+    h = hashlib.sha256()
+    for p in files:
+        h.update(str(p.relative_to(dirs.skills_dir)).encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
 
 
 def scrubbed_env(dirs: TrialDirs, extra: dict[str, str] | None = None) -> dict[str, str]:

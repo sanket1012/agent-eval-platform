@@ -18,7 +18,7 @@ from .errors import ConfigError, InfraError
 from .graders import GradeContext, grade_task
 from .harness import get_harness
 from .models import ModelCatalog
-from .sandbox import hand_over, install_skills, run_isolated, scrubbed_env, seed_workspace, trial_dirs
+from .sandbox import hand_over, install_skills, run_isolated, scrubbed_env, seed_workspace, skills_digest, trial_dirs
 from .trace import redact
 from .types import ConfigSpec, TaskSpec
 
@@ -58,7 +58,8 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
     with trial_dirs(keep=keep_dirs) as dirs:
         try:
             seed_workspace(dirs, task)
-            install_skills(dirs, config, skill_library)
+            installed = install_skills(dirs, config, skill_library)
+            skills_meta = {"installed": installed, "digest": skills_digest(dirs)}
             hand_over(dirs, uid)
         except (ValueError, OSError) as exc:
             return Outcome("error", error_class="config", error_message=f"sandbox setup failed: {exc}")
@@ -74,7 +75,7 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
             # Wall-clock timeout: the agent was too slow. That is a property of the agent+config, so it is scored
             # (state-based graders still see whatever it managed to write) rather than retried.
             return _grade(task, dirs.workspace, uid=uid, final="", events=[], messages=[], usage={"latency_s": float(timeout_s)},
-                          outcome="timeout", secrets=[model.api_key], meta={"note": "killed at wall-clock limit"}, catalog=catalog)
+                          outcome="timeout", secrets=[model.api_key], meta={"note": "killed at wall-clock limit", "skills": skills_meta}, catalog=catalog)
 
         if not result_path.exists():
             return Outcome("retry", error_class="runner_crash", error_message=(stderr or stdout or f"exit {rc}")[-1500:])
@@ -87,7 +88,7 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
 
         outcome = "agent_error" if res["exit_reason"] == "agent_error" else res["exit_reason"]
         return _grade(task, dirs.workspace, uid=uid, final=res["final_response"], events=res["events"], messages=res["messages"],
-                      usage=res["usage"], outcome=outcome, secrets=[model.api_key], meta=res["meta"], error=res.get("error"), catalog=catalog)
+                      usage=res["usage"], outcome=outcome, secrets=[model.api_key], meta={**res["meta"], "skills": skills_meta}, error=res.get("error"), catalog=catalog)
 
 
 def _grade(task: TaskSpec, workspace: Path, *, uid: int | None, final: str, events: list, messages: list, usage: dict, outcome: str,

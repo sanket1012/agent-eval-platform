@@ -6,7 +6,27 @@
  * task-specific interaction (some tasks benefit more than others), and each trial is a Bernoulli draw.
  * The estimand is the *population* difference: what we would see averaging over all tasks like these.
  */
-import { bootstrapDelta, Cell, mean, mulberry32, signFlipP, tQuantile, variance, verdictFrom } from '../src/stats';
+import { bootstrapDelta, Cell, CI, mean, mulberry32, percentileCI, signFlipP, tQuantile, variance, verdictFrom } from '../src/stats';
+
+/** Two-stage bootstrap (resample tasks, then trials inside each task). Simulation-only: it over-covers, which is why production does not use it. */
+function twoStageBootstrap(cells: Cell[], iters: number, seed: number): CI {
+  const T = cells.length;
+  const d = cells.map((c) => mean(c.b) - mean(c.a));
+  const rng = mulberry32(seed);
+  const draws = new Array<number>(iters);
+  for (let i = 0; i < iters; i++) {
+    let s = 0;
+    for (let k = 0; k < T; k++) {
+      const { a, b } = cells[Math.floor(rng() * T)];
+      let sa = 0, sb = 0;
+      for (let j = 0; j < a.length; j++) sa += a[Math.floor(rng() * a.length)];
+      for (let j = 0; j < b.length; j++) sb += b[Math.floor(rng() * b.length)];
+      s += sb / b.length - sa / a.length;
+    }
+    draws[i] = s / T;
+  }
+  return percentileCI(mean(d), draws, 0.95, T, false);
+}
 
 
 
@@ -58,11 +78,11 @@ export function simulate(o: { T: number; N: number; shift: number; reps: number;
   let az = 0, cr = 0, wr = 0, ctt = 0, wtt = 0, ct = 0, cb = 0, wt = 0, wb = 0, fc = 0, fca = 0, pw = 0;
   for (let r = 0; r < o.reps; r++) {
     const cells = drawExperiment(rng, w, o.T, o.N, o.shift);
-    const a = bootstrapDelta(cells, { iters: o.B, seed: r + 1, mode: 'tasks' });
-    const raw = bootstrapDelta(cells, { iters: o.B, seed: r + 1, mode: 'tasks', expand: false });
+    const a = bootstrapDelta(cells, { iters: o.B, seed: r + 1 });
+    const raw = bootstrapDelta(cells, { iters: o.B, seed: r + 1, expand: false });
     if (raw.lo <= tr && tr <= raw.hi) cr++;
     wr += raw.hi - raw.lo;
-    const b = bootstrapDelta(cells, { iters: o.B, seed: r + 1, mode: 'both', expand: false });
+    const b = twoStageBootstrap(cells, o.B, r + 1);
     const d = cells.map((c) => mean(c.b) - mean(c.a));
     if (d.every((x) => Math.abs(x) < 1e-12)) az++;
     const half = tQuantile(0.975, o.T - 1) * Math.sqrt(variance(d) / o.T);
