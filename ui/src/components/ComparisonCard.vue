@@ -36,7 +36,7 @@ const share = computed(() => s.value?.pass.noise);
     <div v-if="!s" class="muted">No paired tasks in this subset yet.</div>
     <template v-else>
       <div v-if="s.warning" class="alert warn">{{ s.warning }}</div>
-      <div v-if="cmp.tasks_excluded.length" class="alert warn">{{ cmp.tasks_excluded.length }} task(s) have no scored trial under one of the two configs and are left out of the pairing: {{ cmp.tasks_excluded.join(', ') }}.</div>
+      <div v-if="cmp.tasks_excluded.length" class="alert warn">{{ cmp.tasks_excluded.length }} task(s) not paired (no scored trial): {{ cmp.tasks_excluded.join(', ') }}</div>
       <div class="muted">Change in pass rate (candidate − baseline)</div>
       <div class="row"><span class="kpi" :class="s.pass.delta.lo > 0 ? 'good' : s.pass.delta.hi < 0 ? 'bad' : ''">{{ pp(s.pass.delta.est) }}</span><VerdictBadge :verdict="s.pass.verdict" /></div>
       <div class="muted">{{ s.pass.delta.degenerate ? '95% bound (no task differs)' : '95% interval' }} {{ pp(s.pass.delta.lo) }} to {{ pp(s.pass.delta.hi) }} · {{ pct(s.pass.a) }} → {{ pct(s.pass.b) }} · {{ s.n_tasks }} paired tasks, {{ s.n_differing }} differ</div>
@@ -51,7 +51,7 @@ const share = computed(() => s.value?.pass.noise);
       <div v-if="share" class="grid2" style="margin-top: 16px">
         <div>
           <h3>How noisy is this?</h3>
-          <p class="hint" style="margin-top: 0">The interval has two ingredients: <b>which tasks</b> we sampled, and <b>trial-to-trial randomness</b> of the agent. Only the second shrinks with more trials.</p>
+          <p class="hint" style="margin-top: 0">Uncertainty = <b>which tasks</b> were sampled + <b>run-to-run noise</b>. Only noise shrinks with N.</p>
           <table>
             <tbody>
               <tr><td>Share of uncertainty from trial noise</td><td class="num">{{ pct(share.trial_share_raw, 0) }} – {{ pct(share.trial_share_smoothed, 0) }}</td></tr>
@@ -59,7 +59,7 @@ const share = computed(() => s.value?.pass.noise);
               <tr><td>Trials per task per config</td><td class="num">{{ share.mean_trials_per_cell.toFixed(1) }}</td></tr>
             </tbody>
           </table>
-          <div class="hint">Range = raw → smoothed; raw understates noise when a task passes or fails every time.</div>
+          <div class="hint">raw → smoothed</div>
         </div>
         <div>
           <h3>What if we ran more trials?</h3>
@@ -67,7 +67,7 @@ const share = computed(() => s.value?.pass.noise);
             <thead><tr><th>N per task</th><th class="num">Interval half-width</th></tr></thead>
             <tbody><tr v-for="p in share.projected_halfwidth" :key="p.n"><td>{{ p.n }}</td><td class="num">± {{ pp(p.halfwidth) }}</td></tr></tbody>
           </table>
-          <div class="hint">Diminishing returns: the task-sampling part stays. Adding tasks narrows it more than adding trials.</div>
+          <div class="hint">More tasks help more than more trials.</div>
         </div>
       </div>
     </template>
@@ -84,7 +84,7 @@ const share = computed(() => s.value?.pass.noise);
           </tr>
         </tbody>
       </table>
-      <div class="hint">Cost is the agent's model spend only; the judge's cost is identical infrastructure for both sides and shown separately in Results.</div>
+      <div class="hint">Agent spend only; judge cost is under Results.</div>
 
       <h3 style="margin-top: 18px">Where does the difference come from? (by category)</h3>
       <ForestPlot :rows="catRows" :domain="[-1, 1]" zero :format="(n: number) => (n * 100).toFixed(0) + 'pp'" :label-width="170" />
@@ -105,6 +105,6 @@ const share = computed(() => s.value?.pass.noise);
         <tr v-if="!rows.length"><td colspan="7" class="muted">No differing tasks.</td></tr>
       </tbody>
     </table>
-    <div class="hint">Per-task intervals use few trials, so they are wide. With ~{{ cmp.per_task.length }} tasks tested at once, expect an occasional spurious flag: treat these as leads to inspect, not findings.</div>
+    <div class="hint">Per-task intervals are wide (few trials). Treat flags as leads, not findings.</div>
   </div>
 </template>

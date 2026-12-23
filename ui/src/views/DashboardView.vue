@@ -19,7 +19,7 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
 
 <template>
   <div class="page-head">
-    <div><h1>Dashboard</h1><p class="sub">What is running, what has finished, and what needs attention. Updates every few seconds<span v-if="updated"> · last update {{ updated }}</span>.</p></div>
+    <div><h1>Dashboard</h1><p class="sub">Live status<span v-if="updated"> · updated {{ updated }}</span></p></div>
     <RouterLink class="btn primary" to="/new">New experiment</RouterLink>
   </div>
   <div v-if="state.error" class="alert err">Cannot reach the API: {{ state.error }}</div>
@@ -34,8 +34,7 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
 
   <h2 class="section">In progress <span class="count">{{ inProgress.length }}</span></h2>
   <div v-if="!inProgress.length" class="card empty">
-    <b>Nothing is running.</b>
-    <span class="muted"> Launch an experiment and it will appear here with live progress.</span>
+    <b>Nothing running.</b>
     <div style="margin-top: 10px"><RouterLink class="btn small primary" to="/new">New experiment</RouterLink></div>
   </div>
   <div v-for="r in inProgress" :key="r.id" class="card prog">
@@ -52,13 +51,13 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
       <span><b>{{ r.finished }}</b> / {{ r.trials }} trials finished</span><span>· {{ r.running }} running</span><span>· {{ r.pending }} queued</span>
       <span v-if="r.errors" class="bad">· {{ r.errors }} infra errors</span><span class="spacer" /><span>{{ eta(r) }}</span>
     </div>
-    <div v-if="stalled(r)" class="alert warn" style="margin: 10px 0 0">No trial has started after a minute. Check that the worker is up: <span class="mono">docker compose ps</span>.</div>
+    <div v-if="stalled(r)" class="alert warn" style="margin: 10px 0 0">No trial started after 1 min. Is the worker up? <span class="mono">docker compose ps</span></div>
   </div>
 
   <h2 class="section">Finished <span class="count">{{ finishedRows.length }}</span></h2>
   <div class="card" style="padding: 0; overflow-x: auto">
     <table>
-      <thead><tr><th>Experiment</th><th>Design (configs × tasks × trials)</th><th class="num">Trials</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
+      <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Trials</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
       <tbody>
         <tr v-for="r in finishedRows" :key="r.id">
           <td><RouterLink :to="`/experiments/${r.id}`"><b>{{ expCode(r.seq) }}</b></RouterLink> <span class="muted">{{ r.name }}</span><div class="hint">{{ dt(r.created_at) }}</div></td>
@@ -67,7 +66,7 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
           <td><span class="badge" :class="expState(r).cls">{{ expState(r).label }}</span></td>
           <td><RouterLink class="btn small" :to="`/experiments/${r.id}?tab=compare`">View results</RouterLink></td>
         </tr>
-        <tr v-if="state.loaded && !finishedRows.length"><td colspan="7" class="muted" style="padding: 20px">No finished experiments yet.</td></tr>
+        <tr v-if="state.loaded && !finishedRows.length"><td colspan="7" class="muted" style="padding: 20px">None yet.</td></tr>
       </tbody>
     </table>
   </div>
@@ -75,7 +74,7 @@ const finishedRows = computed(() => [...completed.value, ...cancelled.value].sor
   <template v-if="withErrors.length">
     <h2 class="section">Needs attention</h2>
     <div class="alert warn">
-      <div v-for="r in withErrors" :key="r.id"><RouterLink :to="`/experiments/${r.id}?tab=trials`"><b>{{ expCode(r.seq) }}</b></RouterLink>: {{ r.errors }} trial(s) hit infrastructure errors (provider outage, crash, …). They are excluded from scores; check that no config lost many more than another.</div>
+      <div v-for="r in withErrors" :key="r.id"><RouterLink :to="`/experiments/${r.id}?tab=trials`"><b>{{ expCode(r.seq) }}</b></RouterLink>: {{ r.errors }} infra error(s), excluded from scores.</div>
     </div>
   </template>
 </template>

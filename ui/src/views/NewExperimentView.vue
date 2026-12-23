@@ -27,9 +27,9 @@ const taskCount = computed(() => (taskMode.value === 'all' ? tasks.value.length 
 const totalTrials = computed(() => taskCount.value * picked.value.length * n.value);
 const problems = computed(() => {
   const p: string[] = [];
-  if (picked.value.length < 2) p.push('Pick at least two configs: an experiment is a comparison.');
-  if (n.value < 3) p.push('N below 3 leaves almost no information about run-to-run noise.');
-  if (taskMode.value === 'some' && pickedTasks.value.length < 10) p.push('Fewer than 10 tasks gives unreliable intervals; most of the uncertainty comes from which tasks were sampled.');
+  if (picked.value.length < 2) p.push('Pick at least two configs.');
+  if (n.value < 3) p.push('N below 3 says little about noise.');
+  if (taskMode.value === 'some' && pickedTasks.value.length < 10) p.push('Under 10 tasks: intervals are unreliable.');
   return p;
 });
 
@@ -67,20 +67,19 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
 </script>
 
 <template>
-  <div class="page-head"><div><h1>New experiment</h1><p class="sub">State the hypothesis first, then choose what to compare. Estimated cost updates as you choose.</p></div></div>
+  <div class="page-head"><div><h1>New experiment</h1><p class="sub">Cost updates as you choose.</p></div></div>
   <div class="grid2" style="align-items: start">
     <div>
       <div class="card">
-        <label class="field"><span>Title</span><input v-model="name" type="text" placeholder="Short and specific, e.g. Memory on vs off (Hermes, Haiku)" />
-          <div class="hint">The experiment is numbered automatically (EXP-001, EXP-002, …); the title says what it is about.</div></label>
+        <label class="field"><span>Title</span><input v-model="name" type="text" placeholder="Short and specific, e.g. Memory on vs off (Hermes, Haiku)" /></label>
         <label class="field"><span>Hypothesis</span>
           <textarea v-model="hypothesis" placeholder="What do you expect, and why? Written before seeing results." />
-          <div class="hint">Stated up front so the result can be judged against it, not rationalised after.</div></label>
+          <div class="hint">Write it before running.</div></label>
         <div class="grid2">
           <label class="field"><span>Trials per task per config (N)</span><input v-model.number="n" type="number" min="1" max="100" />
-            <div class="hint">Repeats measure run-to-run noise. 5 is the pilot-derived default.</div></label>
+            <div class="hint">Repeats measure noise. Default 5.</div></label>
           <label class="field"><span>Max attempts per trial</span><input v-model.number="maxAttempts" type="number" min="1" max="10" />
-            <div class="hint">Retries for infrastructure failures only.</div></label>
+            <div class="hint">Infra errors only.</div></label>
         </div>
       </div>
       <div class="card">
@@ -95,7 +94,7 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
             <span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></span>
         </label>
         <div v-if="!configs.length" class="muted">No configs yet.</div>
-        <div class="hint" style="margin-top: 8px">Need another? <RouterLink to="/configs">Create a config</RouterLink>.</div>
+        <div class="hint" style="margin-top: 8px"><RouterLink to="/configs">New config</RouterLink></div>
       </div>
       <div class="card">
         <h2>2 · Tasks</h2>
@@ -130,7 +129,7 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
             <tr><td class="muted">LLM-judge overhead</td><td /><td class="num">{{ usd(est.judge_overhead_usd) }}</td></tr>
           </tbody>
         </table>
-        <details v-if="est" style="margin-top: 8px"><summary>How the estimate is computed</summary><div class="hint">{{ est.formula }}. Per-trial cost comes from past trials of the same config; the basis column says when it is a guess.</div></details>
+        <details v-if="est" style="margin-top: 8px"><summary>Formula</summary><div class="hint">{{ est.formula }}</div></details>
       </div>
       <div v-if="submitErr" class="alert err">{{ submitErr }}</div>
       <button class="btn primary" :disabled="!canLaunch" @click="launch">{{ busy ? 'Launching…' : 'Launch experiment' }}</button>

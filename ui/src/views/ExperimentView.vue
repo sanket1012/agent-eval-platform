@@ -66,7 +66,7 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
         <button v-if="running" class="btn small danger" @click="cancel">Cancel</button>
       </div>
     </div>
-    <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued and workers pick them up automatically; this page refreshes itself. You can also follow progress on the <RouterLink to="/dashboard">dashboard</RouterLink>.</div>
+    <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued; this page updates itself.</div>
     <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
     <HypothesisCard :text="exp.hypothesis" />
     <div class="card">
@@ -74,16 +74,16 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
         <span v-if="running" class="badge b-warn">running</span><span v-else-if="exp.cancelled" class="badge b-neutral">cancelled</span><span v-else class="badge b-good">finished</span>
         <span class="spacer" /><span class="muted">{{ count('done') }} scored · {{ count('running') }} running · {{ count('pending') }} queued · {{ count('error') }} infra errors</span></div>
       <ProgressBar :done="count('done')" :error="count('error')" :running="count('running')" :total="total" style="margin-top: 8px" />
-      <div v-if="running" class="hint">Numbers below are provisional until all trials finish. They refresh automatically.</div>
+      <div v-if="running" class="hint">Provisional until all trials finish.</div>
     </div>
 
     <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button></div>
 
     <template v-if="tab === 'results' && analysis">
-      <div v-if="errorsTotal" class="alert warn">{{ errorsTotal }} trial(s) failed for infrastructure reasons (provider outage, grader outage, …) and are <b>excluded</b> from every score below. See the “Infra errors” column to check that no config lost many more than another.</div>
+      <div v-if="errorsTotal" class="alert warn">{{ errorsTotal }} infra error(s), excluded from all scores.</div>
       <div class="card"><h2>Pass rate by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0) + '%'" :label-width="210" />
-        <div class="hint">Interval = {{ analysis.method.ci }}. Overlapping intervals here do not by themselves mean “no difference”: configs ran the same tasks, so the paired comparison (next tab) is more sensitive.</div></div>
+        <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
       <div class="card" style="padding: 0; overflow-x: auto">
         <table>
           <thead><tr><th>Config</th><th class="num">Pass rate</th><th class="num">Mean score</th><th class="num">$ / trial</th><th class="num">$ / pass</th><th class="num">Latency p50 / p95</th><th class="num">Tokens / trial</th><th class="num">Flaky tasks</th><th class="num">Infra errors</th></tr></thead>
@@ -99,14 +99,14 @@ const errorsTotal = computed(() => analysis.value?.leaderboard.reduce((a, l) => 
           </tbody>
         </table>
       </div>
-      <div class="hint">“Flaky tasks” = share of tasks where the same config sometimes passes and sometimes fails: direct evidence of run-to-run noise. Cost excludes LLM-judge spend ({{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} total in this experiment).</div>
+      <div class="hint">Flaky = same config sometimes passes, sometimes fails. Cost excludes judge ({{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }}).</div>
     </template>
 
     <template v-if="tab === 'compare' && analysis">
       <div class="card row">
         <span><b>Baseline:</b></span>
         <select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select>
-        <span class="muted">Every other config is compared to this one on the same tasks (paired).</span>
+        <span class="muted">Others are compared to it, task by task.</span>
       </div>
       <ComparisonCard v-for="c in analysis.comparisons" :key="c.candidate.hash" :cmp="c" :experiment-id="id" />
       <div v-if="!analysis.comparisons.length" class="muted">Add a second config to compare.</div>

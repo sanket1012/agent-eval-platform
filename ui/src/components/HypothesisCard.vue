@@ -8,7 +8,7 @@ const parts = computed(() => hypothesisParts(props.text));
 
 <template>
   <div v-if="text" class="card">
-    <h2>Hypotheses <span class="muted" style="font-weight: 400">(written before the results)</span></h2>
+    <h2>Hypotheses <span class="muted" style="font-weight: 400">· pre-registered</span></h2>
     <p v-if="parts.context" class="hint" style="margin: 0 0 8px">{{ parts.context }}</p>
     <div v-for="h in parts.items" :key="h.tag" class="hyp">
       <div><span class="chip t-on">{{ h.tag }}</span><div class="hint">{{ h.kind }}</div></div>

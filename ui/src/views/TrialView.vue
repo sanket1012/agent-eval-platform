@@ -72,8 +72,8 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
       </div>
     </div>
 
-    <div v-if="t.status === 'error'" class="alert err"><b>Infrastructure error ({{ t.error_class }}):</b> {{ t.error_message }}<br />This trial never produced a scoreable result, so it is excluded from all scores.</div>
-    <div v-if="t.outcome && t.outcome !== 'completed'" class="alert warn">Run ended with <b>{{ t.outcome }}</b>: scored as an agent failure, not an infrastructure error.</div>
+    <div v-if="t.status === 'error'" class="alert err"><b>Infrastructure error ({{ t.error_class }}):</b> {{ t.error_message }} Excluded from scores.</div>
+    <div v-if="t.outcome && t.outcome !== 'completed'" class="alert warn">Ended with <b>{{ t.outcome }}</b>: counted as an agent failure.</div>
 
     <div class="grid3">
       <div class="card"><h3>Usage</h3>
@@ -90,7 +90,7 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
           <tr><td>Started</td><td class="num">{{ dt(t.started_at) }}</td></tr><tr><td>Tool calls · errors</td><td class="num">{{ nCalls }} · <span :class="{ bad: nErr }">{{ nErr }}</span></td></tr>
           <tr><td title="Fingerprint of the exact skill text the agent could read. Two trials are only comparable if their digests match.">Skills seen</td><td class="num"><span v-if="t.harness_meta?.skills?.digest" class="mono">{{ t.harness_meta.skills.installed.length }} · {{ t.harness_meta.skills.digest }}</span><span v-else-if="t.harness_meta?.skills" class="muted">none installed</span><span v-else class="muted" title="This trial ran before skill digests were recorded">not recorded</span></td></tr>
         </tbody></table>
-        <div v-if="t.attempt_log.length" style="margin-top: 6px"><div class="hint">Earlier attempts that failed and were retried:</div>
+        <div v-if="t.attempt_log.length" style="margin-top: 6px"><div class="hint">Retried attempts:</div>
           <div v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">#{{ a.attempt }} {{ a.error_class }}</div></div></div>
       <div class="card"><h3>Trajectory at a glance</h3>
         <div style="display: flex; flex-wrap: wrap; gap: 3px">

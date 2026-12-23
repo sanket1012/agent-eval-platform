@@ -28,7 +28,7 @@ async function sync() {
 
 <template>
   <div class="page-head">
-    <div><h1>Tasks</h1><p class="sub">{{ tasks.length }} tasks. Each is an immutable, content-hashed version; hidden tests and reference solutions are never shown to agents.</p></div>
+    <div><h1>Tasks</h1><p class="sub">{{ tasks.length }} tasks</p></div>
     <div class="row"><span v-if="msg" class="muted">{{ msg }}</span><button class="btn" @click="sync">Sync from tasks/ folder</button></div>
   </div>
   <div class="card row">

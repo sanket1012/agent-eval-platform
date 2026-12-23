@@ -38,7 +38,7 @@ async function create() {
 </script>
 
 <template>
-  <div class="page-head"><div><h1>Configs</h1><p class="sub">A config is a <b>harness</b> (the agent loop) × a <b>model</b> × <b>settings</b> (memory, skills, temperature). Configs are immutable: changing one creates a new version, so an old experiment always points at exactly what it ran.</p></div></div>
+  <div class="page-head"><div><h1>Configs</h1><p class="sub">Harness × model × settings. Immutable: a change makes a new version.</p></div></div>
   <div class="grid2" style="grid-template-columns: 1.9fr 1fr; align-items: start">
     <div class="card" style="padding: 0">
       <table>
@@ -60,7 +60,7 @@ async function create() {
     <div class="card">
       <h2>Create a config</h2>
       <label class="field"><span>Name</span><input v-model="form.name" type="text" placeholder="e.g. hermes-gpt4omini-ms" />
-        <div class="hint">Reusing a name with different content creates the next version.</div></label>
+        <div class="hint">Same name, new content = next version.</div></label>
       <div class="grid2">
         <label class="field"><span>Harness</span><select v-model="form.harness"><option v-for="h in harnesses" :key="h">{{ h }}</option></select></label>
         <label class="field"><span>Model</span><select v-model="form.model"><option v-for="(_, m) in models" :key="m">{{ m }}</option></select><div class="hint">{{ price(form.model) }}</div></label>
@@ -71,7 +71,7 @@ async function create() {
         <label style="display: flex; align-items: center; gap: 6px">temperature <input v-model.number="form.temperature" type="number" step="0.1" min="0" max="2" style="width: 80px" /></label>
       </div>
       <label class="field"><span>Extra settings (JSON, optional)</span><textarea v-model="form.extra" placeholder='{"max_steps": 30}' /></label>
-      <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }} <RouterLink to="/new">Use it in an experiment →</RouterLink></div>
+      <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }} <RouterLink to="/new">Use in an experiment →</RouterLink></div>
       <button class="btn primary" :disabled="!form.name.trim() || !form.model" @click="create">Create</button>
     </div>
   </div>

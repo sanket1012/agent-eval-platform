@@ -16,7 +16,7 @@ const rows = computed(() => state.rows.filter((r) => {
 
 <template>
   <div class="page-head">
-    <div><h1>Experiments</h1><p class="sub">Each experiment runs every task under every selected config, N times, then compares them. Numbered in the order they were created.</p></div>
+    <div><h1>Experiments</h1></div>
     <RouterLink class="btn primary" to="/new">New experiment</RouterLink>
   </div>
   <div v-if="state.error" class="alert err">Could not reach the API: {{ state.error }}</div>
@@ -42,5 +42,4 @@ const rows = computed(() => state.rows.filter((r) => {
       </tbody>
     </table>
   </div>
-  <p class="hint">Design = configs × tasks × trials per task per config. Not sure how to read the results? Start on the <RouterLink to="/">home page</RouterLink>.</p>
 </template>

@@ -76,3 +76,4 @@ table.design td { vertical-align: middle; }
 .tile.link:hover { text-decoration: none; background: #fafbfd; } .tile small { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; font-size: 11.5px; }
 .tile.good { border-left-color: #2f9e6b; } .tile.warn { border-left-color: #e0a526; } .tile.bad { border-left-color: #d64545; }
 .card.empty { text-align: center; padding: 26px; } .card.prog { margin-bottom: 12px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; } @media (max-width: 1000px) { .grid4 { grid-template-columns: 1fr 1fr; } }

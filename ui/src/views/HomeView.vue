@@ -13,30 +13,26 @@ onMounted(async () => {
 });
 
 const steps = [
-  { n: 1, title: 'Look at the tasks', to: '/tasks', cta: 'Browse tasks',
-    body: 'A task is one exam question for the agent: a prompt, some starting files, and a grader that decides pass or fail. Graders are either scripts (exact answer, unit tests, file checks) or an LLM judge with a rubric.' },
-  { n: 2, title: 'Define the configs', to: '/configs', cta: 'Open configs',
-    body: 'A config is what you want to compare: a harness (the agent loop) × a model × settings (memory, skills, temperature). Configs are versioned, so an old result always points at exactly what ran.' },
-  { n: 3, title: 'Launch an experiment', to: '/new', cta: 'New experiment',
-    body: 'Pick at least two configs, the tasks, and how many times to repeat each (N). You see the number of trials and an estimated cost before anything runs. Write your hypothesis first.' },
-  { n: 4, title: 'Read the verdict', to: '/experiments', cta: 'See experiments',
-    body: 'Each comparison ends in one of four verdicts, with an interval and the per-task differences behind it. Click any trial to read the agent’s full step-by-step trajectory and see why it passed or failed.' },
+  { n: 1, title: 'Tasks', to: '/tasks', cta: 'Browse tasks', body: '29 tasks. Each has a pass/fail grader.' },
+  { n: 2, title: 'Configs', to: '/configs', cta: 'Open configs', body: 'Harness × model × settings. Versioned.' },
+  { n: 3, title: 'Run', to: '/new', cta: 'New experiment', body: 'Pick configs, tasks and N. Cost shown first.' },
+  { n: 4, title: 'Verdict', to: '/experiments', cta: 'See experiments', body: 'Better, worse or noise. Evidence per task.' },
 ];
 const glossary = [
-  { term: 'pp (percentage points)', text: 'The plain gap between two percentages. 72% → 99% is +27 pp (not “+27%”).' },
-  { term: '95% interval', text: 'The range the true difference plausibly lies in, given the tasks we sampled and the run-to-run noise. If it includes 0, we cannot rule out “no difference”.' },
-  { term: 'Verdict', text: 'Better / Worse only when the interval excludes 0 and the paired test agrees. One without the other is Borderline. Neither is Within noise.' },
-  { term: 'Infra error', text: 'A trial that failed because our setup broke (provider outage, crash), not because the agent was wrong. Excluded from scores, always reported.' },
+  { term: 'pp', text: 'Percentage points. 72% → 99% is +27 pp.' },
+  { term: '95% interval', text: 'Plausible range of the true difference. Contains 0: unproven.' },
+  { term: 'Verdict', text: 'Better / Worse needs interval and paired test to agree.' },
+  { term: 'Infra error', text: 'Our failure, not the agent’s. Excluded from scores.' },
 ];
 </script>
 
 <template>
   <section class="hero">
     <h1>Did the agent get better, worse, or stay the same?</h1>
-    <p class="lead">…and how sure are we? This platform runs the same tasks under different agent setups, repeats every run because agents are not deterministic, and tells you whether a difference is real or just luck.</p>
+    <p class="lead">Run the same tasks under different agent setups. See whether a change is real or luck.</p>
     <div class="row">
       <RouterLink class="btn primary" to="/new">Start an experiment</RouterLink>
-      <RouterLink class="btn" to="/dashboard">Open the dashboard</RouterLink>
+      <RouterLink class="btn" to="/dashboard">Dashboard</RouterLink>
     </div>
   </section>
 
@@ -48,9 +44,9 @@ const glossary = [
     <RouterLink v-if="nTasks != null" to="/tasks"><b>{{ nTasks }}</b> tasks</RouterLink>
     <RouterLink v-if="nConfigs != null" to="/configs"><b>{{ nConfigs }}</b> configs</RouterLink>
   </div>
-  <div v-else-if="state.error" class="alert err">Cannot reach the API ({{ state.error }}). Is <span class="mono">docker compose up</span> running?</div>
+  <div v-else-if="state.error" class="alert err">API unreachable ({{ state.error }}). Is <span class="mono">docker compose up</span> running?</div>
 
-  <h2 class="section">How to use this platform</h2>
+  <h2 class="section">How to use</h2>
   <div class="steps">
     <div v-for="s in steps" :key="s.n" class="step card">
       <div class="num">{{ s.n }}</div>
@@ -60,16 +56,14 @@ const glossary = [
     </div>
   </div>
 
-  <h2 class="section">What an experiment is</h2>
+  <h2 class="section">An experiment</h2>
   <div class="card">
-    <p style="margin-top: 0">An experiment is a grid: <b>every task</b> runs under <b>every config</b>, <b>N times</b>. Repeating matters because the same agent can pass a task once and fail it the next time; the repeats let us measure that noise instead of guessing.</p>
     <DesignFormula :configs="3" :tasks="29" :trials="5" />
-    <p class="hint" style="margin-bottom: 0">Example: our real experiment compared 3 configs on 29 tasks with 5 trials each, 435 runs in total. Each config–task pair is then compared with the others, task by task, and the differences are averaged.</p>
+    <p class="hint" style="margin-bottom: 0">Every task runs under every config, N times. Example: the reported experiment.</p>
   </div>
 
-  <h2 class="section">Reading a result</h2>
-  <div class="grid2">
-    <div v-for="g in glossary" :key="g.term" class="card" style="margin: 0"><h3>{{ g.term }}</h3><p style="margin: 0">{{ g.text }}</p></div>
+  <h2 class="section">Glossary</h2>
+  <div class="grid4">
+    <div v-for="g in glossary" :key="g.term" class="card" style="margin: 0"><h3>{{ g.term }}</h3><p class="hint" style="margin: 0">{{ g.text }}</p></div>
   </div>
-  <p class="hint" style="margin-top: 14px">Not sure where to start? Open <RouterLink to="/experiments">Experiments</RouterLink>, choose a completed one, and read the <b>Compare</b> tab top to bottom.</p>
 </template>
