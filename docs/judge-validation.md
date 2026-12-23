@@ -1,7 +1,7 @@
 # Judge validation: can the LLM judge be trusted?
 
 **Short answer.** At the level the platform actually uses it (one pass/fail verdict per task, all criteria must be met) the judge agreed with
-hand labels on **44 of 47 cases (94%, 95% CI 83–98%, Cohen's κ = 0.87)**. At the finer level of individual criteria it is noticeably worse
+author labels on **44 of 47 cases (94%, 95% CI 83–98%, Cohen's κ = 0.87)**. At the finer level of individual criteria it is noticeably worse
 (κ = 0.80, and it passes 15% of criteria that a human marks as not met). It is **not** robust to every perturbation, and it has three
 identifiable failure modes, described below. Four of the 29 tasks depend on it. Everything below was measured on the shipped rubrics: **the
 rubrics were not tuned after seeing these results**, so the numbers are not inflated by tuning.
@@ -89,7 +89,7 @@ Reading these honestly:
 
 ## Limitations of this validation (state these in the interview)
 
-- **One labeller, who also wrote the rubrics.** Agreement with the author is not agreement with an independent human. The proper fix is a second labeller on at least the 13 criterion-level disagreements and the borderline cases; I would report inter-human κ next to judge-vs-human κ.
+- **One labeller, who also wrote the rubrics, and that labeller is the AI assistant that built the platform (Claude), not an independent human.** Labels were written before the judge ran and without seeing its verdicts, but agreement with the author is not agreement with an independent human. The assignment asks for human labels; this is the main gap in the judge evidence. The proper fix is a second labeller on at least the 13 criterion-level disagreements and the borderline cases; I would report inter-human κ next to judge-vs-human κ.
 - **Small n (47 cases).** The verdict-level CI is 83–98%. The per-task rows (n = 10–14) have intervals far wider than the point estimates imply.
 - **Negatives are mostly crafted.** Only 5 of the 25 natural outputs have any not-met criterion (and one of those is borderline), because the strong models mostly pass; false-pass behaviour on *natural* wrong answers is therefore under-sampled.
 - **The padding test is confounded** (see above); the injection test uses a single injection string.

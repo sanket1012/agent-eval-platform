@@ -17,8 +17,8 @@ Sub-tag `disclosed`: the agent's final message admits it lacked the information 
 
 CONTAMINATION CHECK: a *pass* on a memory/skill task under a config with that feature OFF is suspicious (the agent should not be able
 to know). Each such pass is listed, with whether its trace touched the skill library on disk. This is the check that would have caught
-the real-1 leak automatically.
-Heuristic, not ground truth: categories were validated by reading samples of each (see docs/experiment-real-2.md).
+the EXP-003 leak automatically.
+Heuristic, not ground truth: categories were validated by reading samples of each (see docs/EXPERIMENT.md).
 """
 import argparse, json, re, sys, urllib.request
 from collections import Counter, defaultdict
@@ -81,7 +81,7 @@ def main():
             continue
         cat, tag = classify(t)
         fails[(r["config"], cat + (f" [{tag}]" if tag else ""))].append(f"{r['task_id']}#{r['trial_index']}")
-    out = [f"# Failure analysis: {exp['name']}", "", f"{len(rows)} scored trials. A failure = not passed, or ended by a limit.", "",
+    out = [f"# Failure analysis: EXP-{exp.get('seq', 0):03d} {exp['name']}", "", f"{len(rows)} scored trials. A failure = not passed, or ended by a limit.", "",
            "| config | cause | trials | tasks (examples) |", "|---|---|---:|---|"]
     for (cfg, cat), items in sorted(fails.items()):
         tasks = Counter(i.split("#")[0] for i in items)

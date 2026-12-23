@@ -1,4 +1,4 @@
-# Failure analysis: real-1: memory+skills on vs off (Hermes, Haiku 5.5), Hermes vs minimal loop
+# Failure analysis: EXP-003 Memory & skills on vs off: first run (superseded, contaminated)
 
 435 scored trials. A failure = not passed, or ended by a limit.
 
