@@ -25,8 +25,12 @@ export interface ModelEntry { provider: string; price_in_per_m?: number; price_o
 export interface TaskRow {
   id: string; hash: string; category: string; description: string; difficulty: string | null;
   tags: string[]; graders: string[]; n_phases: number; created_at: string;
+  n_tools: number; tool_names: string[]; disable_builtin_tools: 'all' | string[] | null;
 }
-export interface TaskDetail { hash: string; spec: { id: string; prompt?: string; phases?: string[]; files: Record<string, string>; graders: Record<string, unknown>[]; limits: Record<string, number>; category: string; description: string }; created_at: string }
+export interface TaskDetail { hash: string; spec: { id: string; prompt?: string; phases?: string[]; files: Record<string, string>; graders: Record<string, unknown>[]; limits: Record<string, number>; category: string; description: string;
+  tools?: MockTool[]; disable_builtin_tools?: 'all' | string[] }; created_at: string }
+export interface MockTool { name: string; description: string; parameters?: Record<string, unknown>; responses: { when?: Record<string, unknown>; returns?: unknown; error?: string }[] }
+export interface TaskYaml { hash: string; yaml: string; tools: MockTool[]; disable_builtin_tools: 'all' | string[] | null }
 
 export interface TrialRow {
   id: string; task_id: string; config_hash: string; config: string; trial_index: number; status: string; outcome: string | null;
@@ -40,7 +44,7 @@ export interface Usage {
 export interface GraderResult { grader: string; score: number; passed: boolean; reasoning: string; details: Record<string, any> }
 export interface TraceEvent {
   seq: number; phase: number; kind: string; content?: string; prompt?: string; tool_name?: string; tool_call_id?: string;
-  arguments?: unknown; result?: string; is_error?: boolean; latency_ms?: number;
+  arguments?: unknown; result?: string; is_error?: boolean; latency_ms?: number; mock?: boolean;
 }
 export interface TrialDetail {
   id: string; experiment_id: string; experiment_seq: number; experiment_name: string; task_id: string; task_hash: string; config_hash: string; trial_index: number;

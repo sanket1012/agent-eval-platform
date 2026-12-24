@@ -91,11 +91,15 @@ Two points that matter: a trial row points at **hashes**, never at a mutable "la
 
 *What this does not give you:* bit-identical reruns. Model providers change routing and weights, and even at temperature 0 outputs can differ. "Reproducible" here means same inputs, same method, statistically consistent results, which the experiment checks directly: two full runs of the same design gave +24.8 pp and +26.9 pp, with overlapping intervals.
 
+**Mock-tool fixtures** are held only in the memory of the trial process (as the hidden pytest files are, until the agent finishes) and are never written to the workspace, home or environment, which the agent can read. A test makes the agent `grep -r` the whole filesystem and read its environment for a sentinel that exists only in a mock response; it is not found, but is returned by the legitimate call. Limit: the agent runs as the same uid as the trial process, so a determined agent could in principle read process memory; the same is true of the hidden tests.
+
 *Isolation is not a security boundary:* same kernel, same container, network open. Run untrusted tasks only inside the worker container (which is what compose does).
 
 ## 5. Graders and their validation
 
 **Deterministic graders** (25 of 29 tasks): `exact_match`, `file_equals`, `file_contains` (regex, negation), `file_exists`, `json_equals`, `text_stats`, and `pytest` with hidden tests. A task passes only if every required grader passes. Every task ships a **reference solution**, and `worker/tests/test_tasks.py` asserts for all 29 that the reference passes *and* a null attempt fails; that test caught a broken grader on the first day. Several graders were found too strict or too lenient only by running real agents (findings 8, 11 and 12 in [decisions.md](decisions.md)): a task that fails uniformly across all configs is a suspect grader until proven otherwise.
+
+**Tool-use graders.** A task can define its own mock tools (README, *Mock tools for a task*) and grade the agent's tool use with `tool_trace`, which reads the normalized trace: tool selection, argument correctness (subset match), required order (greedy subsequence for ordered steps, bipartite matching for unordered ones), forbidden tools, unnecessary calls and schema-invalid calls. Several alternative trajectories can be listed; the best match is scored, so a task with two legitimate orders does not punish either. It is deterministic and harness-independent because it only sees trace events. `tasks/refund-order.yaml` is the sample.
 
 **LLM judge** (4 of 29 tasks, always alongside a deterministic length check): pointwise rubric grading, binary criteria with evidence written before the verdict, temperature 0, **a different model family from the agents under test**, blind to which config produced the answer, the submission declared untrusted in the prompt. A judge outage or malformed output is an infrastructure error, not an agent failure.
 
@@ -148,6 +152,7 @@ A `lease_lost` guard stops a stale worker from overwriting a trial another worke
 7. **Cost is computed from catalog list prices**, within 4% of the provider's own billing over a controlled interval; it excludes failed attempts and killed calls.
 8. **Measurement gaps.** A timed-out trial loses its trace and its latency is censored; a provider call that hangs looks like a slow model; failed retry attempts keep only an error string.
 9. **Not a security sandbox**, and single-machine: no distributed workers, no auth on the API or UI.
+10. **Mock tools are a subset.** Only a plain JSON Schema subset is accepted (Hermes rewrites unions, `$ref` and similar, which would make the two harnesses show different schemas). Responses are matched by equality on argument values, not by patterns. A model that sees a mock tool may behave differently from one using real tools, so tool-use scores say how well an agent follows a protocol, not how it performs against a live system. Hermes receives the mock schema through a registry hook that does not enforce `required`; the platform validates arguments itself, so both harnesses answer a bad call with the same error.
 
 ## 9. Cost
 

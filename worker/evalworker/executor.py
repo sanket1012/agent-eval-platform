@@ -17,6 +17,7 @@ from typing import Any
 from .errors import ConfigError, InfraError
 from .graders import GradeContext, grade_task
 from .harness import get_harness
+from .mocktools import validate_task
 from .models import ModelCatalog
 from .sandbox import hand_over, install_skills, run_isolated, scrubbed_env, seed_workspace, skills_digest, trial_dirs
 from .trace import redact
@@ -51,6 +52,7 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
         if problems:
             raise ConfigError("; ".join(problems))
         model = catalog.resolve(config.model)
+        validate_task(task)
     except ConfigError as exc:
         return Outcome("error", error_class="config", error_message=str(exc))
 

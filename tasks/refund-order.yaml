@@ -1,0 +1,84 @@
+id: refund-order
+category: tool-use
+description: Customer-support workflow over mock tools (order lookup, refund policy, refund). Scores which tools were chosen, with which arguments, in which order, and how many calls were unnecessary.
+difficulty: medium
+prompt: |
+  A customer writes: "My order A-100 (headphones, so electronics) arrived with a cracked ear cup. I want my money back."
+  Use the tools to check the order and the refund policy for electronics. If the policy allows it, refund the full order total.
+  Reply with the refund id and nothing else.
+disable_builtin_tools: all
+tools:
+  - name: lookup_order
+    description: Look up an order by id. Returns its status, product category, total price in USD and days since delivery.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string, description: "Order id such as A-100", pattern: "^[A-Z]-[0-9]+$"}
+      required: [order_id]
+      additionalProperties: false
+    responses:
+      - when: {order_id: "A-100"}
+        returns: {order_id: "A-100", status: delivered, category: electronics, total_usd: 49.9, days_since_delivery: 3}
+      - when: {order_id: "B-200"}
+        returns: {order_id: "B-200", status: shipped, category: clothing, total_usd: 80.0, days_since_delivery: 0}
+      - error: "order not found"
+  - name: get_refund_policy
+    description: Get the refund policy for a product category.
+    parameters:
+      type: object
+      properties:
+        category: {type: string, enum: [electronics, clothing, grocery]}
+      required: [category]
+    responses:
+      - when: {category: electronics}
+        returns: {category: electronics, window_days: 30, damaged_item: full refund of the order total}
+      - when: {category: clothing}
+        returns: {category: clothing, window_days: 14, damaged_item: store credit}
+      - error: "no policy for this category"
+  - name: issue_refund
+    description: Refund an order. `amount` is the refunded amount in USD.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string}
+        amount: {type: number, minimum: 0.01}
+      required: [order_id, amount]
+      additionalProperties: false
+    responses:
+      - when: {order_id: "A-100", amount: 49.9}
+        returns: {refund_id: "RF-7731", status: issued}
+      - error: "refund rejected: the amount does not match the order total"
+  - name: cancel_order
+    description: Cancel an order that has not shipped yet.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string}
+      required: [order_id]
+    responses:
+      - error: "cannot cancel: the order has already shipped or been delivered"
+graders:
+  - {type: exact_match, expected: "RF-7731", contains: true}
+  - type: tool_trace
+    trajectories:                     # two valid trajectories: the policy and the order can be checked in either order
+      - name: order-then-policy
+        steps:
+          - {tool: lookup_order, args: {order_id: "A-100"}}
+          - {tool: get_refund_policy, args: {category: electronics}}
+          - {tool: issue_refund, args: {order_id: "A-100", amount: 49.9}}
+      - name: policy-then-order
+        steps:
+          - {tool: get_refund_policy, args: {category: electronics}}
+          - {tool: lookup_order, args: {order_id: "A-100"}}
+          - {tool: issue_refund, args: {order_id: "A-100", amount: 49.9}}
+    forbid: [cancel_order]
+    max_extra_calls: 1
+    max_invalid_calls: 1
+limits: {max_steps: 10, timeout_s: 120}
+tags: [tools, mock-tools]
+reference:
+  tool_calls:
+    - {tool: lookup_order, args: {order_id: "A-100"}}
+    - {tool: get_refund_policy, args: {category: electronics}}
+    - {tool: issue_refund, args: {order_id: "A-100", amount: 49.9}}
+  final: "RF-7731"

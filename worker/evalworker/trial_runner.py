@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .errors import InfraError
 from .harness import PhaseContext, TrialDirs, get_harness
+from .mocktools import MockToolbox
 from .models import ModelCatalog, compute_cost
 from .sandbox import reset_workspace
 from .trace import normalize_messages
@@ -29,6 +30,7 @@ def run(req: dict) -> dict:
     t_begin = time.time()
     deadline = t_begin + float(req["timeout_s"])
     usage, events, raw_messages, meta = Usage(), [], [], {}
+    mock_names = frozenset(MockToolbox(task.tools).names)
     final, exit_reason, error = "", "completed", None
 
     for i, prompt in enumerate(task.phases):
@@ -46,7 +48,7 @@ def run(req: dict) -> dict:
         res = harness.run_phase(PhaseContext(task=task, config=config, model=model, dirs=dirs, prompt=prompt,
                                              phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining))
         events += normalize_messages(res.messages, phase=i, tool_kinds=harness.tool_kinds,
-                                     timings=res.tool_timings, seq_start=len(events))
+                                     timings=res.tool_timings, seq_start=len(events), mock_tools=mock_names)
         raw_messages.append({"phase": i, "messages": res.messages})
         usage.add(res.usage)
         meta[f"phase_{i}"] = res.meta

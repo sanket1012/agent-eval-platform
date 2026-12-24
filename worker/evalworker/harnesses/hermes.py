@@ -9,16 +9,20 @@ import os
 import time
 from typing import Any
 
-from ..errors import InfraError, classify_error_text, classify_exception
+from ..errors import ConfigError, InfraError, classify_error_text, classify_exception
 from ..harness import HarnessAdapter, PhaseContext
+from ..mocktools import MockToolbox, make_handler
 from ..types import ConfigSpec, HarnessResult, Usage
 
 _DEFAULT_TOOLSETS = ["file", "terminal"]
+MOCK_TOOLSET = "task_mock"      # where a task's mock tools are registered (one trial = one process, so the registry starts clean)
 
 # The PLATFORM owns retry/backoff policy. Hermes's defaults keep retrying a dead provider for ~5 minutes
 # (3 retries + 5 recovery cycles at 15-60s, then an "offline wait" of up to 6 h), which would surface as a
 # wall-clock timeout and be mis-scored as an agent failure. Make it fail fast so outages are reported as infra.
 _HERMES_CONFIG = "agent:\n  api_max_retries: 3\n  auto_recovery_cycles: 0\n  offline_wait_minutes: 0\n"
+# Hermes hides plugin-style tools behind a tool_search bridge. Mock tools must be offered directly, as in the minimal harness.
+_NO_TOOL_SEARCH = "tools:\n  tool_search:\n    enabled: \"off\"\n"
 
 
 class HermesHarness(HarnessAdapter):
@@ -28,7 +32,7 @@ class HermesHarness(HarnessAdapter):
     def validate_config(self, config: ConfigSpec) -> list[str]:
         return []
 
-    def toolsets_for(self, config: ConfigSpec) -> list[str]:
+    def toolsets_for(self, config: ConfigSpec, task: Any = None) -> list[str]:
         ts = list(config.get("toolsets") or _DEFAULT_TOOLSETS)
         if config.get("skills") and "skills" not in ts:
             ts.append("skills")
@@ -39,14 +43,41 @@ class HermesHarness(HarnessAdapter):
                 ts.append("memory")
         else:
             ts = [t for t in ts if t != "memory"]
+        if getattr(task, "disable_builtin_tools", None) == "all":     # every workspace tool; memory and skills stay governed by the config
+            ts = [t for t in ts if t in ("memory", "skills")]
+        if getattr(task, "tools", None):
+            ts.append(MOCK_TOOLSET)
         return ts
+
+    @staticmethod
+    def _apply_task_tools(box: MockToolbox, task: Any) -> None:
+        """Register the task's mock tools and drop the built-in tools it disables. Safe because every trial runs in its own process."""
+        from tools.registry import registry
+
+        for d in box.definitions():
+            existing = registry.get_entry(d["name"])
+            if existing and existing.toolset != MOCK_TOOLSET:     # (phase 2 of the same trial re-registers its own tools: fine)
+                raise ConfigError(f"mock tool {d['name']!r} clashes with a Hermes tool")
+            # What the model is served comes from the override (the exact schema). The registered copy is left open so Hermes's own
+            # argument checks stay out of the way: validation and error text come from MockToolbox, identical in every harness.
+            registry.register(name=d["name"], toolset=MOCK_TOOLSET, emoji="🧪", handler=make_handler(box, d["name"]),
+                              schema={"name": d["name"], "description": d["description"], "parameters": {**d["parameters"], "additionalProperties": True}},
+                              dynamic_schema_overrides=lambda p=d["parameters"]: {"parameters": p})
+        off = task.disable_builtin_tools
+        if isinstance(off, list):
+            for name in off:
+                registry.deregister(name)
+                if name == "terminal":
+                    registry.deregister("process_manage")     # its companion; useless without a terminal
 
     def run_phase(self, ctx: PhaseContext) -> HarnessResult:
         from run_agent import AIAgent   # only importable inside the Hermes-based image
 
         cfg = ctx.config
         timings: dict[str, dict[str, float]] = {}
-        (ctx.dirs.home / "config.yaml").write_text(_HERMES_CONFIG)
+        box = MockToolbox(ctx.task.tools)
+        (ctx.dirs.home / "config.yaml").write_text(_HERMES_CONFIG + (_NO_TOOL_SEARCH if box else ""))
+        self._apply_task_tools(box, ctx.task)
 
         def on_start(call_id, name, args, *a, **k):
             timings.setdefault(call_id, {})["start"] = time.time()
@@ -58,7 +89,7 @@ class HermesHarness(HarnessAdapter):
             model=ctx.model.wire_name, base_url=ctx.model.base_url, api_key=ctx.model.api_key or "none",
             provider="openrouter" if ctx.model.provider == "openrouter" else None,
             max_iterations=ctx.max_steps, quiet_mode=True, max_tokens=int(cfg.get("max_tokens", 2048)),
-            enabled_toolsets=self.toolsets_for(cfg),
+            enabled_toolsets=self.toolsets_for(cfg, ctx.task),
             skip_memory=not cfg.get("memory", False),
             skip_context_files=True,
             skip_background_review=not cfg.get("background_review", False),
@@ -83,7 +114,7 @@ class HermesHarness(HarnessAdapter):
                       api_calls=res.get("api_calls", 0), latency_s=time.time() - t0,
                       steps=sum(1 for m in res["messages"] if m.get("role") == "assistant" and m.get("tool_calls")))
         meta = {"hermes_exit": res.get("turn_exit_reason"), "hermes_reported_cost_usd": res.get("estimated_cost_usd"),
-                "session_id": res.get("session_id"), "toolsets": self.toolsets_for(cfg)}
+                "session_id": res.get("session_id"), "toolsets": self.toolsets_for(cfg, ctx.task), "mock_tools": box.names}
         if res.get("failed") or (not res.get("completed") and res.get("error")):
             err = str(res.get("error") or "hermes reported failure")
             infra = classify_error_text(err)

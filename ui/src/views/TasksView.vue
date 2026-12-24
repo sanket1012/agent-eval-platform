@@ -2,8 +2,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
 import Pager from '../components/Pager.vue';
+import MockToolsEditor from '../components/MockToolsEditor.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { usePager } from '../pager';
+import { builtinFromSpec, builtinToSpec, toolsFromSpec, toolsToSpec, type BuiltinForm, type ToolForm } from '../toolForm';
 import type { TaskDetail, TaskRow } from '../types';
 
 const tasks = ref<TaskRow[]>([]);
@@ -44,35 +46,55 @@ graders:
 limits: {max_steps: 8, timeout_s: 120}
 `;
 const adding = ref(false);
+const editing = ref<string | null>(null);        // task id being edited (saves a new version), null = adding a new task
 const yaml = ref(TEMPLATE);
+const toolForms = ref<ToolForm[]>([]);
+const builtin = ref<BuiltinForm>({ mode: 'keep', some: [] });
 const addErr = ref('');
 const addOk = ref('');
 const busy = ref(false);
+function startAdd() {
+  if (adding.value && !editing.value) { adding.value = false; return; }
+  editing.value = null; yaml.value = TEMPLATE; toolForms.value = []; builtin.value = { mode: 'keep', some: [] };
+  addErr.value = ''; addOk.value = ''; adding.value = true;
+}
+async function startEdit(id: string) {
+  const r = await api.taskYaml(id);
+  editing.value = id; yaml.value = r.yaml; toolForms.value = toolsFromSpec(r.tools); builtin.value = builtinFromSpec(r.disable_builtin_tools);
+  addErr.value = ''; addOk.value = ''; adding.value = true;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 async function add() {
-  busy.value = true; addErr.value = ''; addOk.value = '';
+  addErr.value = ''; addOk.value = '';
+  const { tools, errors } = toolsToSpec(toolForms.value);
+  if (errors.length) { addErr.value = errors.join('\n'); return; }
+  busy.value = true;
   try {
-    const r = await api.addTask(yaml.value);
-    addOk.value = r.new ? `Added "${r.id}".` : `"${r.id}" already exists with identical content; nothing changed.`;
+    const r = await api.addTask(yaml.value, tools, builtinToSpec(builtin.value));
+    addOk.value = r.new ? `Saved "${r.id}" as a new version.` : r.reverted ? `"${r.id}" is identical to an earlier version, which is now the current one.` : `"${r.id}" already exists with identical content; nothing changed.`;
     await load();
-    if (r.new) { adding.value = false; search.value = r.id; }
+    if (r.new || r.reverted) { adding.value = false; editing.value = null; search.value = r.id; open.value = null; }
   } catch (e) { addErr.value = (e as Error).message; } finally { busy.value = false; }
 }
+const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all built-in tools disabled' : Array.isArray(v) ? `disabled: ${v.join(', ')}` : '');
 </script>
 
 <template>
   <PageHeader title="Tasks" :caption="`${tasks.length} tasks`">
     <span v-if="msg" class="muted">{{ msg }}</span>
     <button class="btn" @click="sync">Sync from tasks/ folder</button>
-    <button class="btn primary" @click="adding = !adding">{{ adding ? 'Close' : 'Add task' }}</button>
+    <button class="btn primary" @click="startAdd">{{ adding && !editing ? 'Close' : 'Add task' }}</button>
   </PageHeader>
   <div class="page-content">
     <div v-if="adding" class="card">
-      <h2>Add a task</h2>
-      <p class="lead">Paste task YAML. Same id with changed content becomes a new version; old experiments keep the version they ran. The task is stored in the database; to keep it in git too, save the same YAML in <span class="mono">tasks/</span>.</p>
+      <h2>{{ editing ? `Edit task "${editing}"` : 'Add a task' }}</h2>
+      <p class="lead">Task YAML. Same id with changed content becomes a new version; old experiments keep the version they ran. The task is stored in the database; to keep it in git too, save the same YAML in <span class="mono">tasks/</span>.</p>
       <label class="field"><span>Task YAML</span><textarea v-model="yaml" class="mono" rows="14" spellcheck="false" style="min-height: 260px" /></label>
-      <div v-if="addErr" class="alert err">{{ addErr }}</div><div v-if="addOk" class="alert info">{{ addOk }}</div>
-      <div class="row"><button class="btn primary" :disabled="busy || !yaml.trim()" @click="add">{{ busy ? 'Adding…' : 'Add task' }}</button>
-        <span class="hint">Required: id, graders, and one of prompt or phases. Grader types are listed in the README.</span></div>
+      <MockToolsEditor v-model:tools="toolForms" v-model:builtin="builtin" />
+      <div v-if="addErr" class="alert err" style="white-space: pre-line">{{ addErr }}</div><div v-if="addOk" class="alert info">{{ addOk }}</div>
+      <div class="row"><button class="btn primary" :disabled="busy || !yaml.trim()" @click="add">{{ busy ? 'Saving…' : editing ? 'Save new version' : 'Add task' }}</button>
+        <button v-if="editing" class="btn" @click="adding = false; editing = null">Cancel</button>
+        <span class="hint">Required: id, graders, and one of prompt or phases. Grader types (including tool_trace for mock tools) are listed in the README.</span></div>
     </div>
 
     <div class="card row">
@@ -87,14 +109,20 @@ async function add() {
         <tbody>
           <template v-for="t in pager.slice.value" :key="t.id">
             <tr class="click" @click="toggle(t.id)">
-              <td class="nowrap"><b>{{ t.id }}</b><span v-if="t.n_phases" class="chip" style="margin-left: 6px">{{ t.n_phases }} phases</span></td><td class="nowrap">{{ t.category }}</td>
+              <td class="nowrap"><b>{{ t.id }}</b><span v-if="t.n_phases" class="chip" style="margin-left: 6px">{{ t.n_phases }} phases</span>
+                <span v-if="t.n_tools" class="chip b-good" style="margin-left: 6px" :title="`Mock tools: ${t.tool_names.join(', ')}. ${builtinText(t.disable_builtin_tools)}`">{{ t.n_tools }} mock {{ t.n_tools === 1 ? 'tool' : 'tools' }}</span></td><td class="nowrap">{{ t.category }}</td>
               <td><span v-for="g in [...new Set(t.graders)]" :key="g" class="chip" :class="{ 'b-warn': g === 'llm_judge' }">{{ g }}</span></td><td class="muted">{{ t.description }}</td>
             </tr>
             <tr v-if="open === t.id"><td colspan="4" style="background: var(--gray50)">
               <div v-if="!detail" class="muted">Loading…</div>
               <div v-else>
                 <h3>Prompt</h3><pre class="block light">{{ detail.spec.prompt ?? detail.spec.phases?.map((p, i) => `[phase ${i + 1}]\n${p}`).join('\n\n') }}</pre>
+                <template v-if="detail.spec.tools?.length">
+                  <h3 style="margin-top: 10px">Mock tools <span class="hint">{{ builtinText(detail.spec.disable_builtin_tools ?? null) }}</span></h3>
+                  <pre class="block light">{{ JSON.stringify(detail.spec.tools, null, 2) }}</pre>
+                </template>
                 <h3 style="margin-top: 10px">Graders</h3><pre class="block light">{{ JSON.stringify(detail.spec.graders, null, 2) }}</pre>
+                <div class="row" style="margin-top: 8px"><button class="btn" @click.stop="startEdit(t.id)">Edit task (saves a new version)</button></div>
                 <div class="hint">Workspace files: {{ Object.keys(detail.spec.files).join(', ') || 'none' }} · limits: {{ JSON.stringify(detail.spec.limits) }}</div>
               </div>
             </td></tr>

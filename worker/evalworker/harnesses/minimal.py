@@ -13,6 +13,7 @@ from typing import Any
 
 from ..errors import InfraError, classify_exception
 from ..harness import HarnessAdapter, PhaseContext
+from ..mocktools import MockToolbox
 from ..sandbox import safe_join, scrubbed_env
 from ..types import ConfigSpec, HarnessResult, Usage
 
@@ -44,7 +45,7 @@ class MinimalHarness(HarnessAdapter):
         bad = [t for t in config.get("tools", []) if t not in _TOOL_DEFS]
         return [f"unknown tool {t!r}" for t in bad]
 
-    def _tools_for(self, config: ConfigSpec) -> list[str]:
+    def _tools_for(self, config: ConfigSpec, task: Any = None) -> list[str]:
         tools = list(config.get("tools") or ["terminal", "read_file", "write_file", "list_dir"])
         if config.get("skills") and "skill_view" not in tools:
             tools += ["skills_list", "skill_view"]
@@ -52,13 +53,19 @@ class MinimalHarness(HarnessAdapter):
             tools.append("memory")
         if not config.get("memory"):
             tools = [t for t in tools if t != "memory"]
+        off = getattr(task, "disable_builtin_tools", None)
+        if off == "all":      # every workspace tool; memory and skills stay governed by the config
+            tools = [t for t in tools if t in ("memory", "skills_list", "skill_view")]
+        elif off:
+            tools = [t for t in tools if t not in off]
         return tools
 
     def run_phase(self, ctx: PhaseContext) -> HarnessResult:
         from openai import OpenAI
 
         cfg, dirs = ctx.config, ctx.dirs
-        tools = self._tools_for(cfg)
+        tools = self._tools_for(cfg, ctx.task)
+        box = MockToolbox(ctx.task.tools)     # task-level mock tools, answered from the task's fixtures
         client = OpenAI(base_url=ctx.model.base_url, api_key=ctx.model.api_key or "none", max_retries=2, timeout=120)
         system = self._system_prompt(ctx, tools)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": ctx.prompt}]
@@ -79,14 +86,14 @@ class MinimalHarness(HarnessAdapter):
                 t0 = time.time()
                 resp = client.chat.completions.create(
                     model=ctx.model.wire_name, messages=messages, temperature=cfg.get("temperature", 0), max_tokens=int(cfg.get("max_tokens", 2048)),
-                    tools=[{"type": "function", "function": {"name": t, **_TOOL_DEFS[t]}} for t in tools],
+                    tools=[{"type": "function", "function": {"name": t, **_TOOL_DEFS[t]}} for t in tools] + [{"type": "function", "function": d} for d in box.definitions()],
                     timeout=max(1.0, min(120.0, remaining)))
             except Exception as exc:  # noqa: BLE001 - classified below
                 if time.time() - t_start >= ctx.deadline_s - 2:
                     # The call ran into the wall-clock budget. Slowness counts against the agent+config
                     # (documented trade-off: a hung provider is indistinguishable from a slow model here).
                     return HarnessResult(messages[1:], final, usage, "timeout", tool_timings=timings,
-                                         meta={"system_prompt": system, "tools": tools})
+                                         meta={"system_prompt": system, "tools": tools, "mock_tools": box.names})
                 infra = classify_exception(exc)
                 if infra:
                     raise infra from exc
@@ -111,12 +118,12 @@ class MinimalHarness(HarnessAdapter):
             usage.steps += 1
             for tc in msg.tool_calls:
                 timings[tc.id] = {"start": time.time()}
-                result = self._exec(tc.function.name, tc.function.arguments, tools, ctx, env)
+                result = box.call(tc.function.name, tc.function.arguments) if tc.function.name in box.names else self._exec(tc.function.name, tc.function.arguments, tools, ctx, env)
                 timings[tc.id]["end"] = time.time()
                 messages.append({"role": "tool", "tool_call_id": tc.id, "name": tc.function.name, "content": result})
 
         return HarnessResult(messages[1:], final, usage, exit_reason, tool_timings=timings,
-                             meta={"system_prompt": system, "tools": tools})
+                             meta={"system_prompt": system, "tools": tools, "mock_tools": box.names})
 
     # ---- helpers -------------------------------------------------------------------------------------------
 

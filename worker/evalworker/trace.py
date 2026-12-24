@@ -20,6 +20,8 @@ def _text(content: Any) -> str:
 
 
 def _is_error(result: str) -> bool:
+    if isinstance(result, str) and result.startswith("Tool '") and " does not exist in this session" in result[:200]:
+        return True                       # Hermes answers a call to a tool that is not offered (e.g. a disabled built-in) with plain text
     try:
         d = json.loads(result)
     except (ValueError, TypeError):
@@ -36,7 +38,8 @@ def _is_error(result: str) -> bool:
 
 def normalize_messages(messages: list[dict[str, Any]], *, phase: int, tool_kinds: dict[str, str],
                        timings: dict[str, dict[str, float]] | None = None,
-                       seq_start: int = 0) -> list[dict[str, Any]]:
+                       seq_start: int = 0, mock_tools: frozenset[str] | set[str] = frozenset()) -> list[dict[str, Any]]:
+    """`mock_tools`: names of the task's own mock tools; their call/result events carry `mock: true` so the UI and graders can tell them apart."""
     timings = timings or {}
     events: list[dict[str, Any]] = []
     call_names: dict[str, str] = {}
@@ -66,7 +69,7 @@ def normalize_messages(messages: list[dict[str, Any]], *, phase: int, tool_kinds
                 except ValueError:
                     args = {"_unparseable": raw}     # hallucinated / malformed args stay visible
                 call_names[tc.get("id", "")] = name
-                emit("tool_call", tool_name=name, tool_call_id=tc.get("id"), arguments=args)
+                emit("tool_call", tool_name=name, tool_call_id=tc.get("id"), arguments=args, **({"mock": True} if name in mock_tools else {}))
         elif role == "tool":
             cid = m.get("tool_call_id", "")
             name = m.get("name") or call_names.get(cid, "")
@@ -74,7 +77,7 @@ def normalize_messages(messages: list[dict[str, Any]], *, phase: int, tool_kinds
             t = timings.get(cid)
             latency = round((t["end"] - t["start"]) * 1000) if t and "end" in t and "start" in t else None
             err = _is_error(result)
-            emit("tool_result", tool_name=name, tool_call_id=cid, result=result, is_error=err, latency_ms=latency)
+            emit("tool_result", tool_name=name, tool_call_id=cid, result=result, is_error=err, latency_ms=latency, **({"mock": True} if name in mock_tools else {}))
             kind = tool_kinds.get(name)
             if kind:   # semantic event layered on top of the raw tool_result, so memory/skill use is first-class
                 emit(kind, tool_name=name, tool_call_id=cid, result=result, is_error=err)

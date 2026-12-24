@@ -140,7 +140,7 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
           <div class="evh">{{ i.role }}</div><div class="bubble" :class="i.role">{{ i.content }}</div>
         </template>
         <template v-else-if="i.type === 'tool'">
-          <div class="evh"><span class="chip">{{ i.call.tool_name }}</span><span v-if="special(i.result)" class="chip b-warn">{{ special(i.result) }}</span>
+          <div class="evh"><span class="chip">{{ i.call.tool_name }}</span><span v-if="i.call.mock" class="chip b-good" title="A task-defined mock tool: its answer comes from the task's fixed responses">mock</span><span v-if="special(i.result)" class="chip b-warn">{{ special(i.result) }}</span>
             <span v-if="i.result?.latency_ms != null" class="muted">{{ i.result.latency_ms }} ms</span>
             <span v-if="!i.result" class="badge b-bad">no result recorded</span></div>
           <pre class="block">{{ args(i.call.arguments) }}</pre>

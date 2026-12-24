@@ -13,6 +13,8 @@ import pytest
 import yaml
 
 from evalworker.graders import GradeContext, grade_task
+from evalworker.mocktools import MockToolbox, validate_task
+from evalworker.trace import _is_error
 from evalworker.types import TaskSpec
 
 TASKS_DIR = Path(os.environ.get("TASKS_DIR", Path(__file__).resolve().parents[2] / "tasks"))
@@ -24,6 +26,19 @@ def load(path):
     raw = yaml.safe_load(path.read_text())
     ref = raw.pop("reference", None)       # the API strips exactly this key; everything else reaches the worker unchanged
     return raw, ref
+
+
+def reference_events(task: TaskSpec, ref: dict) -> list[dict]:
+    """The trace a perfect agent would leave: the reference's tool calls, answered by the task's own mock tools."""
+    box = MockToolbox(task.tools)
+    events = []
+    for i, c in enumerate(ref.get("tool_calls") or []):
+        cid, mock = f"ref{i}", c["tool"] in box.names
+        result = box.call(c["tool"], c.get("args", {}))
+        flag = {"mock": True} if mock else {}
+        events.append({"kind": "tool_call", "tool_name": c["tool"], "tool_call_id": cid, "arguments": c.get("args", {}), **flag})
+        events.append({"kind": "tool_result", "tool_name": c["tool"], "tool_call_id": cid, "result": result, "is_error": _is_error(result), **flag})
+    return events
 
 
 def seed(ws: Path, task: TaskSpec):
@@ -50,6 +65,7 @@ def test_reference_passes_and_null_fails(path, tmp_path):
     assert ref is not None, "every task needs a `reference` solution (used to validate the graders)"
     task = TaskSpec.from_dict(raw)
     assert path.stem == task.id, "file name must equal task id"
+    validate_task(task)      # mock tools, disable_builtin_tools and tool_trace references are consistent
 
     # null attempt must fail
     null_ws = tmp_path / "null"
@@ -68,7 +84,7 @@ def test_reference_passes_and_null_fails(path, tmp_path):
         p = ws / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content)
-    score, passed, results = grade_task(GradeContext(task=task, workspace=ws, final_response=ref.get("final", "")))
+    score, passed, results = grade_task(GradeContext(task=task, workspace=ws, final_response=ref.get("final", ""), events=reference_events(task, ref)))
     assert passed, "reference solution fails its own graders:\n" + "\n".join(f"{r.grader}: {r.score} {r.reasoning[:300]}" for r in results if not r.passed)
     assert score == pytest.approx(1.0)
 

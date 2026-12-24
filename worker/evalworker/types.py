@@ -31,6 +31,8 @@ class TaskSpec:
     limits: Limits = field(default_factory=Limits)
     tags: list[str] = field(default_factory=list)
     persist_workspace: bool = False    # phases are separate sessions: by default only MEMORY carries over, not files
+    tools: list[dict[str, Any]] = field(default_factory=list)          # task-level mock tools (see mocktools.py)
+    disable_builtin_tools: Any = None  # "all" or a list of built-in tool names the agent may not use
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "TaskSpec":

@@ -1,6 +1,16 @@
 import { z } from 'zod';
+import { taskToolProblems } from './toolschema';
 
 export const GraderSchema = z.object({ type: z.string() }).passthrough();
+
+/** One mock response: the first whose `when` arguments all match is returned; no `when` = the fallback. Exactly one of returns / error. */
+export const MockResponseSchema = z.object({ when: z.record(z.unknown()).optional(), returns: z.unknown().optional(), error: z.string().optional() }).strict();
+export const MockToolSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  parameters: z.record(z.unknown()).optional(),      // JSON Schema (subset, see toolschema.ts); omitted = no arguments
+  responses: z.array(MockResponseSchema).max(50),
+}).strict();
 
 export const TaskSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/i),
@@ -13,7 +23,11 @@ export const TaskSchema = z.object({
   graders: z.array(GraderSchema).min(1),
   limits: z.object({ max_steps: z.number().int().positive().optional(), timeout_s: z.number().int().positive().optional() }).default({}),
   tags: z.array(z.string()).default([]),
-}).refine((t) => !!t.prompt !== !!t.phases?.length, { message: 'give exactly one of prompt or phases' });
+  // Optional with NO default: a task that does not use them keeps exactly the same content hash as before they existed.
+  tools: z.array(MockToolSchema).max(20).optional(),
+  disable_builtin_tools: z.union([z.literal('all'), z.array(z.string())]).optional(),
+}).refine((t) => !!t.prompt !== !!t.phases?.length, { message: 'give exactly one of prompt or phases' })
+  .superRefine((t, ctx) => { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['tools'] }); });
 
 export const ConfigSchema = z.object({
   name: z.string().min(1),

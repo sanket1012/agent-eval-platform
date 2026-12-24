@@ -1,4 +1,4 @@
-import type { Analysis, Diagnosis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TrialDetail, TrialRow } from './types';
+import type { Analysis, Diagnosis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TaskYaml, TrialDetail, TrialRow } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -35,7 +35,8 @@ export const api = {
   harnesses: () => req<string[]>('/harnesses'),
   tasks: () => req<TaskRow[]>('/tasks'),
   task: (id: string) => req<TaskDetail>(`/tasks/${id}`),
-  addTask: (yaml: string) => post<{ id: string; hash: string; new: boolean }>('/tasks', { yaml }),
+  addTask: (yaml: string, tools?: unknown[], disable_builtin_tools?: 'all' | string[] | null) => post<{ id: string; hash: string; new: boolean; reverted?: boolean }>('/tasks', { yaml, tools, disable_builtin_tools }),
+  taskYaml: (id: string) => req<TaskYaml>(`/tasks/${id}/yaml`),
   diagnosis: (id: string) => req<Diagnosis>(`/experiments/${id}/diagnosis`),
   syncTasks: () => post<{ synced: { id: string; new: boolean }[]; errors: { file: string; error: string }[] }>('/tasks/sync'),
   exportUrl: (id: string, format: 'json' | 'csv') => `${BASE}/experiments/${id}/export?format=${format}`,

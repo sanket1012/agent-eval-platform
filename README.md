@@ -15,7 +15,7 @@ cp .env.example .env          # then put your OPENROUTER_API_KEY in .env  (Groq 
 docker compose up --build     # first build takes a few minutes (it downloads Hermes)
 ```
 
-Open **http://localhost:8080**. On first start the API loads the 29 tasks and 5 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
+Open **http://localhost:8080**. On first start the API loads the 30 tasks and 5 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
 
 A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-haiku-ms` → All tasks, N = 5 → Launch. The plan shows the trial count and an estimated cost before anything runs (the full 3-config experiment in this repo cost $0.55). Results appear live; when it finishes open the **Compare** tab.
 
@@ -57,7 +57,41 @@ tags: [exact-match]
 reference: {final: "15"}               # a solution that must pass; worker/tests/test_tasks.py checks it, and that a null attempt fails
 ```
 
-Grader types: `exact_match`, `file_equals`, `file_contains` (`regex` or `text`, `negate`), `file_exists`, `json_equals`, `text_stats`, `pytest` (hidden tests injected after the agent finishes), `llm_judge` (rubric of binary criteria). Tasks are immutable, content-hashed versions: edit a file and the next sync creates a new version; old experiments keep the one they ran.
+Grader types: `exact_match`, `file_equals`, `file_contains` (`regex` or `text`, `negate`), `file_exists`, `json_equals`, `text_stats`, `pytest` (hidden tests injected after the agent finishes), `llm_judge` (rubric of binary criteria), `tool_trace` (which mock tools were called, with what arguments, in what order; see below). Tasks are immutable, content-hashed versions: edit a file and the next sync creates a new version; old experiments keep the one they ran.
+
+### Mock tools for a task
+A task can bring its own tools, with fixed answers, so that **tool use** is measured deterministically. In the UI: Tasks → **Add task** (or **Edit task** on an existing one) → **Mock tools**. In YAML:
+
+```yaml
+disable_builtin_tools: all            # optional: all | [terminal, patch, ...]; the agent keeps only the mock tools (and memory/skills if the config enables them)
+tools:
+  - name: lookup_order
+    description: Look up an order by id.
+    parameters:                        # JSON Schema; omitted = no arguments
+      type: object
+      properties: {order_id: {type: string}}
+      required: [order_id]
+    responses:                         # first match wins; no `when` = fallback; each has exactly one of returns / error
+      - {when: {order_id: "A-100"}, returns: {status: delivered, total_usd: 49.9}}
+      - {error: "order not found"}
+graders:
+  - type: tool_trace
+    trajectories:                      # alternative valid trajectories: the best match is used
+      - {name: a, steps: [{tool: lookup_order, args: {order_id: "A-100"}}, {tool: issue_refund}]}
+      - {name: b, ordered: false, steps: [{tool: lookup_order}, {tool: get_refund_policy}]}
+    forbid: [cancel_order]             # never allowed
+    max_extra_calls: 1                 # calls that belong to no step (unnecessary calls)
+    max_invalid_calls: 1               # calls rejected for schema-invalid arguments
+```
+
+- **Same on both harnesses.** Minimal sends the tools in its API request; Hermes registers them in its tool registry for that trial. Both show the model the same name, description and schema (a test compares the two requests). Because Hermes rewrites schemas, only a plain JSON Schema subset is accepted (single `type`, `properties`, `required`, `enum`, `items`, bounds, `pattern`; no `$ref` or unions); anything else is rejected when the task is saved.
+- **Deterministic.** Arguments are validated against the schema; a bad call gets a fixed `invalid_arguments` error and is recorded like any other call. Equal arguments always return the same text.
+- **Hidden.** The fixtures live only in the trial process's memory (never written to the agent's workspace or environment), so the agent sees an answer only by calling the tool. The `reference` of a task (including `tool_calls`) is stripped by the API as before.
+- **In the trace.** Every call and result is an ordinary trace event with its arguments, response, `is_error` and sequence number, plus `mock: true` (a "mock" chip in the trial inspector).
+- **Grading** (`tool_trace`): tool selection and argument correctness (`args` are subset-matched), required ordering, forbidden and unnecessary calls. Score = share of checks passed; the reasoning lists each one. `scope: all` also counts built-in tools.
+- **Compatibility.** `tools` and `disable_builtin_tools` are optional with no default, so existing tasks keep the same hash and old experiments keep the version they ran. Editing a task saves a new version.
+
+The sample is `tasks/refund-order.yaml`: a refund workflow with two valid orders of the first two lookups, a decoy tool and a built-in-free setup. The mock-tools demo run (EXP-006, 3 trials on each harness, about $0.003) passed 6 of 6 with identical trajectories.
 
 ### Add a harness
 1. Write a class in `worker/evalworker/harnesses/` that subclasses `HarnessAdapter` and implements `run_phase(ctx) -> HarnessResult` (see `minimal.py`, about 170 lines, as the smallest example).

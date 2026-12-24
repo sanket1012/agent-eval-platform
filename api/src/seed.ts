@@ -8,20 +8,34 @@ import { specHash } from './hash';
 import { ConfigSchema, TaskSchema } from './schemas';
 
 /** Store one validated task as an immutable content-hashed version. Same content again is a no-op. */
-export async function saveTask(db: Db, data: unknown): Promise<{ id: string; hash: string; new: boolean } | { error: string }> {
+export async function saveTask(db: Db, data: unknown, allowRevert = false): Promise<{ id: string; hash: string; new: boolean; reverted?: boolean } | { error: string }> {
   const parsed = TaskSchema.safeParse(data);
   if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join('.') || 'task'}: ${i.message}`).join('; ') };
   const hash = specHash(parsed.data);
   const r = await db.q('INSERT INTO task_versions (hash, task_id, spec) VALUES ($1,$2,$3) ON CONFLICT (hash) DO NOTHING RETURNING hash',
     [hash, parsed.data.id, JSON.stringify(parsed.data)]);
-  return { id: parsed.data.id, hash, new: r.length > 0 };
+  if (r.length) return { id: parsed.data.id, hash, new: true };
+  // Content seen before. "Latest version" is the newest row, so if an edit goes BACK to older content (for example removing the
+  // mock tools again) that older version must become the latest again. The content itself is never changed.
+  const latest = await db.one('SELECT hash FROM task_versions WHERE task_id=$1 ORDER BY created_at DESC LIMIT 1', [parsed.data.id]);
+  if (allowRevert && latest && latest.hash !== hash) {   // only a deliberate save: the start-up seed must never undo an edit made in the UI
+    await db.q('UPDATE task_versions SET created_at = now() WHERE hash=$1', [hash]);
+    return { id: parsed.data.id, hash, new: false, reverted: true };
+  }
+  return { id: parsed.data.id, hash, new: false };
 }
 
 /** Add a task from pasted YAML (the "Add task" form). */
-export async function addTaskYaml(db: Db, text: string) {
+export async function addTaskYaml(db: Db, text: string, extra: { tools?: unknown[]; disable_builtin_tools?: unknown } = {}) {
   let doc: unknown;
   try { doc = load(text); } catch (e) { throw new BadRequestException(`not valid YAML: ${(e as Error).message}`); }
-  const r = await saveTask(db, doc);
+  if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+    // The form's structured fields win over the YAML text. An empty list / null removes the setting (so an edit can drop its tools).
+    const d = doc as Record<string, unknown>;
+    if (extra.tools !== undefined) { if (extra.tools.length) d.tools = extra.tools; else delete d.tools; }
+    if (extra.disable_builtin_tools !== undefined) { if (extra.disable_builtin_tools === null || (Array.isArray(extra.disable_builtin_tools) && !extra.disable_builtin_tools.length)) delete d.disable_builtin_tools; else d.disable_builtin_tools = extra.disable_builtin_tools; }
+  }
+  const r = await saveTask(db, doc, true);
   if ('error' in r) throw new BadRequestException(r.error);
   return r;
 }

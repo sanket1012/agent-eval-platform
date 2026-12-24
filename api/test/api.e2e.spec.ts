@@ -158,6 +158,47 @@ run('API (real Postgres)', () => {
     await request(http).post('/tasks').send({}).expect(400);
   });
 
+  it('stores mock tools with a task, returns them for editing, and rejects bad definitions', async () => {
+    const http = app.getHttpServer();
+    const id = `tool-task-${uniq}`;
+    const yaml = `id: ${id}\ncategory: tool-use\nprompt: use the tool\ngraders:\n  - {type: exact_match, expected: "hello"}\n`;
+    const tools = [{ name: 'echo', description: 'Echo a word.', parameters: { type: 'object', properties: { word: { type: 'string' } }, required: ['word'] },
+      responses: [{ when: { word: 'hi' }, returns: { said: 'hello' } }, { error: 'unknown word' }] }];
+    const plain = await request(http).post('/tasks').send({ yaml }).expect(201);
+    const withTools = await request(http).post('/tasks').send({ yaml, tools, disable_builtin_tools: 'all' }).expect(201);
+    expect(withTools.body.new).toBe(true);
+    expect(withTools.body.hash).not.toBe(plain.body.hash);                          // a new version; the old one is untouched
+    const stored = (await request(http).get(`/tasks/${id}`)).body;
+    expect(stored.spec.tools).toEqual(tools);
+    expect(stored.spec.disable_builtin_tools).toBe('all');
+    const listed = (await request(http).get('/tasks')).body.find((t: any) => t.id === id);
+    expect(listed).toMatchObject({ n_tools: 1, tool_names: ['echo'], disable_builtin_tools: 'all' });
+    // the edit form gets the plain fields as YAML and the tools as data, and sending them back changes nothing
+    const edit = (await request(http).get(`/tasks/${id}/yaml`)).body;
+    expect(edit.tools).toEqual(tools);
+    expect(edit.yaml).not.toMatch(/tools|disable_builtin/);
+    const resend = await request(http).post('/tasks').send({ yaml: edit.yaml, tools: edit.tools, disable_builtin_tools: edit.disable_builtin_tools }).expect(201);
+    expect(resend.body).toMatchObject({ hash: withTools.body.hash, new: false });
+    // removing the tools is another new version, and the old versions stay readable
+    const removed = await request(http).post('/tasks').send({ yaml: edit.yaml, tools: [], disable_builtin_tools: null }).expect(201);
+    expect(removed.body.hash).toBe(plain.body.hash);
+    expect((await request(http).get('/tasks')).body.find((t: any) => t.id === id)).toMatchObject({ n_tools: 0 });
+    // the start-up seed re-saves the task FILES; it must not undo a later edit made in the UI
+    const { saveTask } = await import('../src/seed');
+    const { Db } = await import('../src/db.service');
+    const db = app.get(Db);
+    await request(http).post('/tasks').send({ yaml, tools, disable_builtin_tools: 'all' }).expect(201);       // current again: tools on
+    await saveTask(db, { id, category: 'tool-use', prompt: 'use the tool', graders: [{ type: 'exact_match', expected: 'hello' }] });   // the "file" content
+    expect((await request(http).get('/tasks')).body.find((t: any) => t.id === id)).toMatchObject({ n_tools: 1 });
+    // bad definitions are a 400 with a readable reason
+    const bad = await request(http).post('/tasks').send({ yaml, tools: [{ ...tools[0], name: 'terminal' }] }).expect(400);
+    expect(JSON.stringify(bad.body)).toMatch(/built-in/);
+    await request(http).post('/tasks').send({ yaml, tools: [{ ...tools[0], parameters: { type: ['string', 'null'] } }] }).expect(400);
+    await request(http).post('/tasks').send({ yaml, tools, disable_builtin_tools: ['terminall'] }).expect(400);
+    await request(http).post('/tasks').send({ yaml, tools: 'nope' }).expect(400);
+    await request(http).get('/tasks/does-not-exist/yaml').expect(404);
+  });
+
   // Last on purpose: it loads the shipped tasks and configs into this test DB, which would change what earlier tests count.
   it('first-run seed loads the shipped tasks and starter configs, and is idempotent', async () => {
     const root = join(__dirname, '..', '..');

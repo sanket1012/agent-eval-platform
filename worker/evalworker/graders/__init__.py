@@ -140,8 +140,9 @@ def pytest_grader(spec, ctx):
 
 def _graders() -> dict[str, GraderFn]:
     from .llm_judge import llm_judge   # imported here: llm_judge imports this module for GradeContext
+    from .tool_trace import tool_trace
     return {"exact_match": exact_match, "file_equals": file_equals, "file_contains": file_contains, "file_exists": file_exists,
-            "json_equals": json_equals, "text_stats": text_stats, "pytest": pytest_grader, "llm_judge": llm_judge}
+            "json_equals": json_equals, "text_stats": text_stats, "pytest": pytest_grader, "llm_judge": llm_judge, "tool_trace": tool_trace}
 
 
 def grade_task(ctx: GradeContext) -> tuple[float, bool, list[GradeResult]]:
