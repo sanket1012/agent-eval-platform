@@ -63,6 +63,50 @@ anthropic/claude-haiku-5.5:                # adding a model = adding an entry; n
 
 The catalog covers Anthropic, OpenAI and an open-weight model (gpt-oss-120b) through OpenRouter, plus direct Groq and Gemini endpoints to demonstrate the multi-provider path. **The platform, not the harness, computes cost** (tokens per bucket × catalog price), so cost is comparable across harnesses; harness-reported cost is kept only as a cross-check.
 
+**Extension walkthrough: what changes, and what does not.**
+
+*Add a harness* (say, OpenHands): two edits, both inside `worker/evalworker/harnesses/`.
+
+```python
+# harnesses/openhands.py   (new file)
+from ..harness import HarnessAdapter, PhaseContext
+from ..types import HarnessResult, Usage
+
+class OpenHandsHarness(HarnessAdapter):
+    name = "openhands"                                     # the value a config's `harness:` field uses
+    tool_kinds = {"edit_file": "file_write"}               # its tool names -> trace event kinds the UI understands
+
+    def validate_config(self, config):                     # reject settings this harness cannot honour
+        return []
+
+    def run_phase(self, ctx: PhaseContext) -> HarnessResult:
+        # ctx.model.base_url / api_key / api_name -> point the harness at the model
+        # ctx.dirs.workspace / home                -> its working dir and state dir (fresh per trial)
+        # ctx.max_steps / deadline_s               -> its budgets
+        ...                                            # run it; raise InfraError for provider/platform failures
+        return HarnessResult(messages=[...], final_response="...", usage=Usage(...), exit_reason="completed")
+```
+
+```python
+# harnesses/__init__.py   (one line added)
+HARNESSES = {h.name: h for h in (HermesHarness, MinimalHarness, OpenHandsHarness)}
+```
+
+*Add a model* on a provider already supported: one entry in `config/models.yaml`, no code. *Add a model provider*: one resolver function in `models.py` plus one line in `PROVIDERS`.
+
+| Part of the platform | Changes when a harness or model is added? | Why not |
+|---|---|---|
+| Queue, leasing, retries (`db.py`, `executor.py`) | No | They see a `HarnessResult`, never a specific harness |
+| Sandbox and isolation (`sandbox.py`) | No | The adapter receives directories and a budget, nothing harness-specific |
+| Graders (`graders/`) | No | They read the workspace and the normalised trace |
+| Cost and token accounting | No | The platform multiplies the normalised `Usage` by the catalog price (rule (a) above) |
+| Database schema, API, UI | No | Harness and model are strings in the config spec; the UI's harness and model lists come from `worker_registry` and the catalog |
+| `harnesses/__init__.py`, `models.py` / `models.yaml` | **Yes: one line or entry** | This is the registry, by design |
+| `BUILTIN_TOOLS` in `mocktools.py` and `toolschema.ts` | Only if the harness has built-in tool names not already listed | The one shared vocabulary: it stops a task's mock tool from shadowing a built-in and validates `disable_builtin_tools`. Mirrored in both places, and a test keeps them in step |
+| UI display name (`harnessName` in `format.ts`) | Optional | Falls back to the capitalised harness name |
+
+The two registries have the same shape on purpose: a dict keyed by the string that appears in the config, so an unknown name fails with a `ConfigError` that lists what is available. Tests keep this honest: `worker/tests/` runs the same trial pipeline through the `minimal` adapter and the fake model provider without any Hermes or network involvement, which only works because the core depends on the interface alone.
+
 ## 3. Data model
 
 ```

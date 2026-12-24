@@ -1,13 +1,14 @@
 """Model adapter layer: turns a catalog id into an OpenAI-compatible endpoint + price.
 
 Adding a model that an existing provider serves = one entry in config/models.yaml.
-Adding a new provider = one more branch in ModelCatalog.resolve (every provider just needs an OpenAI-compatible endpoint).
+Adding a new provider = one resolver function + one line in PROVIDERS below; ModelCatalog.resolve is not touched
+(every provider just needs an OpenAI-compatible endpoint).
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -40,6 +41,15 @@ def _fake(model_id: str, entry: dict[str, Any]) -> ResolvedModel:
                          api_key="fake", **_prices(model_id, entry))
 
 
+# The provider registry: one explicit line per provider, mirroring HARNESSES in harnesses/__init__.py.
+# A resolver takes (catalog id, its models.yaml entry) and returns a ResolvedModel (endpoint, key, prices).
+PROVIDERS: dict[str, Callable[[str, dict[str, Any]], ResolvedModel]] = {
+    "openrouter": _openrouter,
+    "openai_compatible": _openai_compatible,
+    "fake": _fake,
+}
+
+
 class ModelCatalog:
     def __init__(self, models: dict[str, dict[str, Any]]):
         self.models = models
@@ -54,10 +64,9 @@ class ModelCatalog:
         if entry is None:
             raise ConfigError(f"unknown model {model_id!r}; add it to config/models.yaml")
         provider = entry.get("provider", "openrouter")
-        providers = {"openrouter": _openrouter, "openai_compatible": _openai_compatible, "fake": _fake}
-        if provider not in providers:
-            raise ConfigError(f"model {model_id}: unknown provider {provider!r}; available: {sorted(providers)}")
-        return providers[provider](model_id, entry)
+        if provider not in PROVIDERS:
+            raise ConfigError(f"model {model_id}: unknown provider {provider!r}; available: {sorted(PROVIDERS)}")
+        return PROVIDERS[provider](model_id, entry)
 
 
 def compute_cost(model: ResolvedModel, usage: Usage) -> float | None:
