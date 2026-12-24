@@ -4,6 +4,7 @@ import { Db } from './db.service';
 import { toCsv } from './csv';
 import { expandTrials } from './expand';
 import { ExperimentSchema } from './schemas';
+import { TOOL_EXPORT_SQL, TOOL_LATERAL_SQL } from './toolsql';
 
 @Controller('experiments')
 export class ExperimentsController {
@@ -104,9 +105,10 @@ export class ExperimentsController {
               c.spec->>'model' AS model, c.spec->'settings' AS settings, t.trial_index, t.status, t.outcome, t.passed, t.score,
               t.error_class, t.attempts, (t.usage->>'input_tokens')::float8 AS input_tokens, (t.usage->>'output_tokens')::float8 AS output_tokens, (t.usage->>'cache_read_tokens')::float8 AS cache_read_tokens, (t.usage->>'cache_write_tokens')::float8 AS cache_write_tokens,
               (t.usage->>'api_calls')::float8 AS api_calls, (t.usage->>'steps')::float8 AS steps,
-              (t.usage->>'cost_usd')::float8 AS cost_usd, (t.usage->>'judge_cost_usd')::float8 AS judge_cost_usd, (t.usage->>'latency_s')::float8 AS latency_s, t.grader_results
+              (t.usage->>'cost_usd')::float8 AS cost_usd, (t.usage->>'judge_cost_usd')::float8 AS judge_cost_usd, (t.usage->>'latency_s')::float8 AS latency_s,
+              ${TOOL_EXPORT_SQL}, t.grader_results
        FROM trials t JOIN experiment_configs ec ON ec.experiment_id=t.experiment_id AND ec.config_hash=t.config_hash
-       JOIN config_versions c ON c.hash=t.config_hash WHERE t.experiment_id=$1 ORDER BY t.task_id, ec.label, t.trial_index`, [id]);
+       JOIN config_versions c ON c.hash=t.config_hash JOIN task_versions k ON k.hash=t.task_hash ${TOOL_LATERAL_SQL} WHERE t.experiment_id=$1 ORDER BY t.task_id, ec.label, t.trial_index`, [id]);
     const seq = (await this.db.one('SELECT seq FROM experiments WHERE id=$1', [id]))?.seq;
     const code = seq ? `EXP-${String(seq).padStart(3, '0')}` : id;
     if (format === 'csv') {

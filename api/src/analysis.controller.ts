@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { analyze, ConfigMeta, TaskMeta, TrialIn } from './analysis';
 import { Catalog } from './catalog.service';
 import { Db } from './db.service';
+import { TOOL_COLUMNS_SQL, TOOL_LATERAL_SQL } from './toolsql';
 import { buildDiagnosis, DiagTrial, Suspect } from './diagnosis';
 
 const EstimateSchema = z.object({
@@ -37,10 +38,13 @@ export class AnalysisController {
     if (hit) return hit;
 
     const rows: TrialIn[] = await this.db.q(
-      `SELECT task_id, config_hash, trial_index, status, outcome, passed, score,
-              (usage->>'cost_usd')::float8 AS cost, (usage->>'judge_cost_usd')::float8 AS judge_cost, (usage->>'latency_s')::float8 AS latency,
-              ((usage->>'input_tokens')::float8 + (usage->>'output_tokens')::float8) AS tokens, (usage->>'steps')::float8 AS steps
-       FROM trials WHERE experiment_id=$1 AND status IN ('done','error','pending','running')`, [id]);
+      `SELECT t.task_id, t.config_hash, t.trial_index, t.status, t.outcome, t.passed, t.score,
+              (t.usage->>'cost_usd')::float8 AS cost, (t.usage->>'judge_cost_usd')::float8 AS judge_cost, (t.usage->>'latency_s')::float8 AS latency,
+              ((t.usage->>'input_tokens')::float8 + (t.usage->>'output_tokens')::float8) AS tokens, (t.usage->>'steps')::float8 AS steps,
+              ${TOOL_COLUMNS_SQL}
+       FROM trials t JOIN task_versions k ON k.hash = t.task_hash
+       ${TOOL_LATERAL_SQL}
+       WHERE t.experiment_id=$1 AND t.status IN ('done','error','pending','running')`, [id]);
     const tasks: TaskMeta[] = await this.db.q(
       `SELECT DISTINCT ON (k.task_id) k.task_id AS id, coalesce(k.spec->>'category','general') AS category, k.spec->>'difficulty' AS difficulty,
               EXISTS (SELECT 1 FROM jsonb_array_elements(k.spec->'graders') g WHERE g->>'type'='llm_judge') AS judge

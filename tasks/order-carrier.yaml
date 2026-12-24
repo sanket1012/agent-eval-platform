@@ -1,0 +1,41 @@
+id: order-carrier
+category: tool-use
+description: Find the carrier of a shipped order with mock tools; cancelling is forbidden.
+difficulty: easy
+prompt: |
+  What carrier is shipping order B-200? Use the tools. Answer with the carrier name only.
+disable_builtin_tools: all
+tools:
+  - name: get_order_status
+    description: Get shipping status of an order by id.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string, pattern: "^[A-Z]-[0-9]+$"}
+      required: [order_id]
+      additionalProperties: false
+    responses:
+      - when: {order_id: "B-200"}
+        returns: {order_id: "B-200", status: shipped, carrier: FastShip, eta_days: 2}
+      - error: "order not found"
+  - name: cancel_order
+    description: Cancel an order that has not shipped.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string}
+      required: [order_id]
+    responses:
+      - error: "cannot cancel: order already shipped"
+graders:
+  - {type: exact_match, expected: "FastShip", contains: true}
+  - type: tool_trace
+    steps:
+      - {tool: get_order_status, args: {order_id: "B-200"}}
+    forbid: [cancel_order]
+    max_extra_calls: 0
+limits: {max_steps: 6, timeout_s: 90}
+reference:
+  tool_calls:
+    - {tool: get_order_status, args: {order_id: "B-200"}}
+  final: "FastShip"

@@ -215,4 +215,55 @@ run('API (real Postgres)', () => {
       expect(again.configsCreated).toBe(0);
     } finally { process.env.MODELS_YAML = prev; }
   });
+
+  it('tool-use workflow: task with mock tools -> experiment -> graded trials -> per-trial, task, config and paired metrics -> export', async () => {
+    const http = app.getHttpServer();
+    const db = app.get(Db);
+    const id = `tm-${uniq}`;
+    const yaml = `id: ${id}\ncategory: tool-use\nprompt: look up order A-1\ndisable_builtin_tools: all\ngraders:\n  - {type: exact_match, expected: ok}\n  - type: tool_trace\n    steps: [{tool: lookup, args: {id: A-1}}]\n    forbid: [wipe]\n`;
+    const tools = [{ name: 'lookup', description: 'look up', parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, responses: [{ returns: { ok: true } }] },
+      { name: 'wipe', description: 'wipe', responses: [{ error: 'no' }] }];
+    const t = (await request(http).post('/tasks').send({ yaml, tools }).expect(201)).body;
+    const mk = async (name: string) => (await request(http).post('/configs').send({ name, harness: 'minimal', model: 'fake/scripted', settings: {} }).expect(201)).body.hash as string;
+    const [base, cand] = [await mk(`tm-base-${uniq}`), await mk(`tm-cand-${uniq}`)];
+    const e = (await request(http).post('/experiments').send({ name: 'tool metrics', n_trials: 2, configs: [base, cand], tasks: [id] }).expect(201)).body;
+
+    // act as a worker. base: perfect trajectory. cand: right answer, but one forbidden and one unnecessary call and a missing argument.
+    const metrics = (m: Record<string, unknown>) => ({ trajectory: 'expected', n_calls: 3, ...m });
+    const graded = (good: boolean) => JSON.stringify([
+      { grader: 'exact_match', score: 1, passed: true, reasoning: '', details: {} },
+      { grader: 'tool_trace', score: good ? 1 : 0.5, passed: good, reasoning: '', details: { metrics: good
+        ? metrics({ n_calls: 1, selection_precision: { num: 1, den: 1 }, selection_recall: { num: 1, den: 1 }, argument_accuracy: { num: 1, den: 1 }, sequence_compliance: null,
+            unnecessary_calls: { num: 0, den: 1 }, forbidden_calls: { num: 0, den: 1 }, invalid_calls: { num: 0, den: 1 } })
+        : metrics({ n_calls: 3, selection_precision: { num: 1, den: 2 }, selection_recall: { num: 1, den: 1 }, argument_accuracy: { num: 0, den: 1 }, sequence_compliance: null,
+            unnecessary_calls: { num: 1, den: 3 }, forbidden_calls: { num: 1, den: 3 }, invalid_calls: { num: 0, den: 3 } }) } }]);
+    const usage = JSON.stringify({ cost_usd: 0.01, latency_s: 5, input_tokens: 100, output_tokens: 10, steps: 2 });
+    for (const [cfg, good] of [[base, true], [cand, false]] as const)
+      await db.q(`UPDATE trials SET status='done', outcome='completed', passed=$3, score=$4, grader_results=$5::jsonb, usage=$6::jsonb, finished_at=now() WHERE experiment_id=$1 AND config_hash=$2`,
+        [e.id, cfg, good, good ? 1 : 0.75, graded(good), usage]);
+
+    const a = (await request(http).get(`/experiments/${e.id}/analysis`).expect(200)).body;
+    const lb = a.leaderboard.find((l: any) => l.config_hash === base), lc = a.leaderboard.find((l: any) => l.config_hash === cand);
+    expect(lb.tool_use.metrics.selection_precision).toMatchObject({ n_tasks: 1, rate: 1, num: 2, den: 2 });
+    expect(lc.tool_use.metrics.selection_precision).toMatchObject({ rate: 0.5, num: 2, den: 4 });
+    expect(lc.tool_use.metrics.sequence_compliance).toBeNull();                         // one step: nothing to order
+    expect(lc.tool_use.metrics.forbidden_calls).toMatchObject({ num: 2, den: 6, mean_per_trial: 1 });
+    expect(lc.tool_use).toMatchObject({ outcome_pass_rate: 1, trajectory_pass_rate: 0 });   // right answer, wrong way of getting it
+    expect(lc.pass_rate.est).toBe(0);                                                       // the existing pass rate is unchanged: tool_trace is a required grader
+    expect(a.comparisons[0].tool_use.argument_accuracy).toMatchObject({ n_tasks: 1, a: 1, b: 0, delta: -1 });
+    expect(a.tool_use.tasks[0].task_id).toBe(id);
+    expect(a.tool_use.metrics.forbidden_calls.denominator).toMatch(/forbid/);
+
+    const csv = (await request(http).get(`/experiments/${e.id}/export?format=csv`).expect(200)).text.trim().split('\n');
+    const head = csv[0].split(',');
+    for (const c of ['outcome_passed', 'trajectory_passed', 'tool_trajectory', 'tool_calls', 'tool_selection_precision_num', 'tool_selection_precision_den', 'tool_selection_precision_rate', 'tool_invalid_calls_rate'])
+      expect(head).toContain(c);
+    const json = (await request(http).get(`/experiments/${e.id}/export`).expect(200)).body as any[];
+    const rb = json.find((r) => r.config_hash === base), rc = json.find((r) => r.config_hash === cand);
+    expect(rb).toMatchObject({ outcome_passed: true, trajectory_passed: true, tool_calls: 1, tool_forbidden_calls_num: 0, tool_forbidden_calls_den: 1, tool_forbidden_calls_rate: 0 });
+    expect(rc).toMatchObject({ outcome_passed: true, trajectory_passed: false, tool_forbidden_calls_num: 1, tool_forbidden_calls_den: 3 });
+    expect(rc.tool_forbidden_calls_rate).toBeCloseTo(1 / 3, 12);
+    expect(rc.tool_sequence_compliance_num).toBeNull();                                      // not applicable: empty in the CSV
+    expect(t.id).toBe(id);
+  });
 });

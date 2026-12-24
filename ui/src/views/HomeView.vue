@@ -14,7 +14,7 @@ onMounted(async () => {
 });
 
 const steps = [
-  { n: 1, title: 'Tasks', to: '/tasks', cta: 'Browse tasks', body: '29 tasks. Each has a pass/fail grader.' },
+  { n: 1, title: 'Tasks', to: '/tasks', cta: 'Browse tasks', body: 'Each task has a pass/fail grader.' },
   { n: 2, title: 'Configs', to: '/configs', cta: 'Open configs', body: 'Harness × model × settings. Versioned.' },
   { n: 3, title: 'Run', to: '/new', cta: 'New experiment', body: 'Pick configs, tasks and N. Cost shown first.' },
   { n: 4, title: 'Verdict', to: '/experiments', cta: 'See experiments', body: 'Better, worse or noise. Evidence per task.' },

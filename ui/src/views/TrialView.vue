@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router';
 import { api } from '../api';
 import { compact, dt, expCode, parseToolResult, secs, truncate, usd } from '../format';
 import type { TraceEvent, TrialDetail } from '../types';
+import { NA, ratioText, TOOL_METRIC_INFO, TOOL_METRIC_KEYS } from '../toolUse';
 
 const props = defineProps<{ id: string }>();
 const t = ref<TrialDetail | null>(null);
@@ -118,6 +119,11 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
           <div v-for="c in judgeCriteria(g.details)" :key="c.id" style="display: flex; gap: 8px; padding: 3px 0"><span :class="c.met ? 'good' : 'bad'" style="width: 16px">{{ c.met ? '✓' : '✗' }}</span><span><b>{{ c.id }}</b> <span class="muted">{{ c.evidence }}</span></span></div>
           <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
         </div>
+        <table v-if="g.details?.metrics" class="compact" style="margin: 6px 0 8px">
+          <thead><tr><th>Trajectory metric</th><th class="num">Value</th><th class="num">Count</th><th>Denominator</th></tr></thead>
+          <tbody><tr v-for="k in TOOL_METRIC_KEYS" :key="k"><td>{{ TOOL_METRIC_INFO[k].label }}</td><td class="num">{{ ratioText(g.details.metrics[k]) }}</td>
+            <td class="num muted">{{ g.details.metrics[k] ? `${g.details.metrics[k].num} / ${g.details.metrics[k].den}` : NA }}</td><td class="muted">{{ TOOL_METRIC_INFO[k].denominator }}</td></tr></tbody>
+        </table>
         <pre v-if="g.reasoning && !judgeCriteria(g.details).length" class="block light">{{ g.reasoning }}</pre>
         <details v-else-if="g.reasoning"><summary>Judge reasoning</summary><pre class="block light">{{ g.reasoning }}</pre></details>
       </div>

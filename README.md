@@ -15,7 +15,7 @@ cp .env.example .env          # then put your OPENROUTER_API_KEY in .env  (Groq 
 docker compose up --build     # first build takes a few minutes (it downloads Hermes)
 ```
 
-Open **http://localhost:8080**. On first start the API loads the 30 tasks and 5 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
+Open **http://localhost:8080**. On first start the API loads the 31 tasks and 5 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
 
 A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-haiku-ms` → All tasks, N = 5 → Launch. The plan shows the trial count and an estimated cost before anything runs (the full 3-config experiment in this repo cost $0.55). Results appear live; when it finishes open the **Compare** tab.
 
@@ -26,7 +26,7 @@ A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-
 | **Home** | How the platform works and how to read a result |
 | **Dashboard** | What is running (live progress), what finished, spend, infra errors |
 | **Experiments** | Every experiment, numbered `EXP-001…`, with its design `configs × tasks × trials` |
-| **Experiment** (tabs) | **Results**: pass rates with intervals, trials passed (x / y, %), always/sometimes/never-passing tasks. **Compare**: every config side by side against a chosen reference: change, interval, p, verdict, and a per-task table with all configs in columns. **Cost & speed**: cost, latency, tokens and steps per config, plus paired changes vs the reference. **Diagnosis**: why trials failed, by config and by task, plus the contamination check. **Trials**: every run, 20 per page, filter by config, task, status or result. **Setup**: the design and the hypotheses |
+| **Experiment** (tabs) | **Results**: pass rates with intervals, trials passed (x / y, %), always/sometimes/never-passing tasks. **Compare**: every config side by side against a chosen reference: change, interval, p, verdict, and a per-task table with all configs in columns. **Cost & speed**: cost, latency, tokens and steps per config, plus paired changes vs the reference. **Tool use** (only for experiments with tool-trace tasks): trajectory metrics per config, per task and as paired changes. **Diagnosis**: why trials failed, by config and by task, plus the contamination check. **Trials**: every run, 20 per page, filter by config, task, status or result. **Setup**: the design and the hypotheses |
 | **Trial** | **Summary**: pass or fail in one sentence, what each grader checked, the agent's final reply. **Step by step**: every message and tool call, in order. **Details**: usage, retries, task and config as run |
 | **Configs / Tasks** | The things being compared and the exam questions; create a config; search and browse tasks; add a task |
 
@@ -89,6 +89,7 @@ graders:
 - **Hidden.** The fixtures live only in the trial process's memory (never written to the agent's workspace or environment), so the agent sees an answer only by calling the tool. The `reference` of a task (including `tool_calls`) is stripped by the API as before.
 - **In the trace.** Every call and result is an ordinary trace event with its arguments, response, `is_error` and sequence number, plus `mock: true` (a "mock" chip in the trial inspector).
 - **Grading** (`tool_trace`): tool selection and argument correctness (`args` are subset-matched), required ordering, forbidden and unnecessary calls. Score = share of checks passed; the reasoning lists each one. `scope: all` also counts built-in tools.
+- **Trajectory metrics** (per trial, task, config and comparison, and in the exports): tool selection precision and recall, argument accuracy, sequence compliance, and unnecessary, forbidden and invalid calls, each with a stated denominator and `N/A` where it does not apply. They are kept apart from outcome correctness and from cost, and never merged into one score. Definitions: [docs/tool-metrics.md](docs/tool-metrics.md). In the UI: the **Tool use** tab.
 - **Compatibility.** `tools` and `disable_builtin_tools` are optional with no default, so existing tasks keep the same hash and old experiments keep the version they ran. Editing a task saves a new version.
 
 The sample is `tasks/refund-order.yaml`: a refund workflow with two valid orders of the first two lookups, a decoy tool and a built-in-free setup. The mock-tools demo run (EXP-006, 3 trials on each harness, about $0.003) passed 6 of 6 with identical trajectories.
@@ -121,7 +122,7 @@ cd ui && npx vitest run && npm run build
 api/            NestJS: tasks/configs/experiments, queue rows, statistics (src/stats.ts), analysis API
 worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal), graders, model catalog
 ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector (served by nginx on :8080)
-tasks/          the 29 sample tasks (YAML)          config/    models.yaml (catalog), configs.yaml (starter configs)
+tasks/          the 31 sample tasks (YAML; the reported experiments used the first 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
 db/migrations/  schema                              scripts/   test runners, failure analysis, pilot/N analysis
 judge_validation/  labelled cases and results for the LLM judge
@@ -133,5 +134,6 @@ docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judg
 - [docs/SYSTEM_DESIGN.html](docs/SYSTEM_DESIGN.html): **step-by-step walkthrough** (open in a browser): one page per topic with a plain-language summary, diagrams, and the real code with file and line numbers. Start here to understand what does what
 - [docs/DESIGN.md](docs/DESIGN.md): architecture, adapter interfaces, data model, isolation and reproduction, graders, statistics and choice of N, **known limits**, **cost formula and actual spend**, assumptions
 - [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the real experiment: hypotheses, setup, results with intervals, inspected trajectories, conclusion
+- [docs/tool-metrics.md](docs/tool-metrics.md): tool-use (trajectory) metrics: definitions, denominators, N/A rules, aggregation
 - [docs/judge-validation.md](docs/judge-validation.md) · [docs/stats-validation.md](docs/stats-validation.md): the evidence behind the judge and the statistics
 - [docs/decisions.md](docs/decisions.md): chronological engineering log; each finding records what running the system revealed

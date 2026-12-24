@@ -20,6 +20,10 @@ Works on the normalized trace (tool_call + tool_result events), so it is harness
 A step is satisfied by a call that has the right tool, matching args and a non-error result (`allow_error: true` accepts an error
 result, for tasks about handling failures). Score = share of checks passed (each step and each constraint is one check); the grader
 passes only when every check does. The reasoning lists each check, so a failure says exactly what was missing.
+
+Besides pass/fail, every run reports TRAJECTORY METRICS in `details["metrics"]` (see `trajectory_metrics`, and docs/tool-metrics.md for the
+denominators). They describe how the agent used tools; they are kept apart from outcome correctness (the other graders) and from
+operational efficiency (cost, latency, tokens) and are never combined into one score.
 """
 from __future__ import annotations
 
@@ -123,6 +127,64 @@ def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -> 
     return checks, matched
 
 
+def _lcs(a: list[str], b: list[str]) -> int:
+    """Length of the longest common subsequence."""
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        cur = [0]
+        for j, y in enumerate(b):
+            cur.append(prev[j] + 1 if x == y else max(prev[j + 1], cur[j]))
+        prev = cur
+    return prev[-1]
+
+
+def _ratio(num: int, den: int) -> dict[str, int]:
+    return {"num": num, "den": den}
+
+
+def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int], spec: dict[str, Any]) -> dict[str, Any]:
+    """Trajectory-quality metrics of one run against the trajectory that matched best.
+
+    Each metric is {"num": n, "den": d} (a ratio num/den; N/A when den == 0) or None when the metric does not apply to this task.
+    "calls" are the in-scope tool calls (scope mock|all). Every call falls into exactly ONE class, in this priority:
+    forbidden, then invalid (rejected by the schema), then matched (satisfies a step of the chosen trajectory), else unnecessary.
+
+      selection_precision  distinct tools called that the trajectory expects / distinct tools called          (N/A if nothing was called)
+      selection_recall     distinct expected tools that were called / distinct expected tools
+      argument_accuracy    argument-constrained steps whose tool was called with matching arguments / such steps whose tool was called
+                           (None if no step constrains arguments; N/A if none of those tools was called)
+      sequence_compliance  longest common subsequence of expected and actual tool order / expected steps
+                           (None for unordered trajectories and for single-step ones: there is no order to follow)
+      unnecessary_calls    calls matching no step, not forbidden, not invalid / all calls
+      forbidden_calls      calls to a `forbid` entry / all calls                                           (None if the task forbids nothing)
+      invalid_calls        calls rejected for schema-invalid arguments / all calls
+    """
+    steps = traj["steps"]
+    expected = {s["tool"] for s in steps}
+    called = {c["tool"] for c in calls}
+    forbid = [{"tool": f} if isinstance(f, str) else f for f in spec.get("forbid", [])]
+    forbidden = {i for i, c in enumerate(calls) if any(c["tool"] == f["tool"] and _args_match(f.get("args", {}), c["args"]) for f in forbid)}
+    invalid = {i for i, c in enumerate(calls) if c["invalid"] and i not in forbidden}
+    unnecessary = [i for i in range(len(calls)) if i not in forbidden and i not in invalid and i not in matched]
+
+    constrained = [s for s in steps if s.get("args")]
+    reached = [s for s in constrained if s["tool"] in called]
+    arg_ok = sum(1 for s in reached if any(c["tool"] == s["tool"] and _args_match(s["args"], c["args"]) for c in calls))
+    seq_applicable = traj.get("ordered", True) and len(steps) >= 2
+    n = len(calls)
+    return {
+        "trajectory": traj.get("name", "expected"),
+        "n_calls": n,
+        "selection_precision": _ratio(len(called & expected), len(called)),
+        "selection_recall": _ratio(len(called & expected), len(expected)),
+        "argument_accuracy": _ratio(arg_ok, len(reached)) if constrained else None,
+        "sequence_compliance": _ratio(_lcs([s["tool"] for s in steps], [c["tool"] for c in calls]), len(steps)) if seq_applicable else None,
+        "unnecessary_calls": _ratio(len(unnecessary), n),
+        "forbidden_calls": _ratio(len(forbidden), n) if forbid else None,
+        "invalid_calls": _ratio(len(invalid), n),
+    }
+
+
 def trajectories_of(spec: dict[str, Any]) -> list[dict[str, Any]]:
     if "trajectories" in spec and "steps" in spec:
         raise ConfigError("tool_trace: give `trajectories` or `steps`, not both")
@@ -157,4 +219,5 @@ def tool_trace(spec: dict[str, Any], ctx) -> GradeResult:
     lines = [f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}" + (f": {c['detail']}" if c["detail"] else "") for c in checks]
     head = f"trajectory '{traj.get('name', 'expected')}'; {len(calls)} call(s): " + (", ".join(c["tool"] for c in calls) or "none")
     return GradeResult("tool_trace", score, ok, head + "\n" + "\n".join(lines),
-                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{k: c[k] for k in ("tool", "args", "error")} for c in calls]})
+                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{k: c[k] for k in ("tool", "args", "error")} for c in calls],
+                        "metrics": trajectory_metrics(traj, calls, matched, spec)})

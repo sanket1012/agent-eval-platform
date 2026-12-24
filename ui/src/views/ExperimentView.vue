@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader.vue';
 import Pager from '../components/Pager.vue';
 import { usePager } from '../pager';
 import ComparePanel from '../components/ComparePanel.vue';
+import ToolUsePanel from '../components/ToolUsePanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
@@ -22,7 +23,7 @@ const trials = ref<TrialRow[]>([]);
 const trialsAll = ref<TrialRow[]>([]);
 const error = ref('');
 const baseline = ref<string | undefined>();
-type Tab = 'results' | 'compare' | 'cost' | 'diagnosis' | 'trials' | 'setup';
+type Tab = 'results' | 'compare' | 'cost' | 'tools' | 'diagnosis' | 'trials' | 'setup';
 const tab = ref<Tab>((route.query.tab as Tab) ?? 'results');
 const diag = ref<Diagnosis | null>(null);
 const taskCat = ref<Record<string, string>>({});
@@ -96,7 +97,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="hint">Provisional until all trials finish.</div></template>
     </div>
 
-    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'cost' }" @click="tab = 'cost'">Cost &amp; speed</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
+    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'cost' }" @click="tab = 'cost'">Cost &amp; speed</button><button v-if="analysis?.tool_use" :class="{ on: tab === 'tools' }" @click="tab = 'tools'">Tool use</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
 
     <template v-if="tab === 'setup'">
       <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
@@ -177,6 +178,13 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
           </tbody>
         </table>
       </div>
+    </template>
+
+    <template v-if="tab === 'tools' && analysis">
+      <div class="card row">
+        <label class="inline-select">Compare against<select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select></label>
+      </div>
+      <ToolUsePanel :analysis="analysis" :reference="baseline ?? ''" />
     </template>
 
     <template v-if="tab === 'diagnosis'">

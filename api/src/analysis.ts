@@ -8,9 +8,10 @@
  *   - A task enters a paired comparison only if BOTH configs have at least one scored trial on it.
  *   - Each task counts equally (macro average), regardless of how many trials survived.
  */
+import { configToolUse, metricDelta, TOOL_METRICS, TOOL_METRIC_DEFS, ToolTrial, taskToolStats, isToolTrial } from './toolmetrics';
 import { bootstrapDelta, bootstrapMean, bootstrapRatio, Cell, CI, mcnemarExact, mean, newcombeDiff, noiseReport, NoiseReport, quantile, signFlipP, Verdict, verdictFrom, zeroDifferenceBound } from './stats';
 
-export interface TrialIn {
+export interface TrialIn extends ToolTrial {
   task_id: string; config_hash: string; trial_index: number; status: string; outcome: string | null;
   passed: boolean | null; score: number | null; cost: number | null; judge_cost: number | null;
   latency: number | null; tokens: number | null; steps: number | null;
@@ -66,6 +67,7 @@ export function leaderboardEntry(cfg: ConfigMeta, rows: TrialIn[], grid: Grid, o
     latency_s: lat.length ? { mean: mean(lat), p50: quantile(lat, 0.5), p95: quantile(lat, 0.95) } : null,
     tokens_per_trial: done.length ? mean(nums(done.map((r) => r.tokens))) : null,
     steps_per_trial: done.length ? mean(nums(done.map((r) => r.steps))) : null,
+    tool_use: configToolUse(cells),     // trajectory quality of tool-use tasks; null when the experiment has none
   };
 }
 
@@ -157,10 +159,13 @@ export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid,
     return { category: cat, n_tasks: cs.length, a: mean(cells.map((c) => mean(c.a))), b: mean(cells.map((c) => mean(c.b))), delta: bootstrapDelta(cells, { ...opts, iters: Math.min(opts.iters ?? 10000, 4000) }) };
   });
   const cheap = { ...opts, iters: Math.min(opts.iters ?? 10000, 4000) };
+  const toolDelta = (k: Parameters<typeof metricDelta>[2]) => metricDelta(gA, gB, k, opts);
+  const hasTools = [...gA.values(), ...gB.values()].some((ts) => ts.some(isToolTrial));
   return {
     baseline: { hash: baseline.hash, label: baseline.label }, candidate: { hash: candidate.hash, label: candidate.label },
     n_tasks_paired: paired.length, tasks_excluded: excluded,
     subsets, per_task: perTask, by_category: byCategory,
+    tool_use: hasTools ? Object.fromEntries([...TOOL_METRICS, 'outcome_pass_rate', 'trajectory_pass_rate'].map((k) => [k, toolDelta(k as never)])) : null,
     resources: {
       cost_usd: resourceDelta(paired, gA, gB, (r) => r.cost, cheap),
       latency_s: resourceDelta(paired, gA, gB, (r) => r.latency, cheap),
@@ -175,6 +180,7 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
   const grid = buildGrid(rows);
   const tmap = new Map(tasks.map((t) => [t.id, t]));
   const base = configs.find((c) => c.hash === baselineHash) ?? configs.find((c) => /base/i.test(c.label)) ?? configs[0];
+  const toolTasks = toolTaskRows(grid, configs);
   return {
     method: {
       ci: '95% expanded-percentile cluster bootstrap over tasks (paired)', bootstrap_iters: o.iters, seed: o.seed,
@@ -185,6 +191,20 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
     },
     baseline: base ? { hash: base.hash, label: base.label } : null,
     leaderboard: configs.map((c) => leaderboardEntry(c, rows, grid, o)),
+    tool_use: toolTasks.length ? { metrics: TOOL_METRIC_DEFS, tasks: toolTasks } : null,
     comparisons: base ? configs.filter((c) => c.hash !== base.hash).map((c) => compare(base, c, grid, tmap, o)) : [],
   };
+}
+
+/** Task level: one row per tool-use task, with every config's pooled metrics next to each other. */
+function toolTaskRows(grid: Grid, configs: ConfigMeta[]) {
+  const ids = new Set<string>();
+  for (const m of grid.values()) for (const [t, ts] of m) if (ts.some(isToolTrial)) ids.add(t);
+  return [...ids].sort().map((task_id) => ({
+    task_id,
+    per_config: configs.map((c) => {
+      const ts = (grid.get(c.hash)?.get(task_id) ?? []).filter(isToolTrial);
+      return { config_hash: c.hash, ...(ts.length ? taskToolStats(ts) : { n_trials: 0, outcome_pass_rate: null, trajectory_pass_rate: null, metrics: null }) };
+    }),
+  }));
 }

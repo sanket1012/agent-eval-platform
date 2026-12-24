@@ -76,6 +76,7 @@ export interface Comparison {
   n_tasks_paired: number; tasks_excluded: string[];
   subsets: { all: PairSubset | null; deterministic: PairSubset | null; judge: PairSubset | null };
   per_task: PerTask[]; by_category: { category: string; n_tasks: number; a: number; b: number; delta: CI }[];
+  tool_use: Record<string, ToolDelta | null> | null;
   resources: { cost_usd: ResourceDelta | null; latency_s: ResourceDelta | null; tokens: ResourceDelta | null; steps: ResourceDelta | null };
 }
 export interface LeaderRow {
@@ -84,13 +85,21 @@ export interface LeaderRow {
   pass_rate: CI | null; mean_score: CI | null; task_mix: { always_pass: number; always_fail: number; mixed: number }; flaky_fraction: number;
   outcomes: Record<string, number>; cost_per_trial: number | null; cost_total: number; judge_cost_total: number; cost_per_pass: CI | null;
   latency_s: { mean: number; p50: number; p95: number } | null; tokens_per_trial: number | null; steps_per_trial: number | null;
+  tool_use: ToolUse | null;
 }
 export interface Analysis {
   experiment: { id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string };
   method: Record<string, string | number>;
   baseline: { hash: string; label: string } | null;
   leaderboard: LeaderRow[]; comparisons: Comparison[];
+  tool_use: { metrics: Record<string, unknown>; tasks: ToolTaskRow[] } | null;
 }
+// ---- tool-use (trajectory) metrics (mirrors api/src/toolmetrics.ts) ----
+export interface ToolRatio { num: number; den: number }
+export interface ToolMetricAgg { n_tasks: number; rate: number | null; num: number; den: number; mean_per_trial: number | null }
+export interface ToolUse { n_tasks: number; n_trials: number; outcome_pass_rate: number | null; trajectory_pass_rate: number | null; metrics: Record<string, ToolMetricAgg | null> }
+export interface ToolDelta { n_tasks: number; a: number; b: number; delta: number; ci: CI | null; warning?: string }
+export interface ToolTaskRow { task_id: string; per_config: { config_hash: string; n_trials: number; outcome_pass_rate: number | null; trajectory_pass_rate: number | null; metrics: Record<string, { num: number; den: number; rate: number | null; mean_per_trial: number | null } | null> | null }[] }
 export interface Estimate {
   trials: number; tasks: number; n_trials: number; concurrency: number; formula: string; judge_overhead_usd: number;
   est_cost_usd: number; est_wall_minutes: number;
