@@ -26,7 +26,7 @@ A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-
 | **Home** | How the platform works and how to read a result |
 | **Dashboard** | What is running (live progress), what finished, spend, infra errors |
 | **Experiments** | Every experiment, numbered `EXP-001…`, with its design `configs × tasks × trials` |
-| **Experiment** (tabs) | **Results**: pass rates with intervals. **Compare**: paired verdict, per-task changes, noise, cost. **Diagnosis**: why trials failed, by config and by task, plus the contamination check. **Trials**: every run, 20 per page, filter by config, task, status or result. **Setup**: the design and the hypotheses |
+| **Experiment** (tabs) | **Results**: pass rates with intervals, trials passed (x / y, %), always/sometimes/never-passing tasks. **Compare**: every config side by side against a chosen reference: change, interval, p, verdict, and a per-task table with all configs in columns. **Cost & speed**: cost, latency, tokens and steps per config, plus paired changes vs the reference. **Diagnosis**: why trials failed, by config and by task, plus the contamination check. **Trials**: every run, 20 per page, filter by config, task, status or result. **Setup**: the design and the hypotheses |
 | **Trial** | **Summary**: pass or fail in one sentence, what each grader checked, the agent's final reply. **Step by step**: every message and tool call, in order. **Details**: usage, retries, task and config as run |
 | **Configs / Tasks** | The things being compared and the exam questions; create a config; search and browse tasks; add a task |
 

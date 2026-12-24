@@ -69,6 +69,8 @@ describe('analyze', () => {
     const la = r.leaderboard.find((l) => l.config_hash === 'A')!;
     expect(la.n_error).toBe(3);
     expect(la.infra_error_rate).toBeCloseTo(3 / (la.n_done + 3), 12);
+    expect(la.n_passed).toBeGreaterThanOrEqual(0);
+    expect(la.n_passed).toBeLessThanOrEqual(la.n_done);
     expect(la.pass_rate!.est).toBeCloseTo(8 / 12, 12);              // unchanged by the errors
   });
 

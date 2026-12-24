@@ -80,7 +80,7 @@ export interface Comparison {
 }
 export interface LeaderRow {
   config_hash: string; label: string; harness?: string; model?: string; settings?: Record<string, unknown>;
-  n_tasks: number; n_done: number; n_error: number; n_open: number; infra_error_rate: number;
+  n_tasks: number; n_done: number; n_passed: number; n_error: number; n_open: number; infra_error_rate: number;
   pass_rate: CI | null; mean_score: CI | null; task_mix: { always_pass: number; always_fail: number; mixed: number }; flaky_fraction: number;
   outcomes: Record<string, number>; cost_per_trial: number | null; cost_total: number; judge_cost_total: number; cost_per_pass: CI | null;
   latency_s: { mean: number; p50: number; p95: number } | null; tokens_per_trial: number | null; steps_per_trial: number | null;

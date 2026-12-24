@@ -54,7 +54,7 @@ export function leaderboardEntry(cfg: ConfigMeta, rows: TrialIn[], grid: Grid, o
   const ci = (xs: number[]) => (xs.length ? bootstrapMean(xs, opts) : null);
   return {
     config_hash: cfg.hash, label: cfg.label, harness: cfg.harness, model: cfg.model, settings: cfg.settings,
-    n_tasks: taskIds.length, n_done: done.length, n_error: err, n_open: open,
+    n_tasks: taskIds.length, n_done: done.length, n_passed: done.filter((r) => r.passed).length, n_error: err, n_open: open,
     infra_error_rate: done.length + err ? err / (done.length + err) : 0,
     pass_rate: ci(passMeans), mean_score: ci(scoreMeans),
     task_mix: mix, flaky_fraction: taskIds.length ? mix.mixed / taskIds.length : 0,

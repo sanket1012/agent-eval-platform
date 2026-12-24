@@ -5,7 +5,7 @@ import { api } from '../api';
 import PageHeader from '../components/PageHeader.vue';
 import Pager from '../components/Pager.vue';
 import { usePager } from '../pager';
-import ComparisonCard from '../components/ComparisonCard.vue';
+import ComparePanel from '../components/ComparePanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
@@ -22,7 +22,7 @@ const trials = ref<TrialRow[]>([]);
 const trialsAll = ref<TrialRow[]>([]);
 const error = ref('');
 const baseline = ref<string | undefined>();
-type Tab = 'results' | 'compare' | 'diagnosis' | 'trials' | 'setup';
+type Tab = 'results' | 'compare' | 'cost' | 'diagnosis' | 'trials' | 'setup';
 const tab = ref<Tab>((route.query.tab as Tab) ?? 'results');
 const diag = ref<Diagnosis | null>(null);
 const taskCat = ref<Record<string, string>>({});
@@ -67,6 +67,7 @@ const shownTrials = computed(() => trials.value.filter((t) => !f.value.verdict |
 const trialPager = usePager(shownTrials);
 const forest = computed(() => (analysis.value?.leaderboard ?? []).filter((l) => l.pass_rate).map((l) => ({ label: l.label, ...l.pass_rate!, note: `${l.n_done} scored trials` })));
 const cancel = async () => { if (confirm('Cancel all pending trials of this experiment? Finished trials are kept.')) { await api.cancel(props.id); await refresh(); } };
+const resCols = [{ k: 'cost_usd', fmt: usd }, { k: 'latency_s', fmt: secs }, { k: 'tokens', fmt: compact }, { k: 'steps', fmt: (n: number) => n.toFixed(1) }] as const;
 const cfgLabel = (h: string) => diag.value?.configs.find((c) => c.config_hash === h)?.label ?? h.slice(0, 7);
 const diagTasks = computed(() => diag.value?.tasks ?? []);
 const diagPager = usePager(diagTasks);
@@ -95,7 +96,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="hint">Provisional until all trials finish.</div></template>
     </div>
 
-    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
+    <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'cost' }" @click="tab = 'cost'">Cost &amp; speed</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
 
     <template v-if="tab === 'setup'">
       <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
@@ -108,30 +109,74 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
       <div class="card flush">
         <table>
-          <thead><tr><th>Config</th><th class="num">Pass rate</th><th class="num">Mean score</th><th class="num">$ / trial</th><th class="num">$ / pass</th><th class="num">Latency p50 / p95</th><th class="num">Tokens / trial</th><th class="num">Flaky tasks</th><th class="num">Infra errors</th></tr></thead>
+          <thead><tr>
+            <th>Config</th>
+            <th class="num" title="Average over tasks of each task's pass rate, with a 95% interval. Every task counts equally.">Pass rate (95% interval)</th>
+            <th class="num" title="Scored trials that passed, out of all scored trials">Trials passed</th>
+            <th class="num" title="Tasks the config passed in every trial / in some trials / in none">Tasks: always / sometimes / never</th>
+            <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish. Excluded from the pass rate.">Infra errors</th>
+          </tr></thead>
           <tbody>
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.harness }} · {{ l.model }}</div></td>
-              <td class="num">{{ ciText(l.pass_rate) }}</td><td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
-              <td class="num">{{ usd(l.cost_per_trial) }}</td><td class="num">{{ l.cost_per_pass ? usd(l.cost_per_pass.est) : '–' }}</td>
-              <td class="num">{{ l.latency_s ? `${secs(l.latency_s.p50)} / ${secs(l.latency_s.p95)}` : '–' }}</td><td class="num">{{ compact(l.tokens_per_trial) }}</td>
-              <td class="num" :title="`always pass ${l.task_mix.always_pass}, always fail ${l.task_mix.always_fail}, mixed ${l.task_mix.mixed}`">{{ pct(l.flaky_fraction, 0) }}</td>
+              <td class="num">{{ ciText(l.pass_rate) }}</td>
+              <td class="num"><b>{{ l.n_passed }}</b> / {{ l.n_done }} <span class="muted">({{ pct(l.n_done ? l.n_passed / l.n_done : null, 0) }})</span></td>
+              <td class="num"><span class="good">{{ l.task_mix.always_pass }}</span> / {{ l.task_mix.mixed }} / <span :class="{ bad: l.task_mix.always_fail }">{{ l.task_mix.always_fail }}</span> <span class="muted">of {{ l.n_tasks }}</span></td>
+              <td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
               <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<span class="muted" v-if="l.n_error"> ({{ pct(l.infra_error_rate, 0) }})</span></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="hint">Flaky = same config sometimes passes, sometimes fails. Cost excludes judge ({{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }}).</div>
+      <div class="hint">“Sometimes” tasks are the flaky ones: the same config passes on some trials and fails on others. Cost and speed are on their own tab.</div>
     </template>
 
     <template v-if="tab === 'compare' && analysis">
       <div class="card row">
-        <label class="inline-select">Baseline<select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select></label>
-        <span class="muted">Others are compared to it, task by task.</span>
+        <label class="inline-select">Compare against<select v-model="baseline" style="width: 280px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select></label>
+        <span class="muted">A change needs a yardstick: every other config is measured against this one, on the same tasks. Pick any config.</span>
       </div>
-      <ComparisonCard v-for="c in analysis.comparisons" :key="c.candidate.hash" :cmp="c" :experiment-id="id" />
-      <div v-if="!analysis.comparisons.length" class="muted">Add a second config to compare.</div>
+    </template>
+
+    <template v-if="tab === 'compare' && analysis">
+      <ComparePanel :comparisons="analysis.comparisons" :leaderboard="analysis.leaderboard" :reference="baseline ?? analysis.baseline?.hash ?? ''" :experiment-id="id" />
       <div class="card"><h3>Method</h3><table><tbody><tr v-for="(v, k) in analysis.method" :key="k"><td class="muted nowrap">{{ String(k).replace(/_/g, ' ') }}</td><td>{{ v }}</td></tr></tbody></table></div>
+    </template>
+
+    <template v-if="tab === 'cost' && analysis">
+      <div class="card flush">
+        <div class="card-head"><h2>Cost, speed and effort per config</h2></div>
+        <table>
+          <thead><tr><th>Config</th><th class="num">Agent cost (total)</th><th class="num">$ / trial</th><th class="num">$ / pass</th><th class="num">Latency mean</th><th class="num">p50</th><th class="num">p95</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
+          <tbody>
+            <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
+              <td><b>{{ l.label }}</b><div class="hint">{{ l.n_done }} scored trials</div></td>
+              <td class="num">{{ usd(l.cost_total) }}</td><td class="num">{{ usd(l.cost_per_trial) }}</td><td class="num">{{ l.cost_per_pass ? usd(l.cost_per_pass.est) : '–' }}</td>
+              <td class="num">{{ secs(l.latency_s?.mean) }}</td><td class="num">{{ secs(l.latency_s?.p50) }}</td><td class="num">{{ secs(l.latency_s?.p95) }}</td>
+              <td class="num">{{ compact(l.tokens_per_trial) }}</td><td class="num">{{ l.steps_per_trial == null ? '–' : l.steps_per_trial.toFixed(1) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hint">Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
+
+      <div class="card flush" v-if="analysis.comparisons.length">
+        <div class="card-head"><h2>Change per trial vs</h2><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
+        <table>
+          <thead><tr><th>Config</th><th class="num">Cost / trial</th><th class="num">Latency / trial</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
+          <tbody>
+            <tr v-for="c in analysis.comparisons" :key="c.candidate.hash">
+              <td><b>{{ c.candidate.label }}</b></td>
+              <td v-for="m in resCols" :key="m.k" class="num">
+                <template v-if="c.resources[m.k]">
+                  <b :class="c.resources[m.k]!.delta.lo > 0 ? 'bad' : c.resources[m.k]!.delta.hi < 0 ? 'good' : ''">{{ c.resources[m.k]!.delta.est >= 0 ? '+' : '−' }}{{ m.fmt(Math.abs(c.resources[m.k]!.delta.est)) }}</b>
+                  <div class="hint">{{ m.fmt(c.resources[m.k]!.delta.lo) }} to {{ m.fmt(c.resources[m.k]!.delta.hi) }}</div>
+                </template><template v-else>–</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
 
     <template v-if="tab === 'diagnosis'">
@@ -192,16 +237,15 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       </div>
       <div class="card flush">
         <table>
-          <thead><tr><th>Task</th><th>Config</th><th class="num">Trial</th><th>Result</th><th>How it ended</th><th class="num">Cost</th><th class="num">Time</th><th class="num">Tokens</th><th /></tr></thead>
+          <thead><tr><th>Task</th><th>Config</th><th class="num">Trial</th><th>Result</th><th>How it ended</th><th /></tr></thead>
           <tbody>
             <tr v-for="t in trialPager.slice.value" :key="t.id" class="click" @click="router.push(`/trials/${t.id}`)">
               <td class="nowrap"><b>{{ t.task_id }}</b></td><td>{{ t.config }}</td><td class="num">#{{ t.trial_index }}</td>
               <td><span v-if="t.status === 'done'" class="badge" :class="t.passed ? 'b-good' : 'b-bad'">{{ t.passed ? 'Passed' : 'Failed' }}</span><span v-else class="badge" :class="t.status === 'error' ? 'b-bad' : 'b-neutral'">{{ t.status }}</span></td>
               <td class="muted">{{ t.outcome ? t.outcome.replace('_', ' ') : t.error_class ?? '' }}<span v-if="t.attempts > 1"> · {{ t.attempts }} attempts</span></td>
-              <td class="num">{{ usd(t.usage?.cost_usd) }}</td><td class="num">{{ secs(t.usage?.latency_s) }}</td><td class="num">{{ compact((t.usage?.input_tokens ?? 0) + (t.usage?.output_tokens ?? 0)) }}</td>
               <td class="num"><RouterLink class="btn small" :to="`/trials/${t.id}`" @click.stop>Open</RouterLink></td>
             </tr>
-            <tr v-if="!shownTrials.length"><td colspan="9" class="muted" style="padding: 20px">No trials match.</td></tr>
+            <tr v-if="!shownTrials.length"><td colspan="6" class="muted" style="padding: 20px">No trials match.</td></tr>
           </tbody>
         </table>
         <Pager v-model:page="trialPager.page.value" v-model:size="trialPager.size.value" :total="trialPager.total.value" />
