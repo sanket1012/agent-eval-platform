@@ -43,14 +43,10 @@ const matrix = computed<Row[]>(() => {
 const rows = computed(() => matrix.value.filter((r) => !onlyDiff.value || r.differs));
 const nSame = computed(() => matrix.value.filter((r) => !r.differs).length);
 const pager = usePager(rows);
-const tone = (t: PerTask) => ({ better: 'b-good', worse: 'b-bad', same: 'b-neutral', unclear: 'b-warn' })[t.verdict];
-const toneText = (t: PerTask) => ({ better: '▲', worse: '▼', same: '=', unclear: '?' })[t.verdict] + ' ' + pp(t.delta, 0);
-const toneHint = (t: PerTask) => ({
-  better: 'The 95% interval for this task excludes 0: passes more often than the reference.',
-  worse: 'The 95% interval for this task excludes 0: passes less often than the reference.',
-  same: 'Identical pass rates.',
-  unclear: 'The pass rates differ, but with so few trials per task the gap could be luck (the interval includes 0). Run more trials to settle it.',
-})[t.verdict];
+// Only a reliable per-task change (its own interval excludes 0) gets an arrow and a colour; anything else is a plain grey number.
+const reliable = (t: PerTask) => t.verdict === 'better' || t.verdict === 'worse';
+const changeText = (t: PerTask) => (t.verdict === 'better' ? '▲ ' : t.verdict === 'worse' ? '▼ ' : '') + (t.verdict === 'same' ? '0 pp' : pp(t.delta, 0));
+const changeHint = (t: PerTask) => (reliable(t) ? `95% interval ${pp(t.ci[0], 0)} to ${pp(t.ci[1], 0)}` : t.verdict === 'same' ? 'Identical pass rates.' : `Within what luck can produce at this number of trials (95% interval ${pp(t.ci[0], 0)} to ${pp(t.ci[1], 0)}).`);
 
 // details (noise, categories) for one config at a time
 const detail = ref(props.comparisons[0]?.candidate.hash ?? '');
@@ -113,7 +109,7 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
               <template v-for="c in comparisons" :key="c.candidate.hash">
                 <template v-if="r.by[c.candidate.hash]">
                   <td class="num">{{ r.by[c.candidate.hash].b.passes }}/{{ r.by[c.candidate.hash].b.n }}</td>
-                  <td class="num"><span class="badge" :class="tone(r.by[c.candidate.hash])" :title="toneHint(r.by[c.candidate.hash])">{{ toneText(r.by[c.candidate.hash]) }}</span></td>
+                  <td class="num"><span v-if="reliable(r.by[c.candidate.hash])" class="badge" :class="r.by[c.candidate.hash].verdict === 'better' ? 'b-good' : 'b-bad'" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span><span v-else class="muted" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span></td>
                 </template>
                 <td v-else colspan="2" class="muted num">not paired</td>
               </template>
@@ -123,7 +119,6 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
         </table>
       </div>
       <Pager v-model:page="pager.page.value" v-model:size="pager.size.value" :total="pager.total.value" />
-      <div class="hint">Cells are passed / trials. Per-task intervals are wide (few trials): treat the flags as leads, not findings.</div>
     </div>
 
     <div class="card">
