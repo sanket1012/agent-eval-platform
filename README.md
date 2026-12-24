@@ -125,11 +125,12 @@ tasks/          the 29 sample tasks (YAML)          config/    models.yaml (cata
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
 db/migrations/  schema                              scripts/   test runners, failure analysis, pilot/N analysis
 judge_validation/  labelled cases and results for the LLM judge
-docs/           DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
+docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
 ```
 
 ## Documents
 
+- [docs/SYSTEM_DESIGN.html](docs/SYSTEM_DESIGN.html): **step-by-step walkthrough** (open in a browser): one page per topic with a plain-language summary, diagrams, and the real code with file and line numbers. Start here to understand what does what
 - [docs/DESIGN.md](docs/DESIGN.md): architecture, adapter interfaces, data model, isolation and reproduction, graders, statistics and choice of N, **known limits**, **cost formula and actual spend**, assumptions
 - [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the real experiment: hypotheses, setup, results with intervals, inspected trajectories, conclusion
 - [docs/judge-validation.md](docs/judge-validation.md) · [docs/stats-validation.md](docs/stats-validation.md): the evidence behind the judge and the statistics
