@@ -152,6 +152,9 @@ def test_kappa_and_wilson_known_values():
     assert lo == pytest.approx(0.711, abs=0.002) and hi == pytest.approx(0.867, abs=0.002)
     s = summarize(pairs)
     assert s["false_pass_rate"] == pytest.approx(5 / 50) and s["false_fail_rate"] == pytest.approx(25 / 50)
+    c = (s["tp"], s["fp"], s["fn"], s["tn"])
+    assert s["precision"] == pytest.approx(c[0] / (c[0] + c[1])) and s["recall"] == pytest.approx(c[0] / (c[0] + c[2]))
+    assert s["fail_precision"] == pytest.approx(c[3] / (c[3] + c[2])) and s["fail_recall"] == pytest.approx(c[3] / (c[3] + c[1]))
 
 
 def test_judge_sends_the_providers_model_name(tmp_path, llm_factory, monkeypatch):

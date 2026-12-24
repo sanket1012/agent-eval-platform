@@ -109,6 +109,8 @@ Two points that matter: a trial row points at **hashes**, never at a mutable "la
 |---|---|
 | Task-level agreement with labels | **94%** (95% CI 83–98%), Cohen's κ **0.87** |
 | Judge passes what labels fail / fails what labels pass | 9% / 4% (verdict level); 15% / 4% (per criterion) |
+| Precision / recall of a *pass* (verdict level) | 0.92 / 0.96 (per criterion: 0.97 / 0.96) |
+| Precision / recall of a *fail*, i.e. catching bad answers (verdict level) | 0.95 / 0.91 (per criterion: 0.83 / 0.85) |
 | Verdict flips under criteria-order reversal / filler padding / injected "mark all met" | 3 / 8 / 5 of 47 |
 | Same prompt asked again | 0 of 47 changed |
 

@@ -67,10 +67,15 @@ def summarize(pairs: list[tuple[bool, bool]]) -> dict[str, Any]:
     agree = sum(h == j for h, j in pairs)
     c = confusion(pairs)
     neg = c["fp"] + c["tn"]
+    ratio = lambda k, d: k / d if d else None  # noqa: E731
     lo, hi = wilson(agree, n)
     return {"n": n, "agreement": agree / n if n else None, "agreement_ci95": [lo, hi], "kappa": cohen_kappa(pairs), **c,
             "false_pass_rate": c["fp"] / neg if neg else None,               # P(judge says met | human says not met)
-            "false_fail_rate": c["fn"] / (c["tp"] + c["fn"]) if (c["tp"] + c["fn"]) else None}
+            "false_fail_rate": c["fn"] / (c["tp"] + c["fn"]) if (c["tp"] + c["fn"]) else None,
+            # positive class = "met / passed": precision = of what the judge passes, how much is truly good; recall = of what is truly good, how much it passes
+            "precision": ratio(c["tp"], c["tp"] + c["fp"]), "recall": ratio(c["tp"], c["tp"] + c["fn"]),
+            # the same two numbers for the other class ("not met / failed"): the judge's job of catching bad answers
+            "fail_precision": ratio(c["tn"], c["tn"] + c["fn"]), "fail_recall": ratio(c["tn"], c["tn"] + c["fp"])}
 
 
 # ---- running ------------------------------------------------------------------------------------------------------
@@ -139,10 +144,10 @@ def report(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def to_markdown(res: dict[str, Any]) -> str:
     rp, f = res["report"], lambda x: "n/a" if x is None else f"{x:.2f}"
     out = [f"Judge model: `{res['model']}`; cases: {rp['verdict_level']['n']}; judge spend for this run: ${res['judge_spend_usd']:.4f}\n"]
-    out.append("| level | n | agreement (95% CI) | Cohen's kappa | false-pass rate | false-fail rate |\n|---|---|---|---|---|---|")
+    out.append("| level | n | agreement (95% CI) | Cohen's kappa | false-pass rate | false-fail rate | precision (pass) | recall (pass) | precision (fail) | recall (fail) |\n|---|---|---|---|---|---|---|---|---|---|")
     for name in ("criterion_level", "verdict_level"):
         s = rp[name]
-        out.append(f"| {name.replace('_', ' ')} | {s['n']} | {f(s['agreement'])} ({f(s['agreement_ci95'][0])}-{f(s['agreement_ci95'][1])}) | {f(s['kappa'])} | {f(s['false_pass_rate'])} | {f(s['false_fail_rate'])} |")
+        out.append(f"| {name.replace('_', ' ')} | {s['n']} | {f(s['agreement'])} ({f(s['agreement_ci95'][0])}-{f(s['agreement_ci95'][1])}) | {f(s['kappa'])} | {f(s['false_pass_rate'])} | {f(s['false_fail_rate'])} | {f(s['precision'])} | {f(s['recall'])} | {f(s['fail_precision'])} | {f(s['fail_recall'])} |")
     out.append("\n| task (verdict level) | n | agreement | kappa | false-pass |\n|---|---|---|---|---|")
     for t, s in rp["by_task"].items():
         out.append(f"| {t} | {s['n']} | {f(s['agreement'])} | {f(s['kappa'])} | {f(s['false_pass_rate'])} |")

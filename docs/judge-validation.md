@@ -50,6 +50,17 @@ Judge spend for the whole validation run (about 280 calls): $0.06.
 | explain-default-arg | 10 | 1.00 | 1.00 |
 | code-review | 14 | 1.00 | 1.00 |
 
+### Precision and recall
+
+"Positive" means *the judge passes it* (verdict: all criteria met; criterion: met). The two views answer different questions: **pass** precision and recall ask whether what the judge lets through is good; **fail** precision and recall ask whether it catches the bad answers, which is the judge's main job.
+
+| level | precision (pass) | recall (pass) | precision (fail) | recall (fail) | counts (tp / fp / fn / tn) |
+|---|---|---|---|---|---|
+| **verdict** | 0.92 (23 of 25 passes are right) | 0.96 (23 of 24 good answers passed) | 0.95 (21 of 22 fails are right) | 0.91 (21 of 23 bad answers caught) | 23 / 2 / 1 / 21 |
+| criterion | 0.97 (177 of 183) | 0.96 (177 of 184) | 0.83 (33 of 40) | 0.85 (33 of 39) | 177 / 6 / 7 / 33 |
+
+Reading it: at the verdict level the judge is strong in both directions. At the criterion level it rarely wrongly fails a good criterion (high pass precision and recall) but misses about 15% of criteria that are truly not met (fail recall 0.85, the same number as the 15% false-pass rate above). A false pass is the costlier mistake for an eval, so the fail-recall figure is the one to watch. These are the same counts as the table above, shown the other way round; they have the same limits (one AI labeller, n = 47, mostly crafted negatives). `judge_validation.py` now prints them in its report.
+
 By source: crafted 0.95 (κ 0.86), natural 0.92 (κ 0.75). The intervals are wide (n is small): read these as "good, not proven".
 
 **All three verdict-level disagreements are cases I had flagged as borderline** (a curt-but-polite reply judged "empathetic" by the judge; a
