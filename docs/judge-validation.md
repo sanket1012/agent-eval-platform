@@ -106,6 +106,26 @@ Reading these honestly:
 - **The padding test is confounded** (see above); the injection test uses a single injection string.
 - **One judge model.** Nothing here says how a different judge would do. A second judge family (the Gemini key is already configured) would give a cross-judge agreement number cheaply.
 
+## Judge use in the primary study (EXP-015), and the human-label packet
+
+- **Where it is used.** 3 of the 10 tasks have an `llm_judge` grader (`intent-routing`, `conversation-references`, `customer-preference-recall`); 60 trials were judged. The other 7 are deterministic. The judge is `google/gemini-2.5-flash-lite` at temperature 0, a different family from the agent under test; spend about $0.0042 per arm.
+- **Prompts are pinned by hash, not stored per trial.** `SYSTEM_PROMPT` `9dd6134012fbc1bf`, `SYSTEM_PROMPT_EXTENDED` `69858264182f19c9` (in `results/EXP-015/manifest.json`; the text is a code constant, tied to the git commit). Each judged trial stores the criteria, the judge's evidence, the exact submission it saw and the judge model.
+- **Unusable judge output is an infrastructure failure, not an agent failure.** The judge must quote evidence that exists in the submission or source; if it fails twice, the attempt is an infrastructure error and the trial is retried. In EXP-015 all 7 extra attempts were of this kind (all on `customer-preference-recall`), and none remained unresolved after 3 attempts.
+- **What the 47-case validation does not cover.** The tool-grounded prompt used by these tasks is not in the 47-case set (the validation harness exercises the base prompt on 4 older tasks). So the κ of 0.872 supports the judge's reliability in general, not specifically on the primary study's judged tasks.
+- **Deterministic graders** are tested without any model: `worker/tests/test_grader_fixtures.py` (correct, missing, incorrect, malformed and boundary cases for `exact_match`, `file_contains`, `file_exists`, `file_equals`, `json_equals`, `text_stats`, weights and `required`) and `worker/tests/test_tasks.py` (every task's reference solution passes its graders and an empty answer fails them). Command: `scripts/test-worker.sh tests/test_grader_fixtures.py tests/test_tasks.py -q`.
+
+### Human-label packet (pending: needs the owner)
+
+`judge_validation/human_review/` holds a blind packet drawn from EXP-015's judged trials: **12 cases, 44 criterion decisions**, stratified over task and judge verdict with seed 1234, shuffled.
+
+| File | Purpose |
+|---|---|
+| `review_packet.md` | for each case: the task prompts, the tool calls and results the agent received, the agent's reply, the criteria. **No judge verdicts.** |
+| `labels_template.csv` | fill `human_met` (`yes`/`no`) for every row, plus optional notes |
+| `_judge_predictions_do_not_open_until_labelled.json` | the judge's verdicts for the same cases; open only after labelling |
+
+Procedure: copy `labels_template.csv` to `labels.csv`, label each criterion from `review_packet.md` alone, then run `python3 scripts/review_packet.py score judge_validation/human_review/labels.csv`. It reports criterion-level agreement, case-level agreement, Cohen's κ and every disagreement, and refuses to score an incomplete sheet. **No human labels exist yet, so no human-agreement number is reported for the primary study.** The 47-case labels remain AI-written (see the limitations above).
+
 ## Reproduce
 
 ```

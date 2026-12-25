@@ -34,7 +34,9 @@
 
 This platform runs the same tasks under different *configs* (harness × model × settings), repeats every run because agents are not deterministic, grades each run with scripts, state checks, tool-trace checks or an LLM judge whose reliability was measured, and compares configs with confidence intervals and paired tests. Cost, latency and tokens are shown next to quality, never merged into it, and every trial's full trajectory can be opened and read.
 
-> **Headline result** (a real experiment, [docs/EXPERIMENT.md](docs/EXPERIMENT.md)): with the model held fixed (Claude Haiku 5.5), turning on Hermes memory + skills raised the pass rate from 72% to 99% (**+26.9 pp, 95% CI +10 to +44, p = 0.008**), entirely on the 8 tasks that need cross-session information, at +43% tokens and no significant dollar cost. Hermes against a plain tool-calling loop: identical on all 29 tasks, at 3× the tokens and about the same dollars. The first run was found to be contaminated (an agent read a skill file its config had disabled); it was fixed and rerun, and both runs are kept and described.
+> **Primary study** ([docs/EXPERIMENT_REPORT.md](docs/EXPERIMENT_REPORT.md), data in [results/EXP-015/](results/EXP-015/)): same model (Claude Haiku 5.5), memory and skills off, ten document and customer-workflow tasks, **minimal harness vs Hermes, 10 trials per task per arm = 200 trials**. Task success **94% vs 92%** (Hermes minus minimal **-2 pp**, 95% CI [-8, 0], p = 1.0): **no detectable harness effect**. Nine of ten tasks were solved 10/10 by both arms; the only difference is one task (`customer-preference-recall`, 40% vs 20%) and it is within noise. Hermes was about 22% cheaper per trial (prompt-cache reads) and about 56% slower; total spend $0.17 ([docs/COST_ANALYSIS.md](docs/COST_ANALYSIS.md)). A null result, reported as one. The protocol and the rule for choosing trace cases were committed before any outcome was read.
+
+> **Earlier real experiment** ([docs/EXPERIMENT.md](docs/EXPERIMENT.md)): with the model held fixed (Claude Haiku 5.5), turning on Hermes memory + skills raised the pass rate from 72% to 99% (**+26.9 pp, 95% CI +10 to +44, p = 0.008**), entirely on the 8 tasks that need cross-session information, at +43% tokens and no significant dollar cost. Hermes against a plain tool-calling loop: identical on all 29 tasks, at 3× the tokens and about the same dollars. The first run was found to be contaminated (an agent read a skill file its config had disabled); it was fixed and rerun, and both runs are kept and described. EXP-013 (Hermes + Haiku vs minimal + Llama 8B, 80% vs 20%) changed model and harness together and is descriptive only.
 
 ## Demo video
 
@@ -130,7 +132,7 @@ An agent is judged on more than "did it get the answer". Each level below has it
 
 **Failures are told apart.** A wrong answer or a missing file is an **agent failure**. A broken grader configuration is a **configuration error**. A provider outage, an unusable judge reply or a crashed runner is an **infrastructure failure**. Agent success leaves infrastructure failures out; end-to-end success counts them as failures; both are shown ([docs/success-and-state.md](docs/success-and-state.md)).
 
-**The task suite** (40 tasks in [tasks/](tasks/), plain YAML):
+**The task suite** (50 tasks in [tasks/](tasks/), plain YAML; a clean checkout seeds all of them):
 
 | Category | Tasks | What they probe |
 |---|---|---|
@@ -142,8 +144,11 @@ An agent is judged on more than "did it get the answer". Each level below has it
 | `exact-match` | 4 | One correct answer behind a trap (log counting, filtered group-by, recursive search) |
 | `skill` | 4 | Need a skill file to be installed and invoked |
 | `tool-use` | 3 | Mock tools: look up, refund, cancel. `cancel-order-state` is graded on outcome, trajectory and reply independently |
+| business workflow | 10 | The primary study's suite: invoice and master-data extraction, cross-document validation, policy rules, intent routing, multi-turn reference and preference tasks, conditional and recovery workflows. Each has a reference solution that passes its graders |
 
-The experiments reported in this repo ran the original 29 tasks; the rest were added later.
+The memory/skills experiments ran the original 29 tasks; the primary study ran the ten business-workflow tasks.
+
+**Sessions.** The phases of a multi-phase task are separate sessions by default (only memory carries over, the workspace is reset), which is what the memory tasks need. A task that is one conversation sets `session: shared`: earlier messages, tool calls and results are passed on to each phase and the workspace is kept ([DESIGN §4](docs/DESIGN.md)).
 
 ## Quick start
 
@@ -204,16 +209,25 @@ cd ui && npx vitest run && npm run build
 ```
 `worker/tests/test_judge_real.py` and the judge-validation run call real models (about $0.06) and are not part of the default run.
 
+### Reproduce the primary study's exports
+
+```bash
+python3 scripts/make_results.py EXP-015 minimal-haiku-base results/EXP-015      # manifest, summary, per-trial CSV, per-task CSV
+python3 scripts/review_packet.py make EXP-015                                   # blind human-label packet for the judge
+python3 scripts/review_packet.py score judge_validation/human_review/labels.csv  # agreement after the labels are filled in
+```
+
 ## Repository map
 
 ```
 api/            NestJS: tasks/configs/experiments, queue rows, statistics (src/stats.ts), analysis API
 worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal, OpenAI Agents SDK), graders, model catalog
 ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector (served by nginx on :8080)
-tasks/          the 40 sample tasks (YAML; the reported experiments used the original 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
+tasks/          the 50 tasks (YAML)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
 db/migrations/  schema + sample results (gz)         scripts/   test runners, export-results.sh, failure analysis, pilot/N analysis
-judge_validation/  labelled cases and results for the LLM judge
+judge_validation/  labelled cases and results for the LLM judge; human_review/ = the blind packet awaiting independent labels
+results/        exported evidence of the primary study (manifest, summary, per-trial CSV, traces); scripts/make_results.py regenerates it
 docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
 ```
 
@@ -222,7 +236,9 @@ docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judg
 - [docs/media/app-tour.mp4](docs/media/app-tour.mp4): the application tour video
 - [docs/SYSTEM_DESIGN.html](docs/SYSTEM_DESIGN.html): **step-by-step walkthrough** (open in a browser): one page per topic with a plain-language summary, diagrams, and the real code with file and line numbers. Start here to understand what does what
 - [docs/DESIGN.md](docs/DESIGN.md): architecture, adapter interfaces, data model, isolation and reproduction, graders, statistics and choice of N, **known limits**, **cost formula and actual spend**, assumptions
-- [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the real experiment: hypotheses, setup, results with intervals, inspected trajectories, conclusion
+- [docs/EXPERIMENT_REPORT.md](docs/EXPERIMENT_REPORT.md): **the primary study** (minimal vs Hermes, same model, 200 trials): protocol, results, tool metrics, traces, limits
+- [docs/COST_ANALYSIS.md](docs/COST_ANALYSIS.md): cost formula, estimate against recorded spend, cost per trial and per pass
+- [docs/EXPERIMENT.md](docs/EXPERIMENT.md): the earlier memory/skills experiment: hypotheses, setup, results with intervals, inspected trajectories, conclusion
 - [docs/success-and-state.md](docs/success-and-state.md): what "success" means, success rates, failure classes, grader validation, stateful mock tools
 - [docs/llm-judge.md](docs/llm-judge.md): judge dimensions, criteria, grounding and how a judge grader decides
 - [docs/extending.md](docs/extending.md): adding tasks, mock tools, harnesses, models and graders

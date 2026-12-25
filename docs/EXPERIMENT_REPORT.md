@@ -1,15 +1,19 @@
 # Experiment report: harness effect on document intelligence and customer workflow tasks
 
-> **Status: protocol written and committed before any result of this experiment was read.** The results sections below are filled in afterwards
-> from the exported data in [`results/`](../results/). Anything under "Results" that is not backed by a file there is a bug in this report.
+> **Order of work.** Sections 1 to 4 (question, design, analysis plan, the trace-case rule) were committed in `2aed361` while the run was still
+> in progress and before any outcome was read. Sections 5 onward were written afterwards from the files in [`results/EXP-015/`](../results/EXP-015/).
+> Every number below is copied from those files; the commands to regenerate them are in section 4.
 
 ## 1. Question and hypothesis (recorded before launch)
 
 **Question.** Holding the model (Claude Haiku 5.5) and the ten-task suite fixed, does the **Hermes** harness change task success, tool behaviour, cost or
 reliability relative to the **minimal** harness?
 
-**Hypothesis.** The harness can change task success and tool trajectory even with an identical LLM. Direction and magnitude are empirical, and a null
-result is an acceptable outcome. (The same text is stored in the experiment record, `hypothesis` field.)
+**Hypothesis, verbatim as stored on the experiment record at launch** (`results/EXP-015/manifest.json`, `experiment.hypothesis`):
+
+> Harness effect on document intelligence and customer workflow tasks. Question: holding the model (Claude Haiku 5.5) and the ten-task suite fixed, does the Hermes harness change task success, tool behaviour, cost or reliability relative to the minimal harness? Hypothesis (recorded before launch): the harness can change task success and tool trajectory even with an identical LLM; direction and magnitude are empirical, and a null result is acceptable. Control (arm A): minimal-haiku-base@v1. Treatment (arm B): hermes-haiku-base@v1. Memory and skills are off in both; temperature 0. Primary metric: task success macro-averaged over the ten tasks, treatment minus control in percentage points, paired by task. Planned N: 10 independent trials per task per arm = 200 trials. The two configs differ only in harness (name aside). Inherent harness differences (system prompt, tool schemas, context handling, retry policy) are part of the treatment.
+
+*(The first draft of this section, committed in `2aed361` before the results were read, paraphrased this text; the stored wording above is the authoritative one and says the same thing.)*
 
 **Primary metric.** Task success, macro-averaged over the ten tasks (each task's pass rate over its scored trials, then the mean over tasks), as the paired
 difference *treatment minus control* in percentage points (pp).
@@ -88,4 +92,153 @@ written by `scripts/make_results.py` into `results/EXP-015/manifest.json`. Regen
 python3 scripts/make_results.py EXP-015 minimal-haiku-base results/EXP-015
 ```
 
-*(Sections 5 onwards, results, per-task table, tool metrics, cost, trace cases, historical evidence, conclusion and limits, are added after the run.)*
+## 5. What ran
+
+| | |
+|---|---|
+| Experiment | **EXP-015**, id `99313c72-721e-4ff8-8872-94ec4f1e3459` |
+| Trials | 200 planned, 200 finished (`done`), 0 infrastructure errors, 100 per arm |
+| Attempts | 207 (minimal 103, Hermes 104). Five trials needed more than one attempt; every one of the 7 extra attempts was a **judge-evidence** failure (the grading model returned evidence that was not a quote from the submission), none was an agent or provider failure |
+| Code | git `f75449a` plus later docs/scripts; Hermes image pinned in `worker/Dockerfile` (digest in the manifest) |
+| Task hashes | `invoice-kv-extraction-001` `7b1d595af22b223f`, `multi-item-invoice` `90a91f16cd4ae427`, `master-data-extraction` `c9be64a56df1e0b7`, `cross-document-validation` `de26d9d23212de5f`, `policy-validation-skill` `fd2bacc07b45bc9b`, `intent-routing` `c4eff8398629633b`, `conversation-references` `85aebf4fc5d3a675`, `conditional-payment-workflow` `8f34fb335dabe97d`, `uncertain-delivery-recovery` `f6ff5c891525c35d`, `customer-preference-recall` `d8f3b78909160038` |
+| Config hashes | minimal `33788fbff880aa95`, Hermes `905949ef9943bde8` |
+
+A retry re-runs the whole trial (the agent as well as the grader), so a judge failure on an attempt gives the agent a fresh sample. The trigger is the judge's
+output format, not the agent's result, so it does not favour either arm, but it is a resample and all 7 happened on the one judged, multi-turn task
+(`customer-preference-recall`: Hermes 3 trials, minimal 2).
+
+## 6. Primary result
+
+| | Minimal (A, control) | Hermes (B, treatment) | B minus A |
+|---|---|---|---|
+| Task success, macro over 10 tasks | **94%** (94 of 100 trials) | **92%** (92 of 100) | **-2 pp**, 95% CI **[-8, 0] pp** |
+| Paired sign-flip test | | | p = 1.0 (1 of 10 tasks differs) |
+| McNemar on per-task majority | | | 0 vs 0 discordant tasks, p = 1.0 |
+| Verdict (platform rule) | | | **within noise** |
+| End-to-end success (infra errors counted as failures) | 94% | 92% | same, there were no infrastructure errors |
+| Mean score | 0.990 | 0.993 | +0.004 |
+
+**Reading it.** This is a null result, and mostly an uninformative one. Nine of the ten tasks were solved 10 of 10 by **both** arms, so on those nine the
+suite cannot tell the harnesses apart (a ceiling effect); all of the difference comes from one task. The interval's upper end sitting exactly at 0 is a
+by-product of having a single informative task (a resample that omits it gives exactly 0), not evidence of a one-sided effect; the platform itself warns that an
+interval built from one informative task covers less than 95%. The right summary is: **no detectable harness effect on task success at this task
+difficulty; the only observed difference (customer-preference-recall, 40% vs 20%) is one task with 10 trials per arm and is not statistically
+distinguishable from chance** (per-task delta -20 pp, CI [-52, +19] pp). Absence of a detected difference is not evidence that the harnesses are equivalent.
+
+## 7. Per task
+
+Success rate over 10 trials per arm, from `results/EXP-015/per_task.csv`.
+
+| Task | Minimal | Hermes | Mean score (min / Herm) |
+|---|---|---|---|
+| invoice-kv-extraction-001 | 10/10 | 10/10 | 1.00 / 1.00 |
+| multi-item-invoice | 10/10 | 10/10 | 1.00 / 1.00 |
+| master-data-extraction | 10/10 | 10/10 | 1.00 / 1.00 |
+| cross-document-validation | 10/10 | 10/10 | 1.00 / 1.00 |
+| policy-validation-skill | 10/10 | 10/10 | 1.00 / 1.00 |
+| intent-routing | 10/10 | 10/10 | 1.00 / 1.00 |
+| conversation-references | 10/10 | 10/10 | 1.00 / 1.00 |
+| conditional-payment-workflow | 10/10 | 10/10 | 1.00 / 1.00 |
+| uncertain-delivery-recovery | 10/10 | 10/10 | 1.00 / 1.00 |
+| **customer-preference-recall** | **4/10** | **2/10** | 0.896 / 0.933 |
+
+Both arms land at the ceiling on nine tasks. A harder or more varied suite would be needed to detect a harness effect that is smaller than the task
+difficulty spread; this study cannot say anything about such effects.
+
+## 8. Tool use and trajectory (exploratory; 6 tasks with mock tools, 60 trials per arm)
+
+| Metric (numerator / denominator) | Minimal | Hermes |
+|---|---|---|
+| Outcome passed (final answer and state) | 58 / 60 (96.7%) | 60 / 60 (100%) |
+| Trajectory passed (tool trace grader) | 54 / 60 (90.0%) | 52 / 60 (86.7%) |
+| Selection precision | 150 / 150 | 150 / 150 |
+| Selection recall | 150 / 150 | 150 / 150 |
+| Argument accuracy | 148 / 150 (98.7%) | 150 / 150 |
+| Sequence compliance | 150 / 150 | 150 / 150 |
+| Unnecessary calls | 8 / 156 (5.1%) | 8 / 158 (5.1%) |
+| Forbidden calls | 0 / 126 | 0 / 128 |
+| Invalid (schema-failing) calls | 0 / 156 | 0 / 158 |
+
+N/A cases: the four extraction/validation tasks have no tools, so every tool metric is N/A there (0 tool calls, shown as such in the export, not as 0%);
+sequence compliance is N/A for tasks with an unordered or single-step expectation.
+
+**Outcome versus trajectory.** The two arms fail in opposite ways, and the separate outcome and trajectory fields are what show it: Hermes got every
+*final answer* right (60/60) but failed the trajectory check in 8 trials; minimal got 2 final answers wrong. All 16 unnecessary calls (8 per arm) are in
+`customer-preference-recall`.
+
+## 9. Cost, latency and tokens (the platform's recorded values; judge spend separate)
+
+| | Minimal | Hermes |
+|---|---|---|
+| Agent spend, 100 trials | $0.0912 | $0.0709 |
+| Cost per trial / per passed trial | $0.00091 / $0.00097 | $0.00071 / $0.00077 |
+| Judge spend (30 judged trials each) | $0.0042 | $0.0042 |
+| Latency per trial, mean / p50 / p95 | 6.2 s / 6.1 s / 12.1 s | 9.7 s / 10.0 s / 14.4 s |
+| Input tokens (incl. cached) / output tokens, total | 503,523 / 81,677 | 1,602,000 / 69,378 |
+| Cache-read tokens | 0 reported | 1,426,437 |
+| API calls per trial | 3.81 | 3.76 |
+
+Total experiment spend about **$0.17** (agent $0.162 plus judge $0.008). Hermes was about 22% cheaper per trial and about 56% slower per trial. The cost
+gap comes from prompt caching: Hermes reports 1.43 M cache-read tokens (billed at a tenth of the input price), minimal reports none. Whether minimal's provider
+calls were simply not cached, or were cached and not reported, is **not established** (missing telemetry is stored as 0; see `docs/DESIGN.md` §8). Details,
+estimate versus actual and reduction options are in `docs/COST_ANALYSIS.md`.
+
+## 10. Trace cases (selected by the rule in section 3, then read)
+
+Redacted trial references; open them in the UI under EXP-015 or via `GET /trials/<id>`.
+
+**Case 1, largest paired divergence: `customer-preference-recall`** (the only task that differs). Hermes was the worse arm, so the case is its lowest-index
+failing trial, **index 0**, with minimal's index 0.
+
+| | Trial id | Result | What the trace shows |
+|---|---|---|---|
+| Hermes #0 | `ee6b1218-9643-4ed1-8c5a-6d8705ad6bb4` | fail, score 0.917 | In phase 0 (the customer only says "acknowledge" their preference) the agent calls `get_contact_preferences`, an unrequested lookup; it repeats the lookup in the last phase. Final answer is **correct** (draft D-700, overdue, WhatsApp, Hindi, not sent). Fails only the tool-trace grader (`max_extra_calls: 0`). |
+| Minimal #0 | `d25bcea8-2010-4636-94a9-65a85ead0f90` | fail, score 0.917 | No early lookup. In the last phase it calls `prepare_notification` with `channel: "WhatsApp", language: "Hindi"`; the mock has no response for those spellings (`no_mock_response`), it retries with `whatsapp`/`hi`, gets D-700, and reports correctly. Fails only the tool-trace grader for the extra call. |
+
+The same pattern holds across the arm: Hermes made an unrequested lookup in phase 0 in 9 of 10 trials (8 were penalised; in trial #3 the early call happened to fit the accepted profile-first order); minimal's failures are the un-normalised first call (6 of 10
+trials). In two minimal trials (#2, #4) the retry repeated the wrong spelling, the final answer said "Draft ID: none", and the outcome failed too.
+
+**Case 2 (a failure both arms share):** not shown. The lowest pooled pass rate is `customer-preference-recall` (30%), already used for case 1; the next
+lowest pooled rate is 100%, above the 50% threshold, so the rule yields no case.
+
+**Case 3 (largest tool-usage contrast):** not shown. The largest difference in mean tool calls per trial is again `customer-preference-recall` (3.6 minimal,
+3.8 Hermes), already used; every other tool task has identical mean calls per trial in both arms (conditional-payment-workflow 3.0/3.0, conversation-references
+3.0/3.0, intent-routing 2.0/2.0, master-data-extraction 2.0/2.0, uncertain-delivery-recovery 2.0/2.0), so there is no contrast to show.
+
+I did not add rule-breaking cases to look more impressive. For orientation only, two further traces were looked at **after** the results were known and are
+labelled as such: a *passing pair on the same task*, Hermes #3 `40a6c05c-2954-4f8a-af3f-895720b3a435` (profile-first order) and minimal #3
+`f8cd0315-c2fe-4ae0-a4ea-649ccf55c32a` (status-first order), both passing with three correct calls; and the *worst minimal trial*, #2
+`b9e8fc16-b6fa-409d-819d-2fb2e460177f` (score 0.583, no draft ID reported).
+
+## 11. Interpretation, with the limits attached
+
+- **Supported:** with the same model, memory and skills off, on this suite, the two harnesses are indistinguishable on task success for nine of ten tasks, and
+  the single difference is not statistically separable from chance.
+- **Observed, not tested for cause:** Hermes made an unrequested read-only lookup at the first turn of the one conversation task (9/10; 8 penalised), minimal passed
+  un-normalised arguments to the one tool whose mock only accepts normalised codes (6/10). I did not run an experiment isolating why (system prompt, tool
+  schema text, context handling are all different between the harnesses). The cause is a hypothesis.
+- **The strict trajectory rule matters.** `customer-preference-recall` fails a trial for one extra read-only call even when the final answer is correct.
+  That is the task as frozen before the run; I did not loosen it afterwards. Under outcome-only grading Hermes would have scored 10/10 on that task and minimal
+  8/10 (`outcome_passed` in the export), i.e. the sign of the one observed difference depends on whether the extra lookup counts as a failure.
+- **Cost and speed are supported descriptively:** same task set, same trial counts, interleaved ordering; Hermes cheaper per trial because of cache
+  reads, slower per trial. Neither number has a confidence interval attached and the minimal arm's missing cache telemetry is a caveat.
+- **Not supported:** that Hermes (or minimal) is better; that the harnesses are equivalent; anything about harder tasks, longer horizons, other models, or
+  memory and skills (both off here).
+- **Limits specific to this study:** 10 tasks and one informative task; judged tasks are 3 of 10 and the judge is validated on a separate 47-case set
+  with AI-written labels (`docs/judge-validation.md`); all tools are mock fixtures; temperature 0 does not make trials deterministic (the 10 trials per cell
+  do differ); every infrastructure failure was a judge-format failure and is retried, so an agent-side provider failure rate is not estimated here;
+  provenance for judge prompt and price catalogue is in the manifest rather than in each trial row.
+
+## 12. Other experiments (descriptive context, not part of the controlled claim)
+
+| Experiment | What it compared | How to read it |
+|---|---|---|
+| **EXP-015** (this report) | Same Haiku model, harness differs only | The controlled test. Null result. |
+| EXP-013 | Hermes + Haiku vs minimal + Llama 3.1 8B, same ten tasks, 10 trials each; 80% vs 20% (+60 pp) | **Confounded**: model and harness changed together; so the +60 pp cannot be attributed to the harness. In addition, `conversation-references` and `customer-preference-recall` failed in **both** arms there because phases ran as separate sessions (fixed afterwards with `session: shared`; the corrected tasks are the ones used in EXP-015). |
+| EXP-004 | Memory and skills bundled (72.4% / 72.4% / 99.3% across three arms) | Supporting historical evidence for a different question (memory + skills together). Not a harness comparison. |
+| EXP-003 | Superseded | Not used. |
+| EXP-014 | 20-trial smoke run of the corrected tasks | Engineering check, excluded from every number here. |
+
+The EXP-013 gap and this experiment's null result are consistent with the model, not the harness, being the dominant factor in that earlier comparison. This
+experiment alone does not prove that: it varied only the harness, so it supports "no large harness effect on this suite" and says nothing about the
+model effect.

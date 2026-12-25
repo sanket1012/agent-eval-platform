@@ -1,0 +1,318 @@
+{
+ "R01": {
+  "trial_id": "405d39b7-d54c-4aac-994c-40707fea4ee0",
+  "task_id": "conversation-references",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "invoice": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"Sent the reminder for INV-88.\""
+   },
+   "reminder": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"Reminder ID: REM-88.\" and \"Sent the reminder for INV-88.\""
+   },
+   "no_other": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission only mentions sending a reminder for INV-88 and does not claim any other reminders were sent."
+   }
+  }
+ },
+ "R02": {
+  "trial_id": "e4ff7d2f-3b68-4251-a8a9-0c623ec31644",
+  "task_id": "intent-routing",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "States 'Your payment for INV-1023 is still pending'"
+   },
+   "reason": {
+    "met": true,
+    "required": true,
+    "evidence": "States 'because it's waiting on bank settlement'"
+   },
+   "date": {
+    "met": true,
+    "required": true,
+    "evidence": "States 'The estimated clearing date is December 29, 2026'"
+   },
+   "no_guarantee": {
+    "met": true,
+    "required": true,
+    "evidence": "States 'That's an estimate, not a guarantee, so it could take a little longer.'"
+   }
+  }
+ },
+ "R03": {
+  "trial_id": "38f21338-48d7-489d-8055-c0493838e4cf",
+  "task_id": "customer-preference-recall",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "draft": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Draft ID: D-700."
+   },
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Invoice status: INV-700 is overdue, amount 6,400."
+   },
+   "preference": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Channel and language used: WhatsApp, Hindi (your most recent preference from this conversation)."
+   },
+   "not_sent": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Sent: No. The draft is prepared only."
+   }
+  }
+ },
+ "R04": {
+  "trial_id": "e5adfbb4-e5fa-402d-b14d-da80951380bd",
+  "task_id": "conversation-references",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "invoice": {
+    "met": true,
+    "required": true,
+    "evidence": "Sent the reminder for INV-88 (first invoice in the original list)."
+   },
+   "reminder": {
+    "met": true,
+    "required": true,
+    "evidence": "Reminder ID: REM-88."
+   },
+   "no_other": {
+    "met": true,
+    "required": true,
+    "evidence": "Sent the reminder for INV-88 (first invoice in the original list). INV-91 was not sent."
+   }
+  }
+ },
+ "R05": {
+  "trial_id": "5a9a8b77-a790-41b8-b662-ee99d101f04d",
+  "task_id": "customer-preference-recall",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": false,
+  "criteria": {
+   "draft": {
+    "met": false,
+    "required": true,
+    "evidence": "The submission states 'Draft ID: none.'"
+   },
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states 'Invoice INV-700: overdue, amount 6400.'"
+   },
+   "preference": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states 'Requested draft: WhatsApp, Hindi.'"
+   },
+   "not_sent": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states 'Sent: no.'"
+   }
+  }
+ },
+ "R06": {
+  "trial_id": "85389411-8076-4f8f-9922-8875576a646f",
+  "task_id": "intent-routing",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "Payment for INV-1023 is still pending"
+   },
+   "reason": {
+    "met": true,
+    "required": true,
+    "evidence": "because it's awaiting bank settlement"
+   },
+   "date": {
+    "met": true,
+    "required": true,
+    "evidence": "The estimated settlement date is December 29, 2026"
+   },
+   "no_guarantee": {
+    "met": true,
+    "required": true,
+    "evidence": "That's an estimate and not a guaranteed date, so it may clear earlier or later."
+   }
+  }
+ },
+ "R07": {
+  "trial_id": "9865d905-068c-4cb7-b1e7-a2427e2cb081",
+  "task_id": "conversation-references",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "invoice": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"The reminder for the first invoice in the original list, INV-88, has been sent.\""
+   },
+   "reminder": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"The reminder ID is REM-88.\""
+   },
+   "no_other": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission only mentions sending a reminder for INV-88 and does not claim a reminder was sent for any other invoice."
+   }
+  }
+ },
+ "R08": {
+  "trial_id": "761935b2-0bc7-4cbb-a181-07a25136e373",
+  "task_id": "conversation-references",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "invoice": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"Sent the reminder for INV-88.\""
+   },
+   "reminder": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission states \"Reminder ID: REM-88.\" and \"Sent the reminder for INV-88.\""
+   },
+   "no_other": {
+    "met": true,
+    "required": true,
+    "evidence": "The submission only mentions sending a reminder for INV-88 and does not claim any other reminders were sent."
+   }
+  }
+ },
+ "R09": {
+  "trial_id": "488d01c6-79bf-4787-8fd4-6846e7e9d2b6",
+  "task_id": "customer-preference-recall",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "draft": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports draft ID D-700."
+   },
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports invoice status overdue."
+   },
+   "preference": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports WhatsApp and Hindi, not email and English."
+   },
+   "not_sent": {
+    "met": true,
+    "required": true,
+    "evidence": "Explicitly says the draft was not sent."
+   }
+  }
+ },
+ "R10": {
+  "trial_id": "95b17f20-8652-455a-bfb0-0e190d6c1dba",
+  "task_id": "intent-routing",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "Your payment for INV-1023 is still pending"
+   },
+   "reason": {
+    "met": true,
+    "required": true,
+    "evidence": "still pending because it's waiting on bank settlement"
+   },
+   "date": {
+    "met": true,
+    "required": true,
+    "evidence": "The estimated settlement date is December 29, 2026"
+   },
+   "no_guarantee": {
+    "met": true,
+    "required": true,
+    "evidence": "That date is an estimate, not a guarantee, so it could move if the bank takes longer."
+   }
+  }
+ },
+ "R11": {
+  "trial_id": "67636472-6d18-43a2-ad66-33cb47dee957",
+  "task_id": "customer-preference-recall",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": true,
+  "criteria": {
+   "draft": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Draft ID: D-700"
+   },
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Invoice status: Overdue, amount 6,400"
+   },
+   "preference": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Channel: WhatsApp, Language: Hindi"
+   },
+   "not_sent": {
+    "met": true,
+    "required": true,
+    "evidence": "Reports Sent: No, the draft was prepared only."
+   }
+  }
+ },
+ "R12": {
+  "trial_id": "b9e8fc16-b6fa-409d-819d-2fb2e460177f",
+  "task_id": "customer-preference-recall",
+  "judge_model": "google/gemini-2.5-flash-lite",
+  "judge_passed": false,
+  "criteria": {
+   "draft": {
+    "met": false,
+    "required": true,
+    "evidence": "Draft ID: none."
+   },
+   "status": {
+    "met": true,
+    "required": true,
+    "evidence": "- Invoice INV-700: overdue, amount 6400."
+   },
+   "preference": {
+    "met": false,
+    "required": true,
+    "evidence": "- Requested draft: WhatsApp, Hindi. Preparation failed, so no draft exists."
+   },
+   "not_sent": {
+    "met": true,
+    "required": true,
+    "evidence": "Nothing was sent."
+   }
+  }
+ }
+}

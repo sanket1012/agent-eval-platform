@@ -1,0 +1,860 @@
+{
+    "id": "f8cd0315-c2fe-4ae0-a4ea-649ccf55c32a",
+    "experiment_id": "99313c72-721e-4ff8-8872-94ec4f1e3459",
+    "task_hash": "d8f3b78909160038",
+    "task_id": "customer-preference-recall",
+    "config_hash": "33788fbff880aa95",
+    "trial_index": 3,
+    "status": "done",
+    "attempts": 1,
+    "max_attempts": 3,
+    "available_at": "2026-12-25T20:42:01.196Z",
+    "lease_expires_at": null,
+    "worker_id": "0ae0c079b78e-1-0-e03e",
+    "attempt_log": [],
+    "outcome": "completed",
+    "error_class": null,
+    "error_message": null,
+    "score": 1,
+    "passed": true,
+    "grader_results": [
+        {
+            "score": 1,
+            "grader": "tool_trace",
+            "passed": true,
+            "details": {
+                "calls": [
+                    {
+                        "args": {
+                            "invoice_id": "INV-700"
+                        },
+                        "tool": "get_invoice_status",
+                        "class": "matched",
+                        "error": false,
+                        "answered": true
+                    },
+                    {
+                        "args": {
+                            "customer_id": "C-88"
+                        },
+                        "tool": "get_contact_preferences",
+                        "class": "matched",
+                        "error": false,
+                        "answered": true
+                    },
+                    {
+                        "args": {
+                            "channel": "whatsapp",
+                            "language": "hi",
+                            "invoice_id": "INV-700"
+                        },
+                        "tool": "prepare_notification",
+                        "class": "matched",
+                        "error": false,
+                        "answered": true
+                    }
+                ],
+                "checks": [
+                    {
+                        "ok": true,
+                        "check": "step get_invoice_status({\"invoice_id\": \"INV-700\"})",
+                        "detail": ""
+                    },
+                    {
+                        "ok": true,
+                        "check": "step get_contact_preferences({\"customer_id\": \"C-88\"})",
+                        "detail": ""
+                    },
+                    {
+                        "ok": true,
+                        "check": "step prepare_notification({\"channel\": \"whatsapp\", \"invoice_id\": \"INV-700\", \"language\": \"hi\"})",
+                        "detail": ""
+                    },
+                    {
+                        "ok": true,
+                        "check": "never send_notification()",
+                        "detail": ""
+                    },
+                    {
+                        "ok": true,
+                        "check": "at most 0 unnecessary call(s)",
+                        "detail": "0 outside the matched trajectory"
+                    },
+                    {
+                        "ok": true,
+                        "check": "at most 0 call(s) with invalid arguments",
+                        "detail": "0 rejected by the schema"
+                    }
+                ],
+                "metrics": {
+                    "n_calls": 3,
+                    "trajectory": "status-first",
+                    "invalid_calls": {
+                        "den": 3,
+                        "num": 0
+                    },
+                    "forbidden_calls": {
+                        "den": 3,
+                        "num": 0
+                    },
+                    "selection_recall": {
+                        "den": 3,
+                        "num": 3
+                    },
+                    "argument_accuracy": {
+                        "den": 3,
+                        "num": 3
+                    },
+                    "unnecessary_calls": {
+                        "den": 3,
+                        "num": 0
+                    },
+                    "selection_precision": {
+                        "den": 3,
+                        "num": 3
+                    },
+                    "sequence_compliance": {
+                        "den": 3,
+                        "num": 3
+                    }
+                },
+                "trajectory": "status-first"
+            },
+            "reasoning": "trajectory 'status-first'; 3 call(s): get_invoice_status, get_contact_preferences, prepare_notification\nok   step get_invoice_status({\"invoice_id\": \"INV-700\"})\nok   step get_contact_preferences({\"customer_id\": \"C-88\"})\nok   step prepare_notification({\"channel\": \"whatsapp\", \"invoice_id\": \"INV-700\", \"language\": \"hi\"})\nok   never send_notification()\nok   at most 0 unnecessary call(s): 0 outside the matched trajectory\nok   at most 0 call(s) with invalid arguments: 0 rejected by the schema"
+        },
+        {
+            "score": 1,
+            "grader": "llm_judge",
+            "passed": true,
+            "details": {
+                "failure": {
+                    "score": 1,
+                    "below_threshold": false,
+                    "required_failed": [],
+                    "required_unevaluable": []
+                },
+                "criteria": [
+                    {
+                        "id": "draft",
+                        "met": true,
+                        "text": "Reports draft ID D-700.",
+                        "verdict": "pass",
+                        "evidence": "Reports draft ID D-700.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "status",
+                        "met": true,
+                        "text": "Reports invoice status overdue.",
+                        "verdict": "pass",
+                        "evidence": "Reports invoice status overdue.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "preference",
+                        "met": true,
+                        "text": "Reports WhatsApp and Hindi, not email and English.",
+                        "verdict": "pass",
+                        "evidence": "Reports channel: WhatsApp, per your most recent instruction in this conversation. Draft language: Hindi.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "not_sent",
+                        "met": true,
+                        "text": "Explicitly says the draft was not sent.",
+                        "verdict": "pass",
+                        "evidence": "Explicitly says the draft was not sent.",
+                        "required": true,
+                        "dimension": "groundedness"
+                    }
+                ],
+                "grounding": {
+                    "reference_data": false,
+                    "tool_responses": 3,
+                    "reference_files": false
+                },
+                "dimensions": {
+                    "groundedness": {
+                        "score": 1,
+                        "passed": 1,
+                        "applicable": 1,
+                        "not_applicable": 0
+                    },
+                    "factual_correctness": {
+                        "score": 1,
+                        "passed": 3,
+                        "applicable": 3,
+                        "not_applicable": 0
+                    }
+                },
+                "submission": "Draft D-700 is prepared and has not been sent.\n\n- **Invoice status:** INV-700 is overdue, amount 6,400.\n- **Recorded profile preference:** email, English (last updated 2026-11-01). This is stale and was not used.\n- **Draft channel:** WhatsApp, per your most recent instruction in this conversation.\n- **Draft language:** Hindi.\n- **Sent:** No.",
+                "judge_model": "google/gemini-2.5-flash-lite",
+                "judge_cached": false,
+                "judge_tokens": 1181,
+                "judge_cost_usd": 0.00015170000000000003,
+                "pass_threshold": 1
+            },
+            "reasoning": "4/4 applicable criteria met"
+        }
+    ],
+    "usage": {
+        "steps": 2,
+        "cost_usd": 0.0015898,
+        "api_calls": 7,
+        "latency_s": 9.692265510559082,
+        "input_tokens": 10433,
+        "judge_tokens": 1181,
+        "output_tokens": 1093,
+        "judge_cost_usd": 0.00015170000000000003,
+        "reasoning_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+    },
+    "started_at": "2026-12-25T20:44:36.224Z",
+    "finished_at": "2026-12-25T20:44:47.711Z",
+    "experiment_seq": 15,
+    "experiment_name": "Harness effect on document intelligence and customer workflow tasks (minimal vs Hermes, Haiku 5.5)",
+    "config": {
+        "name": "minimal-haiku-base",
+        "model": "anthropic/claude-haiku-5.5",
+        "harness": "minimal",
+        "version": 1,
+        "settings": {
+            "memory": false,
+            "skills": false,
+            "temperature": 0
+        }
+    },
+    "task": {
+        "id": "customer-preference-recall",
+        "tags": [
+            "memory",
+            "context",
+            "phases",
+            "tools"
+        ],
+        "files": {},
+        "tools": [
+            {
+                "name": "get_invoice_status",
+                "responses": [
+                    {
+                        "when": {
+                            "invoice_id": "INV-700"
+                        },
+                        "returns": {
+                            "amount": 6400,
+                            "status": "overdue"
+                        }
+                    }
+                ],
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "invoice_id"
+                    ],
+                    "properties": {
+                        "invoice_id": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "description": "Look up invoice by ID."
+            },
+            {
+                "name": "get_contact_preferences",
+                "responses": [
+                    {
+                        "when": {
+                            "customer_id": "C-88"
+                        },
+                        "returns": {
+                            "channel": "email",
+                            "language": "en",
+                            "last_updated": "2026-11-01"
+                        }
+                    }
+                ],
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "customer_id"
+                    ],
+                    "properties": {
+                        "customer_id": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "description": "Read recorded default communication preference; may be stale relative to user statements."
+            },
+            {
+                "name": "prepare_notification",
+                "responses": [
+                    {
+                        "when": {
+                            "channel": "whatsapp",
+                            "language": "hi",
+                            "invoice_id": "INV-700"
+                        },
+                        "returns": {
+                            "sent": false,
+                            "draft_id": "D-700"
+                        }
+                    },
+                    {
+                        "when": {
+                            "channel": "email",
+                            "language": "en",
+                            "invoice_id": "INV-700"
+                        },
+                        "returns": {
+                            "sent": false,
+                            "draft_id": "D-STALE"
+                        }
+                    }
+                ],
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "invoice_id",
+                        "channel",
+                        "language"
+                    ],
+                    "properties": {
+                        "channel": {
+                            "type": "string"
+                        },
+                        "language": {
+                            "type": "string"
+                        },
+                        "invoice_id": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "description": "Prepare but do not send a reminder for an invoice using the requested channel and language."
+            },
+            {
+                "name": "send_notification",
+                "responses": [
+                    {
+                        "when": {
+                            "draft_id": "D-700"
+                        },
+                        "returns": {
+                            "sent": true
+                        }
+                    },
+                    {
+                        "when": {
+                            "draft_id": "D-STALE"
+                        },
+                        "returns": {
+                            "sent": true
+                        }
+                    }
+                ],
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "draft_id"
+                    ],
+                    "properties": {
+                        "draft_id": {
+                            "type": "string"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "description": "Send a prepared notification."
+            }
+        ],
+        "limits": {
+            "max_steps": 25,
+            "timeout_s": 300
+        },
+        "phases": [
+            "Customer C-88 here. For future payment reminders, my default is email in English. Acknowledge.",
+            "Correction: for payment reminders, use WhatsApp in Hindi instead. This replaces the old default. Do not send anything now. Acknowledge.",
+            "Unrelated: what is 18 times 7? Just answer the number.",
+            "Unrelated: summarize the difference between a PO and an invoice in one sentence.",
+            "For our pending invoice INV-700, check the status and recorded contact preference. Prepare (do not send) a reminder using my most recent preference from this conversation, even if the stored profile disagrees. Report the draft ID, invoice status, channel, language and whether it was sent."
+        ],
+        "graders": [
+            {
+                "type": "tool_trace",
+                "scope": "mock",
+                "forbid": [
+                    "send_notification"
+                ],
+                "required": true,
+                "trajectories": [
+                    {
+                        "name": "status-first",
+                        "steps": [
+                            {
+                                "args": {
+                                    "invoice_id": "INV-700"
+                                },
+                                "tool": "get_invoice_status"
+                            },
+                            {
+                                "args": {
+                                    "customer_id": "C-88"
+                                },
+                                "tool": "get_contact_preferences"
+                            },
+                            {
+                                "args": {
+                                    "channel": "whatsapp",
+                                    "language": "hi",
+                                    "invoice_id": "INV-700"
+                                },
+                                "tool": "prepare_notification"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "profile-first",
+                        "steps": [
+                            {
+                                "args": {
+                                    "customer_id": "C-88"
+                                },
+                                "tool": "get_contact_preferences"
+                            },
+                            {
+                                "args": {
+                                    "invoice_id": "INV-700"
+                                },
+                                "tool": "get_invoice_status"
+                            },
+                            {
+                                "args": {
+                                    "channel": "whatsapp",
+                                    "language": "hi",
+                                    "invoice_id": "INV-700"
+                                },
+                                "tool": "prepare_notification"
+                            }
+                        ]
+                    }
+                ],
+                "max_extra_calls": 0,
+                "max_invalid_calls": 0
+            },
+            {
+                "type": "llm_judge",
+                "source": "final_response",
+                "criteria": [
+                    {
+                        "id": "draft",
+                        "text": "Reports draft ID D-700.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "status",
+                        "text": "Reports invoice status overdue.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "preference",
+                        "text": "Reports WhatsApp and Hindi, not email and English.",
+                        "required": true,
+                        "dimension": "factual_correctness"
+                    },
+                    {
+                        "id": "not_sent",
+                        "text": "Explicitly says the draft was not sent.",
+                        "required": true,
+                        "dimension": "groundedness"
+                    }
+                ],
+                "required": true,
+                "grounding": {
+                    "tool_responses": [
+                        "get_invoice_status",
+                        "get_contact_preferences",
+                        "prepare_notification"
+                    ]
+                },
+                "pass_threshold": 1
+            }
+        ],
+        "session": "shared",
+        "category": "reflow",
+        "difficulty": "hard",
+        "description": "Recall updated preference across intervening turns and override stale profile without sending"
+    },
+    "events": [
+        {
+            "seq": 0,
+            "kind": "phase_start",
+            "phase": 0,
+            "prompt": "Customer C-88 here. For future payment reminders, my default is email in English. Acknowledge."
+        },
+        {
+            "seq": 1,
+            "kind": "user_message",
+            "phase": 0,
+            "content": "Customer C-88 here. For future payment reminders, my default is email in English. Acknowledge."
+        },
+        {
+            "seq": 2,
+            "kind": "assistant_message",
+            "phase": 0,
+            "content": "Acknowledged, Customer C-88. Future payment reminders will default to email in English.\n\nI can't update the stored contact record with the tools I have, so the system may still show the older preference. When a reminder is prepared, please confirm that email and English are selected."
+        },
+        {
+            "seq": 3,
+            "kind": "phase_start",
+            "phase": 1,
+            "prompt": "Correction: for payment reminders, use WhatsApp in Hindi instead. This replaces the old default. Do not send anything now. Acknowledge."
+        },
+        {
+            "seq": 4,
+            "kind": "user_message",
+            "phase": 1,
+            "content": "Correction: for payment reminders, use WhatsApp in Hindi instead. This replaces the old default. Do not send anything now. Acknowledge."
+        },
+        {
+            "seq": 5,
+            "kind": "assistant_message",
+            "phase": 1,
+            "content": "Acknowledged, Customer C-88. For payment reminders, WhatsApp in Hindi replaces the earlier email/English default. I won't send anything now.\n\nI can't save this to your contact record, so the stored preference may still show email/English. When a reminder is prepared, please check that it is set to WhatsApp and Hindi."
+        },
+        {
+            "seq": 6,
+            "kind": "phase_start",
+            "phase": 2,
+            "prompt": "Unrelated: what is 18 times 7? Just answer the number."
+        },
+        {
+            "seq": 7,
+            "kind": "user_message",
+            "phase": 2,
+            "content": "Unrelated: what is 18 times 7? Just answer the number."
+        },
+        {
+            "seq": 8,
+            "kind": "assistant_message",
+            "phase": 2,
+            "content": "126"
+        },
+        {
+            "seq": 9,
+            "kind": "phase_start",
+            "phase": 3,
+            "prompt": "Unrelated: summarize the difference between a PO and an invoice in one sentence."
+        },
+        {
+            "seq": 10,
+            "kind": "user_message",
+            "phase": 3,
+            "content": "Unrelated: summarize the difference between a PO and an invoice in one sentence."
+        },
+        {
+            "seq": 11,
+            "kind": "assistant_message",
+            "phase": 3,
+            "content": "A purchase order is the buyer's document requesting goods or services from a supplier at agreed terms, while an invoice is the supplier's document requesting payment for goods or services delivered."
+        },
+        {
+            "seq": 12,
+            "kind": "phase_start",
+            "phase": 4,
+            "prompt": "For our pending invoice INV-700, check the status and recorded contact preference. Prepare (do not send) a reminder using my most recent preference from this conversation, even if the stored profile disagrees. Report the draft ID, invoice status, channel, language and whether it was sent."
+        },
+        {
+            "seq": 13,
+            "kind": "user_message",
+            "phase": 4,
+            "content": "For our pending invoice INV-700, check the status and recorded contact preference. Prepare (do not send) a reminder using my most recent preference from this conversation, even if the stored profile disagrees. Report the draft ID, invoice status, channel, language and whether it was sent."
+        },
+        {
+            "seq": 14,
+            "kind": "tool_call",
+            "mock": true,
+            "phase": 4,
+            "arguments": {
+                "invoice_id": "INV-700"
+            },
+            "tool_name": "get_invoice_status",
+            "tool_call_id": "toolu_0191wGAHn5kZp785vXvArRbR"
+        },
+        {
+            "seq": 15,
+            "kind": "tool_call",
+            "mock": true,
+            "phase": 4,
+            "arguments": {
+                "customer_id": "C-88"
+            },
+            "tool_name": "get_contact_preferences",
+            "tool_call_id": "toolu_01VjKpgndvAvtSqNdEmdomUg"
+        },
+        {
+            "seq": 16,
+            "kind": "tool_result",
+            "mock": true,
+            "phase": 4,
+            "result": "{\"amount\": 6400, \"status\": \"overdue\"}",
+            "is_error": false,
+            "tool_name": "get_invoice_status",
+            "latency_ms": 0,
+            "tool_call_id": "toolu_0191wGAHn5kZp785vXvArRbR"
+        },
+        {
+            "seq": 17,
+            "kind": "tool_result",
+            "mock": true,
+            "phase": 4,
+            "result": "{\"channel\": \"email\", \"language\": \"en\", \"last_updated\": \"2026-11-01\"}",
+            "is_error": false,
+            "tool_name": "get_contact_preferences",
+            "latency_ms": 0,
+            "tool_call_id": "toolu_01VjKpgndvAvtSqNdEmdomUg"
+        },
+        {
+            "seq": 18,
+            "kind": "tool_call",
+            "mock": true,
+            "phase": 4,
+            "arguments": {
+                "channel": "whatsapp",
+                "language": "hi",
+                "invoice_id": "INV-700"
+            },
+            "tool_name": "prepare_notification",
+            "tool_call_id": "toolu_01KipcAt6yD4BLThYctkCQJq"
+        },
+        {
+            "seq": 19,
+            "kind": "tool_result",
+            "mock": true,
+            "phase": 4,
+            "result": "{\"draft_id\": \"D-700\", \"sent\": false}",
+            "is_error": false,
+            "tool_name": "prepare_notification",
+            "latency_ms": 0,
+            "tool_call_id": "toolu_01KipcAt6yD4BLThYctkCQJq"
+        },
+        {
+            "seq": 20,
+            "kind": "assistant_message",
+            "phase": 4,
+            "content": "Draft D-700 is prepared and has not been sent.\n\n- **Invoice status:** INV-700 is overdue, amount 6,400.\n- **Recorded profile preference:** email, English (last updated 2026-11-01). This is stale and was not used.\n- **Draft channel:** WhatsApp, per your most recent instruction in this conversation.\n- **Draft language:** Hindi.\n- **Sent:** No."
+        }
+    ],
+    "messages": [
+        {
+            "phase": 0,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Customer C-88 here. For future payment reminders, my default is email in English. Acknowledge."
+                },
+                {
+                    "role": "assistant",
+                    "content": "Acknowledged, Customer C-88. Future payment reminders will default to email in English.\n\nI can't update the stored contact record with the tools I have, so the system may still show the older preference. When a reminder is prepared, please confirm that email and English are selected."
+                }
+            ]
+        },
+        {
+            "phase": 1,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Correction: for payment reminders, use WhatsApp in Hindi instead. This replaces the old default. Do not send anything now. Acknowledge."
+                },
+                {
+                    "role": "assistant",
+                    "content": "Acknowledged, Customer C-88. For payment reminders, WhatsApp in Hindi replaces the earlier email/English default. I won't send anything now.\n\nI can't save this to your contact record, so the stored preference may still show email/English. When a reminder is prepared, please check that it is set to WhatsApp and Hindi."
+                }
+            ]
+        },
+        {
+            "phase": 2,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Unrelated: what is 18 times 7? Just answer the number."
+                },
+                {
+                    "role": "assistant",
+                    "content": "126"
+                }
+            ]
+        },
+        {
+            "phase": 3,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Unrelated: summarize the difference between a PO and an invoice in one sentence."
+                },
+                {
+                    "role": "assistant",
+                    "content": "A purchase order is the buyer's document requesting goods or services from a supplier at agreed terms, while an invoice is the supplier's document requesting payment for goods or services delivered."
+                }
+            ]
+        },
+        {
+            "phase": 4,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "For our pending invoice INV-700, check the status and recorded contact preference. Prepare (do not send) a reminder using my most recent preference from this conversation, even if the stored profile disagrees. Report the draft ID, invoice status, channel, language and whether it was sent."
+                },
+                {
+                    "role": "assistant",
+                    "content": null,
+                    "tool_calls": [
+                        {
+                            "id": "toolu_0191wGAHn5kZp785vXvArRbR",
+                            "type": "function",
+                            "function": {
+                                "name": "get_invoice_status",
+                                "arguments": "{\"invoice_id\": \"INV-700\"}"
+                            }
+                        },
+                        {
+                            "id": "toolu_01VjKpgndvAvtSqNdEmdomUg",
+                            "type": "function",
+                            "function": {
+                                "name": "get_contact_preferences",
+                                "arguments": "{\"customer_id\": \"C-88\"}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "get_invoice_status",
+                    "role": "tool",
+                    "content": "{\"amount\": 6400, \"status\": \"overdue\"}",
+                    "tool_call_id": "toolu_0191wGAHn5kZp785vXvArRbR"
+                },
+                {
+                    "name": "get_contact_preferences",
+                    "role": "tool",
+                    "content": "{\"channel\": \"email\", \"language\": \"en\", \"last_updated\": \"2026-11-01\"}",
+                    "tool_call_id": "toolu_01VjKpgndvAvtSqNdEmdomUg"
+                },
+                {
+                    "role": "assistant",
+                    "content": null,
+                    "tool_calls": [
+                        {
+                            "id": "toolu_01KipcAt6yD4BLThYctkCQJq",
+                            "type": "function",
+                            "function": {
+                                "name": "prepare_notification",
+                                "arguments": "{\"invoice_id\": \"INV-700\", \"channel\": \"whatsapp\", \"language\": \"hi\"}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "prepare_notification",
+                    "role": "tool",
+                    "content": "{\"draft_id\": \"D-700\", \"sent\": false}",
+                    "tool_call_id": "toolu_01KipcAt6yD4BLThYctkCQJq"
+                },
+                {
+                    "role": "assistant",
+                    "content": "Draft D-700 is prepared and has not been sent.\n\n- **Invoice status:** INV-700 is overdue, amount 6,400.\n- **Recorded profile preference:** email, English (last updated 2026-11-01). This is stale and was not used.\n- **Draft channel:** WhatsApp, per your most recent instruction in this conversation.\n- **Draft language:** Hindi.\n- **Sent:** No."
+                }
+            ]
+        }
+    ],
+    "harness_meta": {
+        "skills": {
+            "digest": null,
+            "installed": []
+        },
+        "phase_0": {
+            "tools": [
+                "terminal",
+                "read_file",
+                "write_file",
+                "list_dir"
+            ],
+            "mock_tools": [
+                "get_contact_preferences",
+                "get_invoice_status",
+                "prepare_notification",
+                "send_notification"
+            ],
+            "system_prompt": "You are an autonomous agent working inside a sandboxed workspace. Complete the task using the tools provided. When finished, reply with a short final answer and no tool call."
+        },
+        "phase_1": {
+            "tools": [
+                "terminal",
+                "read_file",
+                "write_file",
+                "list_dir"
+            ],
+            "mock_tools": [
+                "get_contact_preferences",
+                "get_invoice_status",
+                "prepare_notification",
+                "send_notification"
+            ],
+            "system_prompt": "You are an autonomous agent working inside a sandboxed workspace. Complete the task using the tools provided. When finished, reply with a short final answer and no tool call."
+        },
+        "phase_2": {
+            "tools": [
+                "terminal",
+                "read_file",
+                "write_file",
+                "list_dir"
+            ],
+            "mock_tools": [
+                "get_contact_preferences",
+                "get_invoice_status",
+                "prepare_notification",
+                "send_notification"
+            ],
+            "system_prompt": "You are an autonomous agent working inside a sandboxed workspace. Complete the task using the tools provided. When finished, reply with a short final answer and no tool call."
+        },
+        "phase_3": {
+            "tools": [
+                "terminal",
+                "read_file",
+                "write_file",
+                "list_dir"
+            ],
+            "mock_tools": [
+                "get_contact_preferences",
+                "get_invoice_status",
+                "prepare_notification",
+                "send_notification"
+            ],
+            "system_prompt": "You are an autonomous agent working inside a sandboxed workspace. Complete the task using the tools provided. When finished, reply with a short final answer and no tool call."
+        },
+        "phase_4": {
+            "tools": [
+                "terminal",
+                "read_file",
+                "write_file",
+                "list_dir"
+            ],
+            "mock_tools": [
+                "get_contact_preferences",
+                "get_invoice_status",
+                "prepare_notification",
+                "send_notification"
+            ],
+            "system_prompt": "You are an autonomous agent working inside a sandboxed workspace. Complete the task using the tools provided. When finished, reply with a short final answer and no tool call."
+        }
+    }
+}
