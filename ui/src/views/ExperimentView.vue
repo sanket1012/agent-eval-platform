@@ -10,6 +10,7 @@ import ToolUsePanel from '../components/ToolUsePanel.vue';
 import JudgePanel from '../components/JudgePanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import MiniBar from '../components/MiniBar.vue';
+import StackBar from '../components/StackBar.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
 import HypothesisCard from '../components/HypothesisCard.vue';
@@ -33,12 +34,22 @@ const openTask = ref<string | null>(null);
 const f = ref({ config: '', task: (route.query.task as string) ?? '', status: '', verdict: '' });
 let timer: ReturnType<typeof setInterval>;
 
-// Each bar column is scaled to its largest value, so configs read against each other.
-const costMax = computed(() => {
+const resCols = [{ k: 'cost_usd', fmt: usd }, { k: 'latency_s', fmt: secs }, { k: 'tokens', fmt: compact }, { k: 'steps', fmt: (n: number) => n.toFixed(1) }] as const;
+// Each bar column is scaled to its largest value. Lower is better for all four: lowest third green, highest third red, the rest blue;
+// when the configs are within 5% of each other nothing is called best or worst.
+const costCols = computed(() => {
   const ls = analysis.value?.leaderboard ?? [];
-  const top = (f: (l: (typeof ls)[number]) => number | null | undefined) => Math.max(0, ...ls.map((l) => f(l) ?? 0));
-  return { cost: top((l) => l.cost_per_trial), time: top((l) => l.latency_s?.mean), tokens: top((l) => l.tokens_per_trial), steps: top((l) => l.steps_per_trial) };
+  const col = (f: (l: (typeof ls)[number]) => number | null | undefined) => {
+    const v = ls.map(f).filter((x): x is number => x != null);
+    return { max: Math.max(0, ...v), min: v.length ? Math.min(...v) : 0 };
+  };
+  return { cost: col((l) => l.cost_per_trial), time: col((l) => l.latency_s?.mean), tokens: col((l) => l.tokens_per_trial), steps: col((l) => l.steps_per_trial) };
 });
+const tone = (v: number | null | undefined, c: { min: number; max: number }): 'good' | 'mid' | 'bad' => {
+  if (v == null || !(c.max > 0) || c.max <= c.min * 1.05) return 'mid';
+  const t = (v - c.min) / (c.max - c.min);
+  return t <= 1 / 3 ? 'good' : t >= 2 / 3 ? 'bad' : 'mid';
+};
 const count = (s: string) => exp.value?.progress.find((p) => p.status === s)?.n ?? 0;
 const total = computed(() => exp.value?.progress.reduce((a, p) => a + p.n, 0) ?? 0);
 const running = computed(() => !!exp.value && !exp.value.cancelled && count('pending') + count('running') > 0);
@@ -120,16 +131,16 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
           <thead><tr>
             <th>Config</th>
             <th class="num" title="Average over tasks of each task's pass rate, with a 95% interval. Every task counts equally.">Pass rate (95% interval)</th>
-            <th class="num" title="Scored trials that passed, out of all scored trials">Trials passed</th>
-            <th class="num" title="Tasks the config passed in every trial / in some trials / in none">Tasks: always / sometimes / never</th>
+            <th title="Scored trials that passed, out of all scored trials">Trials passed</th>
+            <th title="Tasks the config passed in every trial (green) / in some trials (amber) / in none (red)">Tasks: always / sometimes / never</th>
             <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish. Excluded from the pass rate.">Infra errors</th>
           </tr></thead>
           <tbody>
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.harness }} · {{ l.model }}</div></td>
               <td class="num">{{ ciText(l.pass_rate) }}</td>
-              <td class="num"><b>{{ l.n_passed }}</b> / {{ l.n_done }} <span class="muted">({{ pct(l.n_done ? l.n_passed / l.n_done : null, 0) }})</span></td>
-              <td class="num"><span class="good">{{ l.task_mix.always_pass }}</span> / {{ l.task_mix.mixed }} / <span :class="{ bad: l.task_mix.always_fail }">{{ l.task_mix.always_fail }}</span> <span class="muted">of {{ l.n_tasks }}</span></td>
+              <td style="min-width: 150px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }} <span class="muted">({{ pct(l.n_done ? l.n_passed / l.n_done : null, 0) }})</span></MiniBar></td>
+              <td style="min-width: 190px"><StackBar :segments="[{ value: l.task_mix.always_pass, tone: 'good', label: 'always pass' }, { value: l.task_mix.mixed, tone: 'warn', label: 'sometimes' }, { value: l.task_mix.always_fail, tone: 'bad', label: 'never' }]" /><div class="hint" style="margin-top: 2px">of {{ l.n_tasks }} tasks</div></td>
               <td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
               <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<span class="muted" v-if="l.n_error"> ({{ pct(l.infra_error_rate, 0) }})</span></td>
             </tr>
@@ -160,17 +171,35 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.n_done }} scored trials</div></td>
               <td class="num">{{ usd(l.cost_total) }}</td>
-              <td><MiniBar :value="l.cost_per_trial" :max="costMax.cost">{{ usd(l.cost_per_trial) }}</MiniBar></td>
+              <td><MiniBar :value="l.cost_per_trial" :max="costCols.cost.max" :tone="tone(l.cost_per_trial, costCols.cost)">{{ usd(l.cost_per_trial) }}</MiniBar></td>
               <td class="num">{{ l.cost_per_pass ? usd(l.cost_per_pass.est) : '–' }}</td>
-              <td><MiniBar :value="l.latency_s?.mean" :max="costMax.time">{{ secs(l.latency_s?.mean) }}</MiniBar></td>
+              <td><MiniBar :value="l.latency_s?.mean" :max="costCols.time.max" :tone="tone(l.latency_s?.mean, costCols.time)">{{ secs(l.latency_s?.mean) }}</MiniBar></td>
               <td class="num">{{ secs(l.latency_s?.p50) }}</td><td class="num">{{ secs(l.latency_s?.p95) }}</td>
-              <td><MiniBar :value="l.tokens_per_trial" :max="costMax.tokens">{{ compact(l.tokens_per_trial) }}</MiniBar></td>
-              <td><MiniBar :value="l.steps_per_trial" :max="costMax.steps">{{ l.steps_per_trial == null ? '–' : l.steps_per_trial.toFixed(1) }}</MiniBar></td>
+              <td><MiniBar :value="l.tokens_per_trial" :max="costCols.tokens.max" :tone="tone(l.tokens_per_trial, costCols.tokens)">{{ compact(l.tokens_per_trial) }}</MiniBar></td>
+              <td><MiniBar :value="l.steps_per_trial" :max="costCols.steps.max" :tone="tone(l.steps_per_trial, costCols.steps)">{{ l.steps_per_trial == null ? '–' : l.steps_per_trial.toFixed(1) }}</MiniBar></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="hint">Bars are scaled to the largest config in each column. Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
+      <div class="hint">Bars are scaled to the largest config in each column; green = lowest, red = highest, blue = in between (lower is better). Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
+
+      <div class="card flush" v-if="analysis.comparisons.length">
+        <div class="card-head"><h2>Change per trial vs</h2><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
+        <table>
+          <thead><tr><th>Config</th><th class="num">Cost / trial</th><th class="num">Latency / trial</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
+          <tbody>
+            <tr v-for="c in analysis.comparisons" :key="c.candidate.hash">
+              <td><b>{{ c.candidate.label }}</b></td>
+              <td v-for="m in resCols" :key="m.k" class="num">
+                <template v-if="c.resources[m.k]">
+                  <b :class="c.resources[m.k]!.delta.lo > 0 ? 'bad' : c.resources[m.k]!.delta.hi < 0 ? 'good' : ''">{{ c.resources[m.k]!.delta.est >= 0 ? '+' : '−' }}{{ m.fmt(Math.abs(c.resources[m.k]!.delta.est)) }}</b>
+                  <div class="hint">{{ m.fmt(c.resources[m.k]!.delta.lo) }} to {{ m.fmt(c.resources[m.k]!.delta.hi) }}</div>
+                </template><template v-else>–</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
 
     <template v-if="tab === 'tools' && analysis">

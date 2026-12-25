@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import type { LevelKey } from '../levels';
 import IntervalBar from './IntervalBar.vue';
+import MiniBar from './MiniBar.vue';
+import StackBar from './StackBar.vue';
 
 /** A sample of how one evaluation level's result looks. The numbers are fixed examples (or, for the judge, the frozen validation run):
  *  they never change when experiments do, which is the point of showing them here. */
@@ -43,9 +45,10 @@ const maxCause = 8;
 
 // ---- efficiency ----
 const eff = [
-  { name: 'Config A', cost: '$0.004', time: '18 s', tokens: '21k', steps: '6', w: [40, 45, 40, 55] },
-  { name: 'Config B', cost: '$0.009', time: '31 s', tokens: '46k', steps: '9', w: [90, 78, 88, 82] },
-];
+  { name: 'Config A', cells: [{ v: 0.004, t: '$0.004', tone: 'good' }, { v: 18, t: '18 s', tone: 'good' }, { v: 21, t: '21k', tone: 'good' }, { v: 6, t: '6', tone: 'good' }] },
+  { name: 'Config B', cells: [{ v: 0.009, t: '$0.009', tone: 'bad' }, { v: 31, t: '31 s', tone: 'bad' }, { v: 46, t: '46k', tone: 'bad' }, { v: 9, t: '9', tone: 'bad' }] },
+] as const;
+const effMax = [0.009, 31, 46, 9];
 
 // ---- reliability ----
 const rel = [
@@ -117,17 +120,15 @@ const judge = computed(() => ({
     <template v-else-if="level === 'efficiency'">
       <p class="lead">What each result cost. Kept next to quality, never merged into it.</p>
       <table class="compact"><thead><tr><th>Config</th><th>Cost per trial</th><th>Time per trial</th><th>Tokens per trial</th><th>Steps per trial</th></tr></thead>
-        <tbody><tr v-for="e in eff" :key="e.name"><td><b>{{ e.name }}</b></td>
-          <td><div class="mini"><i :style="{ width: e.w[0] + '%' }" /><span>{{ e.cost }}</span></div></td><td><div class="mini"><i :style="{ width: e.w[1] + '%' }" /><span>{{ e.time }}</span></div></td>
-          <td><div class="mini"><i :style="{ width: e.w[2] + '%' }" /><span>{{ e.tokens }}</span></div></td><td><div class="mini"><i :style="{ width: e.w[3] + '%' }" /><span>{{ e.steps }}</span></div></td></tr></tbody></table>
-      <p class="hint">Here B costs about twice as much per trial. Whether the quality gain is worth it is your call.</p>
+        <tbody><tr v-for="e in eff" :key="e.name"><td><b>{{ e.name }}</b></td><td v-for="(c, i) in e.cells" :key="i"><MiniBar :value="c.v" :max="effMax[i]" :tone="c.tone">{{ c.t }}</MiniBar></td></tr></tbody></table>
+      <p class="hint">Green = lowest, red = highest, blue = in between. Here B costs about twice as much per trial; whether the quality gain is worth it is your call.</p>
     </template>
 
     <!-- ================= reliability ================= -->
     <template v-else-if="level === 'reliability'">
       <p class="lead">Is the result stable? Every task runs several times, so luck becomes visible.</p>
       <div v-for="r in rel" :key="r.name" class="relrow"><b>{{ r.name }}</b>
-        <div class="stack"><i class="s-always" :style="{ flex: r.always }">{{ r.always }}</i><i class="s-some" :style="{ flex: r.some }">{{ r.some }}</i><i class="s-never" :style="{ flex: r.never }">{{ r.never }}</i></div></div>
+        <StackBar :segments="[{ value: r.always, tone: 'good', label: 'always pass' }, { value: r.some, tone: 'warn', label: 'sometimes' }, { value: r.never, tone: 'bad', label: 'never' }]" /></div>
       <div class="legend"><span><i class="s-always" /> always passes</span><span><i class="s-some" /> sometimes</span><span><i class="s-never" /> never</span></div>
       <p class="hint">“Sometimes” tasks are where luck matters most: the same config passed some trials and failed others. They also give the widest intervals.</p>
     </template>
@@ -167,13 +168,9 @@ const judge = computed(() => ({
 .calls em { display: block; font-style: normal; color: var(--bad); } .calls .warn em { color: var(--warn); }
 .cause { display: grid; grid-template-columns: 1.4fr 1fr 18px; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; }
 .track { background: var(--gray100); height: 8px; border-radius: 4px; overflow: hidden; } .track i { display: block; height: 100%; background: var(--primary); }
-.mini { position: relative; height: 22px; background: var(--gray50); border-radius: 4px; overflow: hidden; min-width: 90px; }
-.mini i { position: absolute; inset: 0 auto 0 0; background: var(--primary-line); } .mini span { position: relative; padding-left: 8px; line-height: 22px; font-size: 12px; font-weight: 500; }
 .relrow { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 12px; margin-bottom: 10px; }
-.stack { display: flex; height: 26px; border-radius: 6px; overflow: hidden; gap: 2px; }
-.stack i { display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 600; color: #fff; }
-.s-always { background: var(--good-solid, #059669); } .s-some { background: #f79009; } .s-never { background: #d92d20; }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
 .cm { border-collapse: collapse; width: 100%; } .cm th { background: none; height: 40px; font-size: 12px; } .cm td { text-align: center; font-size: 18px; font-weight: 600; border: 1px solid var(--line); }
 .cm td.g { background: var(--good-bg); color: var(--good); } .cm td.r { background: var(--bad-bg); color: var(--bad); }
+.s-always { background: var(--good-line, #abefc6); } .s-some { background: #fedf89; } .s-never { background: var(--bad-line, #fecdca); }
 </style>
