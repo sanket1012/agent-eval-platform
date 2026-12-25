@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import type { LevelKey } from '../levels';
 
 /** One agent run, with the evaluation levels drawn as lenses over the part of the run each one looks at. */
-defineProps<{ links: { outcome: RouteLocationRaw; trajectory: RouteLocationRaw; component: RouteLocationRaw; cost: RouteLocationRaw; reliability: RouteLocationRaw } }>();
+const emit = defineEmits<{ open: [level: LevelKey] }>();
 </script>
 
 <template>
@@ -15,20 +15,20 @@ defineProps<{ links: { outcome: RouteLocationRaw; trajectory: RouteLocationRaw; 
     </div>
 
     <div class="lenses">
-      <RouterLink class="lens comp" :to="links.component" style="grid-column: 3">
+      <button class="lens comp" @click="emit('open', 'component')" style="grid-column: 3">
         <small>Component</small><b>Which part matters?</b><span>Switch one part, keep the rest</span>
-      </RouterLink>
-      <RouterLink class="lens traj" :to="links.trajectory" style="grid-column: 5">
+      </button>
+      <button class="lens traj" @click="emit('open', 'trajectory')" style="grid-column: 5">
         <small>Trajectory</small><b>Right way to get there?</b><span>Tool, arguments, order, extra calls</span>
-      </RouterLink>
-      <RouterLink class="lens out" :to="links.outcome" style="grid-column: 7">
+      </button>
+      <button class="lens out" @click="emit('open', 'outcome')" style="grid-column: 7">
         <small>Task outcome</small><b>Did it solve it?</b><span>Checks + judge, pass rate, verdict</span>
-      </RouterLink>
+      </button>
     </div>
 
     <div class="wraps">
-      <RouterLink class="wrap" :to="links.cost"><small>Efficiency</small><span>tokens · cost · time per trial, over the whole run</span></RouterLink>
-      <RouterLink class="wrap" :to="links.reliability"><small>Reliability</small><span>N trials of every task, noise made visible</span></RouterLink>
+      <button class="wrap" @click="emit('open', 'efficiency')"><small>Efficiency</small><span>tokens · cost · time per trial, over the whole run</span></button>
+      <button class="wrap" @click="emit('open', 'reliability')"><small>Reliability</small><span>N trials of every task, noise made visible</span></button>
     </div>
   </div>
 </template>
@@ -44,6 +44,7 @@ defineProps<{ links: { outcome: RouteLocationRaw; trajectory: RouteLocationRaw; 
 .arr { align-self: center; text-align: center; color: var(--placeholder); font-style: normal; font-size: 16px; }
 
 .lenses { margin-top: 0; }
+.lens, .wrap { font: inherit; text-align: left; cursor: pointer; }
 .lens { position: relative; margin-top: 18px; padding: 10px 14px; border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line-input)); border-radius: var(--radius); background: #fff; color: var(--ink); display: flex; flex-direction: column; gap: 2px; text-decoration: none; transition: box-shadow .15s, transform .15s; }
 .lens::before { content: ''; position: absolute; left: 50%; top: -19px; height: 18px; border-left: 2px dashed var(--c, var(--line-input)); }
 .lens:hover { box-shadow: var(--shadow-md, 0 4px 12px rgba(16, 24, 40, .12)); transform: translateY(-1px); text-decoration: none; color: var(--ink); }
