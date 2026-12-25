@@ -2,8 +2,11 @@
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import Icon from './components/Icon.vue';
 import { useExperiments } from './live';
+import { useNewVersion } from './version';
 
 const { inProgress } = useExperiments();
+const { stale, reload } = useNewVersion();
+const build = __BUILD__;
 const route = useRoute();
 const items = [
   { to: '/', label: 'Home', icon: 'home' },
@@ -27,8 +30,11 @@ const on = (to: string) => (to === '/' ? route.path === '/' : route.path === to 
           <span v-if="i.to === '/dashboard' && inProgress.length" class="pulse" :title="`${inProgress.length} experiment(s) in progress`" />
         </RouterLink>
       </nav>
-      <div class="foot">Experiments, not anecdotes.</div>
+      <div class="foot">Experiments, not anecdotes.<div class="build" :title="`This tab is running the build from ${build}`">build {{ build }}</div></div>
     </aside>
-    <main class="main"><RouterView /></main>
+    <main class="main">
+      <div v-if="stale" class="newver" role="status">A newer version of the app is available. <button class="btn small" @click="reload">Reload</button></div>
+      <RouterView />
+    </main>
   </div>
 </template>
