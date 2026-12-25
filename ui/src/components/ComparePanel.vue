@@ -10,7 +10,6 @@ import type { Comparison, LeaderRow, PerTask } from '../types';
 import { usePager } from '../pager';
 import ForestPlot from './ForestPlot.vue';
 import IntervalBar from './IntervalBar.vue';
-import TrialDots from './TrialDots.vue';
 import Pager from './Pager.vue';
 import VerdictBadge from './VerdictBadge.vue';
 
@@ -111,10 +110,10 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
           <tbody>
             <tr v-for="r in pager.slice.value" :key="r.task">
               <td class="nowrap"><RouterLink :to="{ name: 'experiment', params: { id: experimentId }, query: { tab: 'trials', task: r.task } }">{{ r.task }}</RouterLink> <span v-if="r.judge" class="chip b-warn">judge</span><div class="hint">{{ r.category }}</div></td>
-              <td class="num"><TrialDots :passes="r.ref.passes" :n="r.ref.n" /> <span class="cnt">{{ r.ref.passes }}/{{ r.ref.n }}</span></td>
+              <td class="num">{{ r.ref.passes }}/{{ r.ref.n }}</td>
               <template v-for="c in comparisons" :key="c.candidate.hash">
                 <template v-if="r.by[c.candidate.hash]">
-                  <td class="num"><TrialDots :passes="r.by[c.candidate.hash].b.passes" :n="r.by[c.candidate.hash].b.n" /> <span class="cnt">{{ r.by[c.candidate.hash].b.passes }}/{{ r.by[c.candidate.hash].b.n }}</span></td>
+                  <td class="num">{{ r.by[c.candidate.hash].b.passes }}/{{ r.by[c.candidate.hash].b.n }}</td>
                   <td class="num"><span v-if="reliable(r.by[c.candidate.hash])" class="badge" :class="r.by[c.candidate.hash].verdict === 'better' ? 'b-good' : 'b-bad'" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span><span v-else class="muted" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span></td>
                 </template>
                 <td v-else colspan="2" class="muted num">not paired</td>
@@ -169,7 +168,3 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
     </div>
   </template>
 </template>
-
-<style scoped>
-.cnt { display: inline-block; min-width: 2.2em; }
-</style>
