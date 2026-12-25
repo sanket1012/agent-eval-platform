@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import DesignFormula from '../components/DesignFormula.vue';
 import PageHeader from '../components/PageHeader.vue';
 import KpiTile from '../components/KpiTile.vue';
@@ -16,7 +16,15 @@ const eta = (r: ExperimentRow) => { const m = etaMinutes(r); return m == null ? 
 const stalled = (r: ExperimentRow) => expState(r).key === 'queued' && r.finished === 0 && Date.now() - new Date(r.created_at).getTime() > 60_000;
 const withErrors = computed(() => state.rows.filter((r) => r.errors > 0));
 const allFinished = computed(() => [...completed.value, ...cancelled.value].sort((a, b) => b.seq - a.seq));
-const finishedRows = computed(() => allFinished.value.slice(0, 5));
+const finishedRows = computed(() => allFinished.value.slice(0, 10));
+// Same tab pattern as the experiment page. Until the user picks one, open on In progress when something runs, else Finished.
+type Tab = 'progress' | 'finished' | 'attention';
+const route = useRoute();
+const router = useRouter();
+const picked = ref<Tab | null>(['progress', 'finished', 'attention'].includes(String(route.query.tab)) ? (route.query.tab as Tab) : null);
+const tab = computed<Tab>(() => picked.value ?? (inProgress.value.length ? 'progress' : 'finished'));
+const pick = (t: Tab) => { picked.value = t; };
+watch(picked, (t) => { if (t) router.replace({ query: { ...route.query, tab: t } }); });
 </script>
 
 <template>
@@ -32,7 +40,13 @@ const finishedRows = computed(() => allFinished.value.slice(0, 5));
     <KpiTile label="Total spend" :value="usd(totals.cost)" sub="agents + judge, all experiments" tone="primary" icon="dollar" />
   </div>
 
-  <h2 class="section">In progress <span class="count">{{ inProgress.length }}</span></h2>
+  <div class="tabs" style="margin-top: 24px">
+    <button :class="{ on: tab === 'progress' }" @click="pick('progress')">In progress <span class="muted">({{ inProgress.length }})</span></button>
+    <button :class="{ on: tab === 'finished' }" @click="pick('finished')">Finished <span class="muted">({{ allFinished.length }})</span></button>
+    <button :class="{ on: tab === 'attention' }" @click="pick('attention')">Needs attention <span class="muted">({{ withErrors.length }})</span></button>
+  </div>
+
+  <template v-if="tab === 'progress'">
   <div v-if="!inProgress.length" class="card empty">
     <b>Nothing running.</b>
   </div>
@@ -52,8 +66,9 @@ const finishedRows = computed(() => allFinished.value.slice(0, 5));
     </div>
     <div v-if="stalled(r)" class="alert warn" style="margin: 10px 0 0">No trial started after 1 min. Is the worker up? <span class="mono">docker compose ps</span></div>
   </div>
+  </template>
 
-  <div class="row" style="margin: 24px 0 12px"><h2 style="margin: 0">Recently finished <span class="count">{{ allFinished.length }}</span></h2><span class="spacer" /><RouterLink v-if="allFinished.length > finishedRows.length" to="/experiments">View all →</RouterLink></div>
+  <template v-if="tab === 'finished'">
   <div class="card flush">
     <table>
       <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
@@ -69,10 +84,12 @@ const finishedRows = computed(() => allFinished.value.slice(0, 5));
       </tbody>
     </table>
   </div>
+  <div v-if="allFinished.length > finishedRows.length" class="row" style="margin-top: 8px"><span class="spacer" /><RouterLink to="/experiments">View all {{ allFinished.length }} →</RouterLink></div>
+  </template>
 
-  <template v-if="withErrors.length">
-    <h2 class="section">Needs attention</h2>
-    <div class="alert action">
+  <template v-if="tab === 'attention'">
+    <div v-if="!withErrors.length" class="card empty"><b>Nothing needs attention.</b></div>
+    <div v-else class="alert action">
       <div v-for="r in withErrors" :key="r.id"><RouterLink :to="`/experiments/${r.id}?tab=trials`"><b>{{ expCode(r.seq) }}</b></RouterLink>: {{ r.errors }} infra error(s), excluded from scores.</div>
     </div>
   </template>
