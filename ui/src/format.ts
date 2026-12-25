@@ -111,3 +111,10 @@ export function etaMinutes(r: Pick<ExperimentRow, 'created_at' | 'trials' | 'fin
   const elapsedMin = (now - new Date(r.created_at).getTime()) / 60000;
   return (elapsedMin / r.finished) * (r.trials - r.finished);
 }
+
+/** Grader types with how many of each a task has, in first-seen order: two json_equals graders show as "json_equals × 2", not as one. */
+export function graderCounts(types: string[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const t of types) m.set(t, (m.get(t) ?? 0) + 1);
+  return [...m];
+}

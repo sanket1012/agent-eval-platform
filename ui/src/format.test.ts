@@ -78,3 +78,11 @@ describe('experiment state', () => {
     expect(etaMinutes({ created_at: '2026-01-01T00:00:00Z', trials: 100, finished: 100 }, t0)).toBeNull();
   });
 });
+
+import { graderCounts } from './format';
+describe('graderCounts', () => {
+  it('keeps repeated graders visible instead of collapsing them into one', () => {
+    expect(graderCounts(['json_equals', 'json_equals', 'file_exists'])).toEqual([['json_equals', 2], ['file_exists', 1]]);
+    expect(graderCounts([])).toEqual([]);
+  });
+});

@@ -53,4 +53,31 @@ describe('task editor: form and YAML stay in step', () => {
     await w.findAll('button').find((b) => b.text() === 'Expand all')!.trigger('click');
     expect((w.find('input[placeholder="fix-off-by-one"]').element as HTMLInputElement).value).toBe('folded');
   });
+
+  it('pasting several graders (including a YAML alias) keeps every one, in the form and in the YAML', async () => {
+    const MULTI = `id: multi-g
+prompt: Write result.json.
+graders:
+- type: json_equals
+  path: result.json
+  expected:
+    lines: &id001
+    - material: PET
+- type: json_equals
+  path: result.json
+  subset: true
+  expected:
+    lines: *id001
+- type: file_exists
+  path: result.json
+`;
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    await w.findAll('.seg button').find((b) => b.text() === 'Edit YAML')!.trigger('click');
+    await w.find('textarea.yaml-edit').setValue(MULTI);
+    await nextTick();
+    expect(w.text()).toContain('Grader 3');                                          // one editor card per grader, none merged or dropped
+    expect(w.text()).not.toContain('Grader 4');
+    await w.find('input[placeholder="fix-off-by-one"]').setValue('multi-g2');       // a form edit rewrites the YAML from the form
+    expect(((w.find('textarea.yaml-edit').element as HTMLTextAreaElement).value.match(/- type:/g) ?? []).length).toBe(3);
+  });
 });
