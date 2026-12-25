@@ -15,7 +15,7 @@ cp .env.example .env          # then put your OPENROUTER_API_KEY in .env  (Groq 
 docker compose up --build     # first build takes a few minutes (it downloads Hermes)
 ```
 
-Open **http://localhost:8080**. On first start the API loads the 39 tasks and 6 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
+Open **http://localhost:8080**. On first start the API loads the 39 tasks and 6 starter configs, so you can launch an experiment immediately. A fresh database also loads the 10 experiments from this project (`db/migrations/003_sample_results.sql.gz`, with full traces), so the Experiments page and every trajectory are browsable straight away; new experiments continue from EXP-011. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
 
 A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-haiku-ms` → All tasks, N = 5 → Launch. The plan shows the trial count and an estimated cost before anything runs (the full 3-config experiment in this repo cost $0.55). Results appear live; when it finishes open the **Compare** tab.
 
@@ -196,7 +196,7 @@ worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal
 ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector (served by nginx on :8080)
 tasks/          the 39 sample tasks (YAML; the reported experiments used the original 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
-db/migrations/  schema                               scripts/   test runners, failure analysis, pilot/N analysis
+db/migrations/  schema + sample results (gz)         scripts/   test runners, export-results.sh, failure analysis, pilot/N analysis
 judge_validation/  labelled cases and results for the LLM judge
 docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
 ```
