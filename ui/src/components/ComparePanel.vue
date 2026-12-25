@@ -21,6 +21,7 @@ type SubsetKey = 'all' | 'deterministic' | 'judge';
 const subset = ref<SubsetKey>('all');
 const onlyDiff = ref(true);
 const names: Record<SubsetKey, string> = { all: 'All tasks', deterministic: 'Deterministic graders only', judge: 'LLM-judge tasks only' };
+const absPp = (x: number) => (Math.abs(x) * 100).toFixed(1);
 const refLabel = computed(() => props.leaderboard.find((l) => l.config_hash === props.reference)?.label ?? props.comparisons[0]?.baseline.label ?? 'reference');
 
 const sub = (c: Comparison) => c.subsets[subset.value];
@@ -88,14 +89,14 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
   <div v-if="!comparisons.length" class="card muted">Add a second config to compare.</div>
   <template v-else>
     <div class="card flush">
-      <div class="card-head"><h2>Agent success vs baseline<InfoTip>Each change is measured on the same tasks as the reference (paired). Bars run from −{{ Math.round(scale * 100) }} to +{{ Math.round(scale * 100) }} pp; the dashed line is no change. A config is “better” or “worse” only when its interval excludes 0 and the paired test agrees.</InfoTip></h2>
+      <div class="card-head"><h2>Agent Success vs Baseline<InfoTip>Each change is measured on the same tasks as the reference (paired). Bars run from −{{ Math.round(scale * 100) }} to +{{ Math.round(scale * 100) }} pp; the dashed line is no change. A config is “better” or “worse” only when its interval excludes 0 and the paired test agrees.</InfoTip></h2>
         <div class="seg">
   <button v-for="k in (['all', 'deterministic', 'judge'] as const)" :key="k" :class="{ on: subset === k }" :disabled="!comparisons.some((c) => c.subsets[k])" @click="subset = k">{{ names[k] }} <span v-if="comparisons[0]?.subsets[k]" style="opacity: .7">({{ comparisons[0].subsets[k]!.n_tasks }})</span></button>
 </div>
       </div>
       <div v-for="w in warnings" :key="w" class="alert warn" style="margin: 12px 24px 0">{{ w }}</div>
       <div style="overflow-x: auto"><table class="cmp">
-        <colgroup><col style="width: 24%" /><col style="width: 11%" /><col style="width: 10%" /><col style="width: 25%" /><col style="width: 9%" /><col style="width: 12%" /><col style="width: 9%" /></colgroup>
+        <colgroup><col style="width: 21%" /><col style="width: 10%" /><col style="width: 10%" /><col style="width: 24%" /><col style="width: 9%" /><col style="width: 13%" /><col style="width: 13%" /></colgroup>
         <thead><tr><SortTh :s="sumSort.state" k="label">Config</SortTh><SortTh :s="sumSort.state" k="rate" class="num">Success %</SortTh><SortTh :s="sumSort.state" k="change" class="num" title="Pass rate of this config minus the reference, in percentage points">Change (pp)</SortTh><SortTh :s="sumSort.state" k="interval" title="Sorts by interval width">95% interval (pp)</SortTh><SortTh :s="sumSort.state" k="p" class="num" title="Paired sign-flip test">p-value</SortTh><SortTh :s="sumSort.state" k="verdict">Verdict</SortTh><SortTh :s="sumSort.state" k="differ" class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differing</SortTh></tr></thead>
         <tbody>
           <tr v-for="{ c, s } in sumSort.sorted.value" :key="c.candidate.hash">
@@ -116,9 +117,9 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
     </div>
 
     <div class="card flush" v-if="comparisons.some((c) => c.system)">
-      <div class="card-head"><h2>End-to-end success vs baseline<InfoTip>passed ÷ all finalized trials: an infrastructure failure that survived every retry counts as not successful. Same paired statistics as above, on the tasks both configs have a finalized trial for.</InfoTip></h2></div>
+      <div class="card-head"><h2>End-to-End Success vs Baseline<InfoTip>passed ÷ all finalized trials: an infrastructure failure that survived every retry counts as not successful. Same paired statistics as above, on the tasks both configs have a finalized trial for.</InfoTip></h2></div>
       <div style="overflow-x: auto"><table class="cmp">
-        <colgroup><col style="width: 24%" /><col style="width: 11%" /><col style="width: 10%" /><col style="width: 25%" /><col style="width: 9%" /><col style="width: 12%" /><col style="width: 9%" /></colgroup>
+        <colgroup><col style="width: 21%" /><col style="width: 10%" /><col style="width: 10%" /><col style="width: 24%" /><col style="width: 9%" /><col style="width: 13%" /><col style="width: 13%" /></colgroup>
         <thead><tr><SortTh :s="sysSort.state" k="label">Config</SortTh><SortTh :s="sysSort.state" k="rate" class="num">Success %</SortTh><SortTh :s="sysSort.state" k="change" class="num" title="Pass rate of this config minus the reference, in percentage points">Change (pp)</SortTh><SortTh :s="sysSort.state" k="interval" title="Sorts by interval width">95% interval (pp)</SortTh><SortTh :s="sysSort.state" k="p" class="num" title="Paired sign-flip test">p-value</SortTh><SortTh :s="sysSort.state" k="verdict">Verdict</SortTh><SortTh :s="sysSort.state" k="differ" class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differing</SortTh></tr></thead>
         <tbody>
           <tr v-for="c in sysSort.sorted.value" :key="c.candidate.hash">
@@ -138,15 +139,14 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
       </table></div>
     </div>
 
-    <div class="card">
-      <h2>Per-task results</h2>
-      <div class="row" style="margin-bottom: 8px">
+    <div class="card flush">
+      <div class="card-head"><h2>Per-Task Results</h2>
         <label><input v-model="onlyDiff" type="checkbox" /> only tasks where some config differs from the baseline <span class="muted">({{ nSame }} identical hidden)</span></label>
       </div>
-      <div style="overflow-x: auto">
+      <div class="scroll-table">
         <table>
           <thead>
-            <tr><SortTh :s="taskSort.state" k="task">Task</SortTh><SortTh :s="taskSort.state" k="ref" class="num">{{ refLabel }}</SortTh><template v-for="c in comparisons" :key="c.candidate.hash"><SortTh :s="taskSort.state" :k="`rate:${c.candidate.hash}`" class="num">{{ c.candidate.label }}</SortTh><SortTh :s="taskSort.state" :k="`delta:${c.candidate.hash}`" class="num">Δ vs ref</SortTh></template></tr>
+            <tr><SortTh :s="taskSort.state" k="task">Task</SortTh><SortTh :s="taskSort.state" k="ref" class="num">{{ refLabel }}</SortTh><template v-for="c in comparisons" :key="c.candidate.hash"><SortTh :s="taskSort.state" :k="`rate:${c.candidate.hash}`" class="num">{{ c.candidate.label }}</SortTh><SortTh :s="taskSort.state" :k="`delta:${c.candidate.hash}`" class="num">Δ vs baseline</SortTh></template></tr>
           </thead>
           <tbody>
             <tr v-for="r in pager.slice.value" :key="r.task">
@@ -169,15 +169,15 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
 
     <div class="card flush">
       <div class="card-head">
-        <h2>Deep dive<InfoTip>One config against the baseline: a second statistical test, how much of the uncertainty is run-to-run noise, what more trials would buy, and where the change comes from.</InfoTip></h2>
+        <h2>Deep Dive<InfoTip>One config against the baseline: a second statistical test, how much of the uncertainty is run-to-run noise, what more trials would buy, and where the change comes from.</InfoTip></h2>
         <label class="inline-select">Config
           <select v-if="comparisons.length > 1" v-model="detail" style="width: 260px"><option v-for="c in comparisons" :key="c.candidate.hash" :value="c.candidate.hash">{{ c.candidate.label }}</option></select>
           <b v-else>{{ comparisons[0].candidate.label }}</b></label>
       </div>
       <div v-if="!ds" class="muted" style="padding: 16px 24px">No paired tasks in this subset yet.</div>
-      <template v-else>
+      <div v-else class="scroll-body">
         <div class="dd-sec">
-          <h3>Second test: task by task<InfoTip>McNemar on each task's majority result: a task counts for one config only if it passes there and fails on the other. Tied tasks carry no information and are left out.</InfoTip></h3>
+          <h3>Second Test: Task by Task<InfoTip>McNemar on each task's majority result: a task counts for one config only if it passes there and fails on the other. Tied tasks carry no information and are left out.</InfoTip></h3>
           <div class="dd-stats">
             <div><span class="overline">p-value</span><div class="v">{{ ds.pass.mcnemar.p.toFixed(4) }}</div></div>
             <div><span class="overline">Passes only here</span><div class="v">{{ ds.pass.mcnemar.b_only }} <span class="muted">tasks</span></div></div>
@@ -186,38 +186,35 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
             <div><span class="overline">Mean score change</span><div class="v">{{ signed(ds.score.delta.est, 3) }}</div><div class="hint">{{ signed(ds.score.delta.lo, 3) }} to {{ signed(ds.score.delta.hi, 3) }}</div></div>
           </div>
         </div>
-        <div v-if="share" class="dd-sec dd-two">
-          <div>
-            <h3>Run-to-run noise<InfoTip>Uncertainty = <b>which tasks</b> were sampled + <b>run-to-run noise</b>. Only noise shrinks with N. The share is shown as raw – smoothed.</InfoTip></h3>
-            <table class="plain"><tbody>
-              <tr><td>Share of uncertainty from trial noise</td><td class="num">{{ pctv(share.trial_share_raw, 0) }} – {{ pctv(share.trial_share_smoothed, 0) }}</td></tr>
-              <tr><td>Smallest detectable difference (80% power)</td><td class="num">≈ {{ ppv(share.mde_80) }} pp</td></tr>
-              <tr><td>Trials per task per config</td><td class="num">{{ share.mean_trials_per_cell.toFixed(1) }}</td></tr>
-            </tbody></table>
+        <div v-if="share" class="dd-sec">
+          <h3>Run-to-Run Noise<InfoTip>Uncertainty = <b>which tasks</b> were sampled + <b>run-to-run noise</b>. Only noise shrinks with N. The share is shown as raw – smoothed.</InfoTip></h3>
+          <div class="dd-stats">
+            <div><span class="overline">Uncertainty from trial noise</span><div class="v">{{ pctv(share.trial_share_raw, 0) }}–{{ pctv(share.trial_share_smoothed, 0) }}<span class="muted"> %</span></div></div>
+            <div><span class="overline">Smallest detectable difference</span><div class="v">≈ {{ absPp(share.mde_80) }} <span class="muted">pp</span></div><div class="hint">80% power</div></div>
+            <div><span class="overline">Trials per task per config</span><div class="v">{{ share.mean_trials_per_cell.toFixed(1) }}</div></div>
           </div>
-          <div>
-            <h3>Effect of more trials<InfoTip>More tasks help more than more trials.</InfoTip></h3>
-            <table class="plain">
-              <thead><tr><th>Trials per task</th><th class="num">Interval half-width</th></tr></thead>
-              <tbody><tr v-for="p in share.projected_halfwidth" :key="p.n"><td>{{ p.n }}</td><td class="num">± {{ pp(p.halfwidth) }}</td></tr></tbody>
-            </table>
+        </div>
+        <div v-if="share" class="dd-sec">
+          <h3>Effect of More Trials<InfoTip>Half-width of the 95% interval if each task were run this many times per config. More tasks help more than more trials.</InfoTip></h3>
+          <div class="dd-stats">
+            <div v-for="p in share.projected_halfwidth" :key="p.n"><span class="overline">{{ p.n }} trials per task</span><div class="v">± {{ absPp(p.halfwidth) }} <span class="muted">pp</span></div></div>
           </div>
         </div>
         <div v-if="subset === 'all'" class="dd-sec">
-          <h3>Change by category<InfoTip>Change in pass rate versus the baseline, per task category (number of tasks in brackets).</InfoTip></h3>
+          <h3>Change by Category<InfoTip>Change in pass rate versus the baseline, per task category (number of tasks in brackets).</InfoTip></h3>
           <ForestPlot :rows="catRows" :domain="[-1, 1]" zero :format="(n: number) => (n * 100).toFixed(0) + 'pp'" :label-width="170" />
         </div>
-      </template>
+      </div>
     </div>
   </template>
 </template>
 
 <style scoped>
 .dd-sec { padding: 16px 24px 18px; }
+@media (max-width: 1000px) { .dd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dd-sec + .dd-sec { border-top: 1px solid var(--line); }
 .dd-sec h3 { font-size: 14px; margin: 0 0 10px; }
-.dd-stats { display: flex; flex-wrap: wrap; gap: 12px 40px; }
+/* every Deep dive section uses the same four columns, so the numbers line up from one section to the next */
+.dd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; }
 .dd-stats .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
-.dd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
-@media (max-width: 1000px) { .dd-two { grid-template-columns: 1fr; } }
 </style>

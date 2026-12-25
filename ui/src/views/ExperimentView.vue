@@ -148,7 +148,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </div>
 
     <div class="tabs pinned"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'cost' }" @click="tab = 'cost'">Cost &amp; speed</button><button v-if="analysis?.tool_use" :class="{ on: tab === 'tools' }" @click="tab = 'tools'">Tool use</button><button v-if="analysis?.judge" :class="{ on: tab === 'judge' }" @click="tab = 'judge'">Judge</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button>
-      <label v-if="tab === 'compare' && analysis" class="baseline-pick"><span class="bl">Baseline</span><select v-model="baseline"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><b>{{ pctv(baselineRate) }}</b><InfoTip>Every other config on this tab is measured against this one, on the same tasks. Pick any config. The percentage is its agent success.</InfoTip></label></div>
+      <label v-if="tab === 'compare' && analysis" class="baseline-pick"><span class="bl">Baseline</span><select v-model="baseline"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><b>{{ pctv(baselineRate) }}%</b><InfoTip>Every other config on this tab is measured against this one, on the same tasks. Pick any config. The percentage is its agent success.</InfoTip></label></div>
 
     <template v-if="tab === 'setup'">
       <DesignMatrix :configs="exp.configs" :n-tasks="exp.configs[0]?.n_tasks ?? 0" :n-trials="exp.n_trials" />
@@ -156,7 +156,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </template>
 
     <template v-if="tab === 'results' && analysis">
-      <div class="card"><h2>Agent success by config, % <span class="muted" style="font-weight: 400">(95% interval over tasks)</span><InfoTip>Overlap here does not mean “no difference”: see the paired Compare tab.</InfoTip></h2>
+      <div class="card"><h2>Agent Success by Config, % <span class="muted" style="font-weight: 400">(95% interval over tasks)</span><InfoTip>Overlap here does not mean “no difference”: see the paired Compare tab.</InfoTip></h2>
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0)" :label-width="210" />
         </div>
       <div class="card flush">
@@ -187,12 +187,12 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
 
     <template v-if="tab === 'compare' && analysis">
       <ComparePanel :comparisons="analysis.comparisons" :leaderboard="analysis.leaderboard" :reference="baseline ?? analysis.baseline?.hash ?? ''" :experiment-id="id" />
-      <div class="card"><h3>How this was computed</h3><table><tbody><tr v-for="(v, k) in analysis.method" :key="k"><td class="muted nowrap">{{ String(k).replace(/_/g, ' ') }}</td><td>{{ v }}</td></tr></tbody></table></div>
+      <div class="card flush"><div class="card-head"><h2>How This Was Computed</h2></div><table class="plain"><tbody><tr v-for="(v, k) in analysis.method" :key="k"><td class="muted nowrap">{{ String(k).replace(/_/g, ' ') }}</td><td>{{ v }}</td></tr></tbody></table></div>
     </template>
 
     <template v-if="tab === 'cost' && analysis">
       <div class="card flush">
-        <div class="card-head"><h2>Cost and speed per config<InfoTip>Bars are scaled to the largest config in each column; green = lowest, red = highest, blue = in between (lower is better). Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</InfoTip></h2></div>
+        <div class="card-head"><h2>Cost and Speed per Config<InfoTip>Bars are scaled to the largest config in each column; green = lowest, red = highest, blue = in between (lower is better). Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</InfoTip></h2></div>
         <table>
           <thead><tr><SortTh :s="costSort.state" k="label">Config</SortTh><SortTh :s="costSort.state" k="total" class="num">Agent cost (total)</SortTh><SortTh :s="costSort.state" k="trial" class="num">$ / trial</SortTh><SortTh :s="costSort.state" k="pass" class="num">$ / pass</SortTh><SortTh :s="costSort.state" k="mean" class="num">Latency mean</SortTh><SortTh :s="costSort.state" k="p50" class="num">p50</SortTh><SortTh :s="costSort.state" k="p95" class="num">p95</SortTh><SortTh :s="costSort.state" k="tokens" class="num">Tokens / trial</SortTh><SortTh :s="costSort.state" k="steps" class="num">Steps / trial</SortTh></tr></thead>
           <tbody>
@@ -247,7 +247,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       <div v-if="!diag" class="muted">Loading…</div>
       <template v-else>
         <div class="card flush">
-          <div class="card-head"><h2>Failures by config<InfoTip>Why trials failed, grouped by cause. Rule-based, so treat the labels as a guide; open any trial to read what happened.</InfoTip></h2></div>
+          <div class="card-head"><h2>Failures by Config<InfoTip>Why trials failed, grouped by cause. Rule-based, so treat the labels as a guide; open any trial to read what happened.</InfoTip></h2></div>
           <table>
             <thead><tr><SortTh :s="diagConfigSort.state" k="label">Config</SortTh><SortTh :s="diagConfigSort.state" k="failed">Failed / scored</SortTh><th>Causes</th></tr></thead>
             <tbody>
@@ -263,7 +263,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
           </table>
         </div>
         <div class="card flush" v-if="diag.infra.some((i) => i.n)">
-          <div class="card-head"><h2>Infrastructure failures<InfoTip>Trials that never finished after every retry. They are not agent failures and are not in the causes above; they count as failures only in end-to-end success.</InfoTip></h2></div>
+          <div class="card-head"><h2>Infrastructure Failures<InfoTip>Trials that never finished after every retry. They are not agent failures and are not in the causes above; they count as failures only in end-to-end success.</InfoTip></h2></div>
           <table>
             <thead><tr><th>Config</th><th class="num">Trials</th><th class="num">Attempts</th><th class="num" :title="diag.infra_categories.provider">Provider</th><th class="num" :title="diag.infra_categories.judge">Judge</th><th class="num" :title="diag.infra_categories.platform">Platform</th><th>Classes</th></tr></thead>
             <tbody><tr v-for="i in diag.infra" :key="i.config_hash">
@@ -278,7 +278,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div v-else class="alert info" style="background: var(--good-bg); color: var(--good); border-color: var(--good-line)">Contamination check clear: no trial passed a memory/skill task without that feature switched on.</div>
 
         <div class="card flush">
-          <div class="card-head"><h2>Tasks with failures <span class="count">{{ diagTasks.length }}</span><InfoTip>Click a task to see which trials failed and why.</InfoTip></h2></div>
+          <div class="card-head"><h2>Tasks with Failures <span class="count">{{ diagTasks.length }}</span><InfoTip>Click a task to see which trials failed and why.</InfoTip></h2></div>
           <table>
             <thead><tr><SortTh :s="diagTaskSort.state" k="task">Task</SortTh><SortTh :s="diagTaskSort.state" k="category">Category</SortTh><SortTh v-for="c in diag.configs" :key="c.config_hash" :s="diagTaskSort.state" :k="`cfg:${c.config_hash}`" title="Sorts by failed trials">{{ c.label }}</SortTh></tr></thead>
             <tbody>

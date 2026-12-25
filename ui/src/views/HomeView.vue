@@ -42,7 +42,7 @@ const glossary = [
   <div class="page-content">
   <div v-if="state.error" class="alert err">API unreachable ({{ state.error }}). Is <span class="mono">docker compose up</span> running?</div>
 
-  <h2 class="section">How to use</h2>
+  <h2 class="section">How to Use</h2>
   <div class="steps">
     <div v-for="s in steps" :key="s.n" class="step card">
       <div class="step-head"><div class="num">{{ s.n }}</div><h3>{{ s.title }}</h3></div>
@@ -51,7 +51,7 @@ const glossary = [
     </div>
   </div>
 
-  <h2 class="section">What gets evaluated</h2>
+  <h2 class="section">What Gets Evaluated</h2>
   <div class="card"><EvalLevels @open="shown = $event" /></div>
   <div class="card flush">
     <table class="compact levels">
@@ -65,7 +65,7 @@ const glossary = [
     </table>
   </div>
 
-  <h2 class="section">An experiment</h2>
+  <h2 class="section">An Experiment</h2>
   <div class="card">
     <DesignFormula :configs="3" :tasks="29" :trials="5" />
     <p class="hint" style="margin: 12px 0 0">Every task runs under every config, N times. Better or worse only when the interval and the paired test agree.</p>

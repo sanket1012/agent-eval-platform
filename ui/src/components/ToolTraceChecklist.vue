@@ -18,7 +18,7 @@ const note = (c: { class?: CallClass; error?: boolean }) =>
       <ul class="list"><li v-for="(c, i) in details.checks" :key="i" :class="c.ok ? 'ok' : 'bad'"><span class="mark">{{ c.ok ? '✓' : '✗' }}</span><span>{{ c.check }}<em v-if="c.detail">{{ c.detail }}</em></span></li></ul>
     </div>
     <div>
-      <h3>Calls the agent made <span class="hint">{{ details.calls.length }} in total</span></h3>
+      <h3>Calls the Agent Made <span class="hint">{{ details.calls.length }} in total</span></h3>
       <ul v-if="details.calls.length" class="list"><li v-for="(c, i) in details.calls" :key="i" :class="tone(c.class)">
         <span class="mark">{{ mark(c.class) }}</span>
         <span><b class="mono">{{ c.tool }}</b> <span class="mono muted">{{ JSON.stringify(c.args) }}</span><em v-if="note(c)">{{ note(c) }}</em></span></li></ul>

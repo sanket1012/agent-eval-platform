@@ -182,3 +182,15 @@ table.wrap-head th.sortable { white-space: normal; }
 .baseline-pick b { font-variant-numeric: tabular-nums; }
 /* Both Compare summary tables share one column layout so they line up. */
 table.cmp { table-layout: fixed; width: 100%; }
+
+/* One left/right inset for everything inside a card: table text lines up with the card title above it. */
+.card.flush th:first-child, .card.flush td:first-child { padding-left: 24px; }
+.card.flush th:last-child, .card.flush td:last-child { padding-right: 24px; }
+/* Right-aligned sortable headers: the sort arrow overflows into the cell padding instead of pushing the title left of its numbers. */
+th.sortable.num .arrow { display: inline-block; width: 0; margin-left: 0; text-indent: 4px; overflow: visible; white-space: nowrap; }
+table.cmp th { white-space: normal; }
+
+/* Long card bodies scroll inside the card; the title band, column headers and pager stay on screen. */
+.scroll-table { max-height: calc(100vh - 330px); overflow: auto; }
+.scroll-table thead th { position: sticky; top: 0; z-index: 1; }
+.scroll-body { max-height: calc(100vh - 260px); min-height: 200px; overflow-y: auto; }

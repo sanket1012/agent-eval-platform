@@ -84,7 +84,7 @@ async function create() {
   <div class="page-content">
     <DeleteBar v-if="del.selecting.value" noun="config version" :labels="pickedLabels" :busy="delBusy" :error="delErr" @cancel="del.stop()" @confirm="confirmDelete" />
     <div v-if="creating" class="card">
-      <h2>Create a config</h2>
+      <h2>Create a Config</h2>
       <div class="grid3">
         <label class="field"><span>Name</span><input v-model="form.name" type="text" placeholder="e.g. hermes-gpt4omini-ms" />
           <div class="hint">Same name, new content = next version.</div></label>

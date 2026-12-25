@@ -14,7 +14,7 @@ const toggleBuiltin = (n: string) => {
 
 <template>
   <div class="mock-editor">
-    <h3 v-if="!hideTitle">Mock tools <span class="hint">(optional)</span></h3>
+    <h3 v-if="!hideTitle">Mock Tools <span class="hint">(optional)</span></h3>
     <p class="lead">Tools the agent can call during this task. Both harnesses offer them with the same schema. A call gets the first response whose <span class="mono">when</span> matches its arguments; a response without <span class="mono">when</span> is the fallback. The responses stay hidden from the agent until it calls the tool.</p>
 
     <div v-for="(t, i) in tools" :key="i" class="tool-box">
@@ -43,7 +43,7 @@ const toggleBuiltin = (n: string) => {
     </div>
     <button class="btn" @click="addTool">{{ tools.length ? 'Add another tool' : 'Add a mock tool' }}</button>
 
-    <h3 style="margin-top: 18px">Built-in tools</h3>
+    <h3 style="margin-top: 18px">Built-in Tools</h3>
     <p class="lead">For a controlled experiment you can take away the agent's own tools (shell, files, patch…) so only the mock tools are left.</p>
     <div class="row">
       <label><input v-model="builtin.mode" type="radio" value="keep" /> Keep all</label>

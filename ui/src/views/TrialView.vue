@@ -154,13 +154,13 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
       </div>
     </div>
 
-      <div class="card"><h2>The agent's final reply</h2>
+      <div class="card"><h2>The Agent's Final Reply</h2>
         <div v-if="finalReply" class="bubble">{{ finalReply }}</div><div v-else class="muted">No final reply was recorded.</div></div>
     </template>
 
     <template v-if="tab === 'steps'">
     <div class="card">
-      <div class="row"><h2 style="margin: 0">Everything the agent did, in order</h2><span class="spacer" /><label><input v-model="showResults" type="checkbox" /> show tool output</label></div>
+      <div class="row"><h2 style="margin: 0">Everything the Agent Did, in Order</h2><span class="spacer" /><label><input v-model="showResults" type="checkbox" /> show tool output</label></div>
       <p class="hint" style="margin: 4px 0 0"><span class="key phase" /> task given · <span class="key msg" /> agent message · <span class="key tool" /> tool call and what came back · <span class="key special" /> memory or skill use</p>
       <div v-if="!items.length" class="muted" style="margin-top: 8px">No trace was stored for this trial.</div>
       <div v-for="i in items" :id="`ev-${i.seq}`" :key="i.seq" class="ev" :class="i.type">

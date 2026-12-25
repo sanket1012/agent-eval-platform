@@ -12,6 +12,6 @@ const system = computed(() => props.analysis.leaderboard.filter((l) => l.system_
 </script>
 
 <template>
-  <div v-if="system.length" class="card"><h2>End-to-end success by config, % <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
+  <div v-if="system.length" class="card"><h2>End-to-End Success by Config, % <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
     <ForestPlot :rows="system" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0)" :label-width="210" /></div>
 </template>

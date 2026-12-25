@@ -87,7 +87,7 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
               <div v-else>
                 <h3>Prompt</h3><pre class="block light">{{ detail.spec.prompt ?? detail.spec.phases?.map((p, i) => `[phase ${i + 1}]\n${p}`).join('\n\n') }}</pre>
                 <template v-if="detail.spec.tools?.length">
-                  <h3 style="margin-top: 10px">Mock tools <span class="hint">{{ builtinText(detail.spec.disable_builtin_tools ?? null) }}</span></h3>
+                  <h3 style="margin-top: 10px">Mock Tools <span class="hint">{{ builtinText(detail.spec.disable_builtin_tools ?? null) }}</span></h3>
                   <pre class="block light">{{ JSON.stringify(detail.spec.tools, null, 2) }}</pre>
                 </template>
                 <h3 style="margin-top: 10px">Graders <span class="hint">{{ detail.spec.graders.length }} in total</span></h3><pre class="block light">{{ JSON.stringify(detail.spec.graders, null, 2) }}</pre>

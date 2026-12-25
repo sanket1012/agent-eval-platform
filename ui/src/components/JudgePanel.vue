@@ -26,7 +26,7 @@ const taskCell = (c: (typeof tasks.value)[number]['per_config'][number], k: stri
 
 <template>
   <div class="card flush">
-    <div class="card-head"><h2>Judge quality by dimension<InfoTip>Judge tasks only. Score = passed ÷ applicable criteria, then the average over the tasks the dimension was evaluated on (each task counts once). N/A = nothing was evaluated, which is not 0. “Coverage” is the share of the config's scored tasks the dimension applied to, so a high score on low coverage is a statement about few tasks. The task success rate (Results tab) and tool-use metrics are separate; there is deliberately no combined quality score.</InfoTip></h2></div>
+    <div class="card-head"><h2>Judge Quality by Dimension<InfoTip>Judge tasks only. Score = passed ÷ applicable criteria, then the average over the tasks the dimension was evaluated on (each task counts once). N/A = nothing was evaluated, which is not 0. “Coverage” is the share of the config's scored tasks the dimension applied to, so a high score on low coverage is a statement about few tasks. The task success rate (Results tab) and tool-use metrics are separate; there is deliberately no combined quality score.</InfoTip></h2></div>
     <table v-if="dims.length">
       <thead><tr><th>Dimension</th><th v-for="l in board" :key="l.config_hash" class="num">{{ l.label }}</th></tr></thead>
       <tbody>
@@ -61,7 +61,7 @@ const taskCell = (c: (typeof tasks.value)[number]['per_config'][number], k: stri
   </div>
 
   <div class="card flush" v-if="tasks.length">
-    <div class="card-head"><h2>Per task<InfoTip>passed / applicable criteria, pooled over the task's trials. Blank = the task has no criterion of that dimension.</InfoTip></h2></div>
+    <div class="card-head"><h2>Per Task<InfoTip>passed / applicable criteria, pooled over the task's trials. Blank = the task has no criterion of that dimension.</InfoTip></h2></div>
     <div style="overflow-x: auto"><table>
       <thead><tr><th>Task</th><th>Config</th><th class="num">Trials</th><th v-for="k in dims" :key="k" class="num">{{ label(k) }}</th></tr></thead>
       <tbody>

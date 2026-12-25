@@ -155,7 +155,7 @@ const addPhase = () => form.value.phases.push('');
           </template>
         </CollapseCard>
 
-        <CollapseCard v-model:open="open.files" title="Workspace files" optional :summary="filesSummary">
+        <CollapseCard v-model:open="open.files" title="Workspace Files" optional :summary="filesSummary">
           <p class="lead">Files placed in the agent's working folder before it starts, such as the code to fix or a document to summarise.</p>
           <FilesEditor v-model="form.files" />
         </CollapseCard>
@@ -177,7 +177,7 @@ const addPhase = () => form.value.phases.push('');
           </div>
         </CollapseCard>
 
-        <CollapseCard v-model:open="open.tools" title="Mock tools" optional :summary="toolsSummary"><MockToolsEditor v-model:tools="form.tools" v-model:builtin="form.builtin" hide-title /></CollapseCard>
+        <CollapseCard v-model:open="open.tools" title="Mock Tools" optional :summary="toolsSummary"><MockToolsEditor v-model:tools="form.tools" v-model:builtin="form.builtin" hide-title /></CollapseCard>
       </div>
 
       <aside class="right">
