@@ -11,7 +11,7 @@ from evalworker.types import TaskSpec
 
 
 def verdict(**met):
-    return json.dumps({"criteria": [{"id": k, "evidence": f"ev-{k}", "met": v} for k, v in met.items()]})
+    return json.dumps({"criteria": [{"id": k, "evidence": f"the submission {'addresses' if v else 'does not address'} criterion {k}", "met": v} for k, v in met.items()]})
 
 
 def judge_ctx(tmp_path, catalog, criteria_ids=("a", "b"), threshold=1.0, files=None, final="", source="final_response"):

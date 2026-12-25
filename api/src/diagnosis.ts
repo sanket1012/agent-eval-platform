@@ -38,7 +38,11 @@ export function classify(t: DiagTrial): { cause: Cause; detail: string } {
   }
   const bad = (t.graders ?? []).filter((g) => !g.passed);
   const judge = bad.find((g) => g.grader === 'llm_judge');
-  if (judge) return { cause: 'judge_unmet', detail: (judge.details?.criteria ?? []).filter((c: any) => !c.met).map((c: any) => c.id).join(', ') };
+  if (judge) {
+    const unmet = (judge.details?.criteria ?? []).filter((c: any) => (c.verdict ? c.verdict === 'fail' : !c.met)).map((c: any) => (c.required ? `${c.id} (required)` : c.id));
+    const unevaluable = (judge.details?.failure?.required_unevaluable ?? []).map((id: string) => `${id} (required, could not be evaluated)`);
+    return { cause: 'judge_unmet', detail: [...unmet, ...unevaluable].join(', ') };
+  }
   return bad.some((g) => g.grader === 'pytest') ? { cause: 'wrong_code', detail: '' } : { cause: 'wrong_output', detail: bad.map((g) => g.grader).join(', ') };
 }
 

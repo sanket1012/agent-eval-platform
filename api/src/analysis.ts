@@ -8,10 +8,11 @@
  *   - A task enters a paired comparison only if BOTH configs have at least one scored trial on it.
  *   - Each task counts equally (macro average), regardless of how many trials survived.
  */
+import { configJudge, judgeDelta, judgeTaskRows, DIMENSION_DEFS, JudgeTrial } from './judgemetrics';
 import { configToolUse, metricDelta, TOOL_METRICS, TOOL_METRIC_DEFS, ToolTrial, taskToolStats, isToolTrial } from './toolmetrics';
 import { bootstrapDelta, bootstrapMean, bootstrapRatio, Cell, CI, mcnemarExact, mean, newcombeDiff, noiseReport, NoiseReport, quantile, signFlipP, Verdict, verdictFrom, zeroDifferenceBound } from './stats';
 
-export interface TrialIn extends ToolTrial {
+export interface TrialIn extends ToolTrial, JudgeTrial {
   task_id: string; config_hash: string; trial_index: number; status: string; outcome: string | null;
   passed: boolean | null; score: number | null; cost: number | null; judge_cost: number | null;
   latency: number | null; tokens: number | null; steps: number | null;
@@ -68,6 +69,7 @@ export function leaderboardEntry(cfg: ConfigMeta, rows: TrialIn[], grid: Grid, o
     tokens_per_trial: done.length ? mean(nums(done.map((r) => r.tokens))) : null,
     steps_per_trial: done.length ? mean(nums(done.map((r) => r.steps))) : null,
     tool_use: configToolUse(cells),     // trajectory quality of tool-use tasks; null when the experiment has none
+    judge: configJudge(cells),          // per-dimension judge scores (macro over tasks); null when no task has an llm_judge grader
   };
 }
 
@@ -166,6 +168,7 @@ export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid,
     n_tasks_paired: paired.length, tasks_excluded: excluded,
     subsets, per_task: perTask, by_category: byCategory,
     tool_use: hasTools ? Object.fromEntries([...TOOL_METRICS, 'outcome_pass_rate', 'trajectory_pass_rate'].map((k) => [k, toolDelta(k as never)])) : null,
+    judge: judgeDelta(gA, gB),
     resources: {
       cost_usd: resourceDelta(paired, gA, gB, (r) => r.cost, cheap),
       latency_s: resourceDelta(paired, gA, gB, (r) => r.latency, cheap),
@@ -181,6 +184,7 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
   const tmap = new Map(tasks.map((t) => [t.id, t]));
   const base = configs.find((c) => c.hash === baselineHash) ?? configs.find((c) => /base/i.test(c.label)) ?? configs[0];
   const toolTasks = toolTaskRows(grid, configs);
+  const judgeTasks = judgeTaskRows(grid, configs.map((c) => c.hash));
   return {
     method: {
       ci: '95% expanded-percentile cluster bootstrap over tasks (paired)', bootstrap_iters: o.iters, seed: o.seed,
@@ -192,6 +196,7 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
     baseline: base ? { hash: base.hash, label: base.label } : null,
     leaderboard: configs.map((c) => leaderboardEntry(c, rows, grid, o)),
     tool_use: toolTasks.length ? { metrics: TOOL_METRIC_DEFS, tasks: toolTasks } : null,
+    judge: judgeTasks.length ? { dimensions: DIMENSION_DEFS, tasks: judgeTasks } : null,
     comparisons: base ? configs.filter((c) => c.hash !== base.hash).map((c) => compare(base, c, grid, tmap, o)) : [],
   };
 }

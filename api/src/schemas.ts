@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { taskJudgeProblems } from './judgeschema';
 import { taskToolProblems } from './toolschema';
 
 export const GraderSchema = z.object({ type: z.string() }).passthrough();
@@ -27,7 +28,8 @@ export const TaskSchema = z.object({
   tools: z.array(MockToolSchema).max(20).optional(),
   disable_builtin_tools: z.union([z.literal('all'), z.array(z.string())]).optional(),
 }).refine((t) => !!t.prompt !== !!t.phases?.length, { message: 'give exactly one of prompt or phases' })
-  .superRefine((t, ctx) => { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['tools'] }); });
+  .superRefine((t, ctx) => { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['tools'] }); })
+  .superRefine((t, ctx) => { for (const message of taskJudgeProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['graders'] }); });
 
 export const ConfigSchema = z.object({
   name: z.string().min(1),

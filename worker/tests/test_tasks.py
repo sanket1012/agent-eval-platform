@@ -54,7 +54,7 @@ def stub_judge(monkeypatch):
     from evalworker.graders import llm_judge as lj
     from evalworker.types import Usage
 
-    def fake(catalog, model_id, user_prompt, criteria, *, use_cache=True):
+    def fake(catalog, model_id, user_prompt, criteria, *, use_cache=True, **_ignored):
         return lj.Verdict([{"id": c["id"], "met": True, "evidence": "stub"} for c in criteria], Usage(), model_id)
     monkeypatch.setattr(lj, "call_judge", fake)
 

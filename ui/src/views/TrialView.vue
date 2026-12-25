@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue';
+import { DIMENSION_LABEL, DIMENSION_ORDER, failureReason, verdictOf, dimensionOf } from '../judge';
 import PageHeader from '../components/PageHeader.vue';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api';
 import { compact, dt, expCode, parseToolResult, secs, truncate, usd } from '../format';
-import type { TraceEvent, TrialDetail } from '../types';
+import type { JudgeCriterionResult, TraceEvent, TrialDetail } from '../types';
 import { NA, ratioText, TOOL_METRIC_INFO, TOOL_METRIC_KEYS } from '../toolUse';
 
 const props = defineProps<{ id: string }>();
@@ -74,10 +75,16 @@ const verdict = computed(() => {
   const bad = gs.filter((g) => !g.passed);
   const lim = x.outcome && x.outcome !== 'completed' ? `The agent was stopped (${x.outcome.replace('_', ' ')}), which counts as a failure. ` : '';
   if (x.passed) return { cls: 'pass', icon: 'check', title: 'Passed', text: `${lim}${gs.length} of ${gs.length} checks passed (${gs.map((g) => g.grader).join(', ')}).` };
-  const unmet = bad.flatMap((g) => judgeCriteria(g.details)).filter((c) => !c.met).map((c) => c.id);
-  return { cls: 'fail', icon: 'x', title: 'Failed', text: `${lim}${bad.length ? `Failed: ${gs.map((g, i) => (g.passed ? '' : `${g.grader}${checks(i) ? ' (' + checks(i) + ')' : ''}`)).filter(Boolean).join('; ')}.` : ''}${unmet.length ? ` The judge found these criteria unmet: ${unmet.join(', ')}.` : ''}` };
+  const why = bad.map((g) => (g.grader === 'llm_judge' ? judgeWhy(g.details) : '')).filter(Boolean);
+  return { cls: 'fail', icon: 'x', title: 'Failed', text: `${lim}${bad.length ? `Failed: ${gs.map((g, i) => (g.passed ? '' : `${g.grader}${checks(i) ? ' (' + checks(i) + ')' : ''}`)).filter(Boolean).join('; ')}.` : ''}${why.length ? ` The judge: ${why.join('; ')}.` : ''}` };
 });
-const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (d.criteria as { id: string; met: boolean; evidence: string }[]) : []);
+const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (d.criteria as JudgeCriterionResult[]) : []);
+/** Dimension scores a judge grader stored, in display order; absent on results from before dimensions existed. */
+const judgeDims = (d: Record<string, any>) => DIMENSION_ORDER.filter((k) => d.dimensions?.[k]).map((k) => ({ k, ...(d.dimensions[k] as { passed: number; applicable: number; not_applicable: number; score: number | null }) }));
+const verdictGlyph = (c: JudgeCriterionResult) => ({ pass: '✓', fail: '✗', not_applicable: '–' })[verdictOf(c)];
+const verdictClass = (c: JudgeCriterionResult) => ({ pass: 'good', fail: 'bad', not_applicable: 'muted' })[verdictOf(c)];
+const verdictWord = (c: JudgeCriterionResult) => ({ pass: 'pass', fail: 'fail', not_applicable: 'N/A' })[verdictOf(c)];
+const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.failure, d.pass_threshold);
 </script>
 
 <template>
@@ -116,7 +123,22 @@ const judgeCriteria = (d: Record<string, any>) => (Array.isArray(d.criteria) ? (
         <div class="row"><span class="badge" :class="g.passed ? 'b-good' : 'b-bad'">{{ g.passed ? 'pass' : 'fail' }}</span><b>{{ g.grader }}</b><span class="muted">score {{ g.score.toFixed(2) }}</span></div>
         <div v-if="checks(gi)" class="hint" style="margin-left: 2px">Checks that {{ checks(gi) }}</div>
         <div v-if="judgeCriteria(g.details).length" style="margin: 6px 0 0 4px">
-          <div v-for="c in judgeCriteria(g.details)" :key="c.id" style="display: flex; gap: 8px; padding: 3px 0"><span :class="c.met ? 'good' : 'bad'" style="width: 16px">{{ c.met ? '✓' : '✗' }}</span><span><b>{{ c.id }}</b> <span class="muted">{{ c.evidence }}</span></span></div>
+          <div v-if="!g.passed && judgeWhy(g.details)" class="alert warn" style="margin: 4px 0 8px"><b>Why it failed:</b> {{ judgeWhy(g.details) }}.</div>
+          <div v-if="g.details.error" class="alert err" style="margin: 4px 0 8px">{{ g.details.error }}</div>
+          <div v-if="judgeDims(g.details).length" class="dim-scores">
+            <span v-for="d in judgeDims(g.details)" :key="d.k" class="chip" :title="`${d.passed} of ${d.applicable} applicable criteria passed${d.not_applicable ? `, ${d.not_applicable} N/A` : ''}`">{{ DIMENSION_LABEL[d.k] }}: <b>{{ d.score === null ? NA : `${d.passed}/${d.applicable}` }}</b><span v-if="d.not_applicable" class="muted"> · {{ d.not_applicable }} N/A</span></span>
+          </div>
+          <div v-for="c in judgeCriteria(g.details)" :key="c.id" class="crit-row">
+            <span :class="verdictClass(c)" class="crit-mark" :title="verdictWord(c)">{{ verdictGlyph(c) }}</span>
+            <span>
+              <b>{{ c.id }}</b>
+              <span class="chip">{{ DIMENSION_LABEL[dimensionOf(c)] ?? dimensionOf(c) }}</span>
+              <span class="chip" :class="c.required ? 'b-warn' : ''">{{ c.required ? 'required' : 'optional' }}</span>
+              <span class="badge" :class="{ pass: 'b-good', fail: 'b-bad', not_applicable: '' }[verdictOf(c)]">{{ verdictWord(c) }}</span>
+              <div v-if="c.text" class="hint">{{ c.text }}</div>
+              <div class="muted">{{ c.evidence }}</div>
+            </span>
+          </div>
           <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
         </div>
         <table v-if="g.details?.metrics" class="compact" style="margin: 6px 0 8px">

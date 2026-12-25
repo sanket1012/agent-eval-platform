@@ -193,8 +193,12 @@ def validate_task(task: Any) -> None:
     box = MockToolbox(task.tools)
     problems = check_builtin_names(task.disable_builtin_tools)
     known = set(box.names) | BUILTIN_TOOLS
+    from .graders.llm_judge import judge_problems
+
     for g in task.graders:
         if g.get("type") == "tool_trace":
             problems += [f"tool_trace refers to unknown tool {n!r}" for n in sorted(referenced_tools(g) - known)]
+        elif g.get("type") == "llm_judge":
+            problems += judge_problems(g, task.files, known)
     if problems:
         raise ConfigError("; ".join(problems))

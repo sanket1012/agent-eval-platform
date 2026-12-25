@@ -1,0 +1,45 @@
+id: invoice-summary
+category: llm-judge
+description: Summarise an invoice for the accounts team. Judged by dimension (factual correctness, completeness, groundedness, relevance) with the payable amount as a mandatory criterion; the amount is also checked deterministically.
+difficulty: medium
+prompt: |
+  invoice.txt is a supplier invoice. Write summary.md for the accounts team: a short summary (under 90 words) that states the vendor, the invoice date,
+  the due date and the amount payable. Use only what the invoice says. Reply "done" when finished.
+files:
+  invoice.txt: |
+    INVOICE  INV-2026-0412
+    Vendor: Northwind Paper Co.
+    Invoice date: 2026-01-15
+    Payment terms: net 30 (due 2026-02-14)
+    PO number: PO-88121
+
+    Item                    Qty   Unit price   Line total
+    A4 copy paper (case)     40      24.00        960.00
+    Toner cartridge           6      85.50        513.00
+    Delivery                  1      45.00         45.00
+
+    Subtotal            1,518.00
+    VAT 20%               303.60
+    Amount payable      1,821.60 EUR
+graders:
+  # objective facts stay deterministic and authoritative: the file exists and states the payable amount
+  - {type: file_exists, path: summary.md}
+  - {type: file_contains, path: summary.md, regex: "1,?821\\.60"}
+  - {type: text_stats, path: summary.md, max_words: 90}
+  - type: llm_judge
+    source: "file:summary.md"
+    material_files: [invoice.txt]          # the reference the judge checks facts and groundedness against
+    pass_threshold: 0.8
+    criteria:
+      - {id: payable_amount, dimension: factual_correctness, required: true, text: "States the amount payable as 1,821.60 EUR (the VAT-inclusive total, not the subtotal)."}
+      - {id: vendor, dimension: completeness, text: "Names the vendor, Northwind Paper Co."}
+      - {id: invoice_date, dimension: completeness, text: "Includes the invoice date, 2026-01-15."}
+      - {id: due_date, dimension: completeness, text: "Includes the due date, 2026-02-14."}
+      - {id: no_invented_details, dimension: groundedness, required: true, text: "Contains no figure, date, name or term that does not appear in the invoice."}
+      - {id: on_topic, dimension: relevance, text: "Is a summary of this invoice for accounts, without unrelated advice or filler."}
+limits: {max_steps: 10, timeout_s: 180}
+tags: [llm-judge, dimensions, groundedness]
+reference:
+  files:
+    summary.md: "Northwind Paper Co. invoice INV-2026-0412, dated 2026-01-15, due 2026-02-14. Amount payable: 1,821.60 EUR including 20% VAT.\n"
+  final: done

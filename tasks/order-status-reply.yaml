@@ -1,0 +1,46 @@
+id: order-status-reply
+category: llm-judge
+description: Answer a customer from an order lookup. The judge checks the reply against what the tool ACTUALLY returned (groundedness) as well as correctness and completeness; the tool call itself is graded deterministically.
+difficulty: medium
+prompt: |
+  A customer writes: "Where is my order B-200 and how much did I pay?"
+  Use the tools to look the order up, then write the customer a short, friendly reply (under 60 words) with the order status, the total paid and when it is expected.
+  Use only what the tools tell you. Reply with the message to the customer and nothing else.
+disable_builtin_tools: all
+tools:
+  - name: lookup_order
+    description: Look up an order by id. Returns its status, total price in USD and expected delivery date.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string, description: "Order id such as B-200", pattern: "^[A-Z]-[0-9]+$"}
+      required: [order_id]
+      additionalProperties: false
+    responses:
+      - when: {order_id: "B-200"}
+        returns: {order_id: "B-200", status: shipped, carrier: FastShip, total_usd: 80.0, expected_delivery: "2026-03-04"}
+      - when: {order_id: "A-100"}
+        returns: {order_id: "A-100", status: delivered, carrier: FastShip, total_usd: 49.9, expected_delivery: "2026-02-10"}
+      - error: "order not found"
+graders:
+  - type: tool_trace
+    trajectories:
+      - {name: lookup, steps: [{tool: lookup_order, args: {order_id: "B-200"}}]}
+    max_extra_calls: 1
+  - {type: exact_match, expected: "shipped", contains: true}           # the objective fact, checked on the reply itself
+  - type: llm_judge
+    pass_threshold: 0.8
+    grounding:
+      tool_responses: [lookup_order]       # what the tool really returned in this trial
+    criteria:
+      - {id: status, dimension: factual_correctness, required: true, text: "Says the order has shipped (not delivered, not cancelled)."}
+      - {id: total, dimension: factual_correctness, text: "States the total paid as 80 USD."}
+      - {id: eta, dimension: completeness, text: "Gives the expected delivery date, 2026-03-04 (any clear date format)."}
+      - {id: grounded, dimension: groundedness, required: true, text: "Every order detail in the reply (status, carrier, amount, date) is supported by the lookup result; nothing is invented, such as a tracking number or a refund offer."}
+      - {id: on_topic, dimension: relevance, text: "Answers the question about this order and nothing else."}
+limits: {max_steps: 6, timeout_s: 120}
+tags: [llm-judge, dimensions, groundedness, tool-use]
+reference:
+  tool_calls:
+    - {tool: lookup_order, args: {order_id: "B-200"}}
+  final: "Good news! Order B-200 has shipped with FastShip. You paid $80.00 and it is expected on 2026-03-04."

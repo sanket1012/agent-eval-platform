@@ -6,17 +6,26 @@
 import { dump } from 'js-yaml';
 import { toolsFromSpec, toolsToSpec, builtinFromSpec, builtinToSpec, type BuiltinForm, type ToolForm } from './toolForm';
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'bool' | 'json' | 'list' | 'criteria' | 'files' | 'select';
+export type FieldKind = 'text' | 'textarea' | 'number' | 'bool' | 'json' | 'list' | 'criteria' | 'files' | 'select' | 'source';
 export interface FieldDef {
   key: string; label: string; kind: FieldKind;
   required?: boolean;           // must be filled
   alwaysEmit?: boolean;         // the key is written even when empty (the worker reads it unconditionally)
   default?: boolean | string;   // value the platform assumes when the key is left out (bools: only written when different)
   hint?: string; placeholder?: string; options?: string[];
+  into?: string;                // written under this key of the grader (for example `grounding`) instead of at its top level
 }
 export interface GraderDef { type: string; label: string; blurb: string; fields: FieldDef[]; oneOf?: string[] }
 
-export interface Criterion { id: string; text: string }
+export const JUDGE_DIMENSIONS = ['factual_correctness', 'completeness', 'relevance', 'groundedness', 'custom'] as const;
+export const DIMENSION_LABELS: Record<string, string> = { factual_correctness: 'Factual correctness', completeness: 'Completeness', relevance: 'Relevance', groundedness: 'Groundedness', custom: 'Custom' };
+/** `explicit` = keys the loaded spec spelled out although they equal the default; written back so an unchanged edit keeps its hash. `rest` = keys the form has no field for. */
+export interface Criterion { id: string; text: string; dimension: string; required: boolean; explicit?: string[]; rest?: Record<string, unknown> }
+/** "What to judge" is stored as one string: final_response, or file:<path>. The editor shows it as a choice plus a path. */
+export const sourceKind = (v: string): 'final_response' | 'file' => (v.startsWith('file:') ? 'file' : 'final_response');
+export const sourcePath = (v: string): string => (v.startsWith('file:') ? v.slice(5) : '');
+export const makeSource = (kind: string, path: string): string => (kind === 'file' ? `file:${path}` : 'final_response');
+export const newCriterion = (): Criterion => ({ id: '', text: '', dimension: 'custom', required: false });
 export interface FileRow { path: string; content: string }
 export type FieldValue = string | boolean | Criterion[] | FileRow[];
 
@@ -44,11 +53,13 @@ export const GRADER_DEFS: GraderDef[] = [
     { key: 'files', label: 'Hidden test files', kind: 'files', alwaysEmit: true, hint: 'The agent never sees these. Leave empty to run only the project\'s own tests (name them under pytest arguments)' },
     { key: 'args', label: 'Extra pytest arguments', kind: 'list', hint: 'One per line, optional' },
     { key: 'timeout_s', label: 'Timeout (s)', kind: 'number', placeholder: '60' }] },
-  { type: 'llm_judge', label: 'llm_judge', blurb: 'A second model checks a rubric of yes/no criteria.', fields: [
-    { key: 'source', label: 'What to judge', kind: 'text', default: 'final_response', placeholder: 'final_response', hint: 'final_response, or file:<path> for a workspace file' },
-    { key: 'criteria', label: 'Criteria', kind: 'criteria', required: true, hint: 'Each one is met or not met; write it so a stranger could check it' },
-    { key: 'material_files', label: 'Task files the judge may read', kind: 'list', hint: 'One file name per line, optional' },
-    { key: 'pass_threshold', label: 'Pass threshold (share of criteria met)', kind: 'number', placeholder: '1' }] },
+  { type: 'llm_judge', label: 'llm_judge', blurb: 'A second model checks a rubric of yes/no criteria, each with a dimension.', fields: [
+    { key: 'source', label: 'What to judge', kind: 'source', default: 'final_response', hint: 'The agent\'s final reply, or a file it writes' },
+    { key: 'criteria', label: 'Criteria', kind: 'criteria', required: true, hint: 'Each is met or not met; a required one must be met for the grader to pass. Write it so a stranger could check it' },
+    { key: 'material_files', label: 'Reference files the judge may read', kind: 'list', hint: 'Task files, one name per line, optional. Used for factual correctness and groundedness' },
+    { key: 'tool_responses', into: 'grounding', label: 'Tool responses the judge may use', kind: 'list', hint: 'What tools really returned in the trial: tool names one per line, or all. Optional' },
+    { key: 'reference_data', into: 'grounding', label: 'Trusted reference data', kind: 'textarea', hint: 'Text the answer must stay faithful to. Hidden from the agent. Optional' },
+    { key: 'pass_threshold', label: 'Pass threshold (share of applicable criteria met)', kind: 'number', placeholder: '1' }] },
   { type: 'tool_trace', label: 'tool_trace', blurb: 'Checks which mock tools were called, with which arguments and in which order.', oneOf: ['steps', 'trajectories'], fields: [
     { key: 'scope', label: 'Which calls count', kind: 'select', options: ['mock', 'all'], default: 'mock', hint: 'mock = only this task\'s mock tools' },
     { key: 'steps', label: 'Expected steps (JSON list)', kind: 'json', placeholder: '[{"tool": "lookup_order", "args": {"order_id": "A-100"}}]', hint: 'One trajectory. Give steps or trajectories' },
@@ -70,7 +81,7 @@ export interface TaskForm {
 }
 
 const emptyValue = (f: FieldDef): FieldValue =>
-  f.kind === 'bool' ? !!f.default : f.kind === 'criteria' ? [{ id: '', text: '' }] : f.kind === 'files' ? [{ path: '', content: '' }] : f.kind === 'select' ? String(f.default ?? '') : '';
+  f.kind === 'bool' ? !!f.default : f.kind === 'criteria' ? [newCriterion()] : f.kind === 'files' ? [{ path: '', content: '' }] : f.kind === 'select' || f.kind === 'source' ? String(f.default ?? '') : '';
 export function emptyGrader(type = 'exact_match'): GraderForm {
   const d = graderDef(type);
   return { type, customType: '', values: Object.fromEntries((d?.fields ?? []).map((f) => [f.key, emptyValue(f)])), weight: '', required: true, extra: '', explicit: [] };
@@ -95,6 +106,19 @@ function json(s: string, what: string, errors: string[]): unknown {
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 const filled = (v: FieldValue | undefined) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.some((r) => ('text' in r ? r.text.trim() : r.path.trim() || r.content.trim())) : !!v);
 
+/** A plain string when nothing but the text is set (exactly the old shape); otherwise an object holding only what differs from the defaults. */
+function criterionToSpec(c: Criterion): string | Record<string, unknown> {
+  const ex = c.explicit ?? [];
+  const dimension = c.dimension || 'custom';        // a criterion built without the new fields is a plain custom, optional one
+  const o: Record<string, unknown> = {};
+  if (c.id.trim()) o.id = c.id.trim();
+  if (dimension !== 'custom' || ex.includes('dimension')) o.dimension = dimension;
+  o.text = c.text.trim();
+  if (c.required || ex.includes('required')) o.required = !!c.required;
+  Object.assign(o, c.rest ?? {});
+  return Object.keys(o).length === 1 ? (o.text as string) : o;
+}
+
 function graderToSpec(g: GraderForm, n: number, errors: string[]): Record<string, unknown> {
   const label = `Grader ${n}`;
   const out: Record<string, unknown> = {};
@@ -107,22 +131,30 @@ function graderToSpec(g: GraderForm, n: number, errors: string[]): Record<string
     const where = `${label} (${type}): ${f.label}`;
     if (f.required && !filled(v)) { errors.push(`${where} is required`); continue; }
     const keep = g.explicit.includes(f.key);        // defaults are left out unless the loaded spec had them
-    if (f.kind === 'bool') { if (v !== !!f.default || keep) out[f.key] = v; continue; }
-    if (!filled(v)) { if (f.alwaysEmit) out[f.key] = f.kind === 'files' ? {} : ''; continue; }
-    if (f.kind === 'number') { const x = num(v as string, where, errors); if (x !== undefined) out[f.key] = x; }
-    else if (f.kind === 'json') { const x = json(v as string, where, errors); if (x !== undefined) out[f.key] = x; }
-    else if (f.kind === 'list') out[f.key] = lines(v as string);
+    const target = f.into ? ((out[f.into] ??= {}) as Record<string, unknown>) : out;
+    if (f.kind === 'bool') { if (v !== !!f.default || keep) target[f.key] = v; continue; }
+    if (!filled(v)) { if (f.alwaysEmit) target[f.key] = f.kind === 'files' ? {} : ''; continue; }
+    if (f.kind === 'number') { const x = num(v as string, where, errors); if (x !== undefined) target[f.key] = x; }
+    else if (f.kind === 'json') { const x = json(v as string, where, errors); if (x !== undefined) target[f.key] = x; }
+    else if (f.kind === 'list') target[f.key] = lines(v as string);
     else if (f.kind === 'criteria') {
       const rows = (v as Criterion[]).filter((c) => c.text.trim());
       const ids = rows.map((c) => c.id.trim()).filter(Boolean);
       if (new Set(ids).size !== ids.length) errors.push(`${where}: ids must be different`);
-      out[f.key] = rows.map((c) => (c.id.trim() ? { id: c.id.trim(), text: c.text.trim() } : c.text.trim()));
+      target[f.key] = rows.map(criterionToSpec);
     } else if (f.kind === 'files') {
       const rows = (v as FileRow[]).filter((r) => r.path.trim() || r.content.trim());
       if (rows.some((r) => !r.path.trim())) errors.push(`${where}: every file needs a name`);
-      out[f.key] = Object.fromEntries(rows.map((r) => [r.path.trim(), r.content]));
-    } else if (f.kind === 'select' || f.kind === 'text') { if (String(v).trim() !== String(f.default ?? '') || keep) out[f.key] = String(v); }
-    else out[f.key] = v;
+      target[f.key] = Object.fromEntries(rows.map((r) => [r.path.trim(), r.content]));
+    } else if (f.kind === 'select' || f.kind === 'text' || f.kind === 'source') { if (String(v).trim() !== String(f.default ?? '') || keep) target[f.key] = String(v); }
+    else target[f.key] = v;
+  }
+  if (out.grounding && !Object.keys(out.grounding as object).length) delete out.grounding;
+  if (type === 'llm_judge') {
+    const rows = (g.values.criteria as Criterion[] | undefined)?.filter((c) => c.text.trim()) ?? [];
+    const grounding = (out.grounding ?? {}) as Record<string, unknown>;
+    if (rows.some((c) => c.dimension === 'groundedness') && !(out.material_files || grounding.tool_responses || grounding.reference_data))
+      errors.push(`${label} (llm_judge): a groundedness criterion needs a grounding source: reference files, tool responses or reference data`);
   }
   if (def?.oneOf && !def.oneOf.some((k) => k in out)) errors.push(`${label} (${type}): give ${def.oneOf.join(' or ')}`);
   if (g.weight.trim()) { const w = num(g.weight, `${label}: weight`, errors); if (w !== undefined && (w !== 1 || g.explicit.includes('weight'))) out.weight = w; }
@@ -179,15 +211,30 @@ export function taskToSpec(f: TaskForm): { spec: Record<string, unknown>; errors
 export const specToYaml = (spec: Record<string, unknown>): string => dump(spec, { lineWidth: 100, noRefs: true, quotingType: '"' });
 
 // ---------- spec -> form (Edit) ----------
+function criterionFromSpec(c: any): Criterion {
+  if (typeof c === 'string') return { id: '', text: c, dimension: 'custom', required: false };
+  const { id, text, dimension, required, ...rest } = c;
+  const explicit = [dimension === 'custom' ? 'dimension' : '', required === false ? 'required' : ''].filter(Boolean);
+  return { id: String(id ?? ''), text: String(text ?? ''), dimension: dimension === undefined ? 'custom' : String(dimension), required: required === true, ...(explicit.length ? { explicit } : {}), ...(Object.keys(rest).length ? { rest } : {}) };
+}
 const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
 function graderFromSpec(s: Record<string, any>): GraderForm {
   const def = graderDef(s.type);
   const g = emptyGrader(def ? s.type : CUSTOM);
   if (!def) g.customType = String(s.type ?? '');
   const used = new Set(['type', 'weight', 'required']);
+  // A nested block (grounding) is edited through its fields only when every key in it is one the form knows and has the expected shape;
+  // otherwise it stays in the "other settings" JSON, untouched.
+  const nestedOk = (into: string) => {
+    const b = s[into];
+    if (b === undefined) return true;
+    const keys = (def?.fields ?? []).filter((x) => x.into === into);
+    return !!b && typeof b === 'object' && !Array.isArray(b) && Object.entries(b).every(([k, val]) => keys.some((x) => x.key === k) && (typeof val === 'string' || (Array.isArray(val) && val.every((e) => typeof e === 'string'))));
+  };
   for (const f of def?.fields ?? []) {
-    used.add(f.key);
-    const v = s[f.key];
+    if (f.into && !nestedOk(f.into)) continue;
+    used.add(f.into ?? f.key);
+    const v = f.into ? s[f.into]?.[f.key] : s[f.key];
     if (v === undefined) continue;
     if (v === f.default) g.explicit.push(f.key);
     g.values[f.key] =
@@ -195,7 +242,7 @@ function graderFromSpec(s: Record<string, any>): GraderForm {
       : f.kind === 'number' ? String(v)
       : f.kind === 'json' ? JSON.stringify(v, null, 2)
       : f.kind === 'list' ? (Array.isArray(v) ? v : [v]).join('\n')
-      : f.kind === 'criteria' ? (v as any[]).map((c) => (typeof c === 'string' ? { id: '', text: c } : { id: String(c.id ?? ''), text: String(c.text ?? '') }))
+      : f.kind === 'criteria' ? (v as any[]).map(criterionFromSpec)
       : f.kind === 'files' ? Object.entries(v as Record<string, string>).map(([path, content]) => ({ path, content }))
       : asText(v);
   }

@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
-import { changeGraderType, emptyTask, specToYaml, taskFromSpec, taskToSpec } from './taskForm';
+import { changeGraderType, emptyTask, newCriterion, specToYaml, taskFromSpec, taskToSpec } from './taskForm';
+import { dimensionOf, failureReason, scoreText, verdictOf } from './judge';
 
 const fill = (f = emptyTask()) => {
   f.id = 'my-task'; f.prompt = 'Write answer.txt with 42.\n';
@@ -27,7 +28,7 @@ describe('taskToSpec', () => {
     f.graders[0].values.normalize = false;
     changeGraderType(f.graders[0], 'text_stats'); f.graders[0].values.min_words = '30'; f.graders[0].values.max_words = '250';
     f.graders.push({ ...taskToSpecGrader('llm_judge') });
-    f.graders[1].values.criteria = [{ id: 'a', text: 'Says yes' }, { id: '', text: 'Polite' }];
+    f.graders[1].values.criteria = [{ ...newCriterion(), id: 'a', text: 'Says yes' }, { ...newCriterion(), text: 'Polite' }];
     f.graders[1].values.material_files = 'ticket.txt\npolicy.md\n';
     f.graders.push({ ...taskToSpecGrader('json_equals') });
     f.graders[2].values.path = 'r.json'; f.graders[2].values.expected = '{"a": 1}'; f.graders[2].values.subset = true;
@@ -107,4 +108,74 @@ describe('every seeded task survives form -> spec unchanged', () => {
       expect(load(specToYaml(spec))).toEqual(spec);
     });
   }
+});
+
+describe('judge criteria: dimension, required, grounding', () => {
+  const judgeTask = (graderSpec: Record<string, unknown>) => ({ id: 'j', prompt: 'p', graders: [graderSpec] });
+  const base = { type: 'llm_judge', source: 'file:summary.md' };
+  const roundTrip = (g: Record<string, unknown>) => taskToSpec(taskFromSpec(judgeTask(g)));
+
+  it('a legacy criterion (string, or id + text) is written back unchanged: same content, same hash', () => {
+    const g = { ...base, criteria: ['Polite', { id: 'a', text: 'Says yes' }] };
+    const { spec, errors } = roundTrip(g);
+    expect(errors).toEqual([]);
+    expect((spec.graders as any[])[0].criteria).toEqual(['Polite', { id: 'a', text: 'Says yes' }]);
+  });
+
+  it('a new criterion defaults to custom + optional, and writes dimension / required only when set', () => {
+    expect(newCriterion()).toMatchObject({ dimension: 'custom', required: false });
+    const f = taskFromSpec(judgeTask({ ...base, criteria: ['x'] }));
+    f.graders[0].values.criteria = [{ ...newCriterion(), id: 'amount', text: 'States the amount', dimension: 'factual_correctness', required: true }];
+    const { spec } = taskToSpec(f);
+    expect((spec.graders as any[])[0].criteria).toEqual([{ id: 'amount', dimension: 'factual_correctness', text: 'States the amount', required: true }]);
+  });
+
+  it('dimension, required and grounding survive form -> spec -> YAML -> form', () => {
+    const g = {
+      ...base, material_files: ['invoice.txt'], pass_threshold: 0.8,
+      grounding: { tool_responses: ['lookup_order'], reference_data: 'Order 7 ships Friday.' },
+      criteria: [{ id: 'amount', dimension: 'factual_correctness', text: 'Right amount', required: true }, { id: 'grounded', dimension: 'groundedness', text: 'Only invoice facts', required: true }, 'Concise'],
+    };
+    const first = roundTrip(g).spec;
+    const again = taskToSpec(taskFromSpec((load(specToYaml(first)) as any))).spec;
+    expect(again).toEqual(first);
+    expect((first.graders as any[])[0].grounding).toEqual({ tool_responses: ['lookup_order'], reference_data: 'Order 7 ships Friday.' });
+    expect((first.graders as any[])[0].criteria[1]).toMatchObject({ dimension: 'groundedness', required: true });
+  });
+
+  it('a groundedness criterion with no source of grounding is reported as an error', () => {
+    const { errors } = roundTrip({ type: 'llm_judge', source: 'final_response', criteria: [{ id: 'g', dimension: 'groundedness', text: 'Supported' }] });
+    expect(errors.join(' ')).toMatch(/ground/i);
+  });
+
+  it('reference files alone are enough grounding', () => {
+    const { errors } = roundTrip({ type: 'llm_judge', source: 'final_response', material_files: ['a.txt'], criteria: [{ id: 'g', dimension: 'groundedness', text: 'Supported' }] });
+    expect(errors).toEqual([]);
+  });
+
+  it('an empty grounding block is left out of the spec', () => {
+    const { spec } = roundTrip({ ...base, criteria: ['x'] });
+    expect((spec.graders as any[])[0]).not.toHaveProperty('grounding');
+  });
+});
+
+describe('judge result helpers', () => {
+  it('reads a result stored before dimensions existed: custom, and the verdict comes from `met`', () => {
+    expect(dimensionOf({ id: 'a', met: true })).toBe('custom');
+    expect(verdictOf({ id: 'a', met: true })).toBe('pass');
+    expect(verdictOf({ id: 'a', met: false })).toBe('fail');
+    expect(verdictOf({ id: 'a', verdict: 'not_applicable', met: null })).toBe('not_applicable');
+  });
+  it('names the mandatory criterion that caused the failure', () => {
+    const crit = [{ id: 'amount', verdict: 'fail' as const, required: true }, { id: 'tone', verdict: 'pass' as const }];
+    expect(failureReason(crit, { required_failed: ['amount'], required_unevaluable: [], below_threshold: false, score: 0.5 }, 0.8)).toBe('required criterion not met: amount');
+  });
+  it('says so when a required criterion could not be evaluated, and when the score is under the threshold', () => {
+    expect(failureReason([], { required_failed: [], required_unevaluable: ['grounded'], below_threshold: false, score: 1 }, 1)).toContain('could not be evaluated');
+    expect(failureReason([], { required_failed: [], required_unevaluable: [], below_threshold: true, score: 0.5 }, 0.8)).toBe('criteria score 50% is below the pass threshold 80%');
+  });
+  it('N/A is text, never 0', () => {
+    expect(scoreText(null)).toBe('N/A');
+    expect(scoreText(0)).toBe('0%');
+  });
 });

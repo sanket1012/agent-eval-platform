@@ -77,6 +77,7 @@ export interface Comparison {
   subsets: { all: PairSubset | null; deterministic: PairSubset | null; judge: PairSubset | null };
   per_task: PerTask[]; by_category: { category: string; n_tasks: number; a: number; b: number; delta: CI }[];
   tool_use: Record<string, ToolDelta | null> | null;
+  judge: Record<JudgeDimension, DimensionDelta | null> | null;
   resources: { cost_usd: ResourceDelta | null; latency_s: ResourceDelta | null; tokens: ResourceDelta | null; steps: ResourceDelta | null };
 }
 export interface LeaderRow {
@@ -86,6 +87,7 @@ export interface LeaderRow {
   outcomes: Record<string, number>; cost_per_trial: number | null; cost_total: number; judge_cost_total: number; cost_per_pass: CI | null;
   latency_s: { mean: number; p50: number; p95: number } | null; tokens_per_trial: number | null; steps_per_trial: number | null;
   tool_use: ToolUse | null;
+  judge: ConfigJudge | null;
 }
 export interface Analysis {
   experiment: { id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string };
@@ -93,7 +95,22 @@ export interface Analysis {
   baseline: { hash: string; label: string } | null;
   leaderboard: LeaderRow[]; comparisons: Comparison[];
   tool_use: { metrics: Record<string, unknown>; tasks: ToolTaskRow[] } | null;
+  judge: { dimensions: Record<string, { label: string; means: string }>; tasks: JudgeTaskRow[] } | null;
 }
+// ---- judge dimensions (mirrors api/src/judgemetrics.ts) ----
+export type JudgeDimension = 'factual_correctness' | 'completeness' | 'relevance' | 'groundedness' | 'custom';
+export interface DimensionAgg { n_tasks: number; n_tasks_total: number; coverage: number | null; score: number | null; n_trials: number; n_criteria: number; n_not_applicable: number }
+export interface ConfigJudge { n_judge_tasks: number; dimensions: Record<JudgeDimension, DimensionAgg> }
+export interface DimensionDelta { a: number; b: number; delta: number; n_tasks: number }
+export interface JudgeTaskRow {
+  task_id: string;
+  per_config: { config_hash: string; n_trials: number; dimensions: Record<string, { passed: number; applicable: number; not_applicable: number; score: number | null } | null> }[];
+}
+// What the worker stores for one llm_judge grader (worker/evalworker/graders/llm_judge.py). Older results only have id/met/evidence.
+export interface JudgeCriterionResult {
+  id: string; text?: string; dimension?: string; required?: boolean; verdict?: 'pass' | 'fail' | 'not_applicable'; met?: boolean | null; evidence?: string;
+}
+export interface JudgeFailure { required_failed: string[]; required_unevaluable: string[]; below_threshold: boolean; score: number | null }
 // ---- tool-use (trajectory) metrics (mirrors api/src/toolmetrics.ts) ----
 export interface ToolRatio { num: number; den: number }
 export interface ToolMetricAgg { n_tasks: number; rate: number | null; num: number; den: number; mean_per_trial: number | null }

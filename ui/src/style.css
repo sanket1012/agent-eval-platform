@@ -150,3 +150,8 @@ table.compact th, table.compact td { padding-left: 10px; padding-right: 10px; }
 .verdict { display: flex; gap: 16px; align-items: flex-start; } .verdict .icon-box { width: 40px; height: 40px; }
 .verdict.pass .icon-box { background: var(--good-bg); color: var(--good); } .verdict.fail .icon-box { background: var(--bad-bg); color: var(--bad); } .verdict.other .icon-box { background: var(--warn-bg); color: var(--warn); }
 .verdict h2 { margin: 0 0 4px; }
+
+/* LLM judge criteria on the trial page */
+.crit-row { display: flex; gap: 8px; padding: 4px 0; }
+.crit-mark { width: 16px; flex: none; font-weight: 700; }
+.dim-scores { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
