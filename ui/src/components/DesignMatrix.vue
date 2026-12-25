@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InfoTip from './InfoTip.vue';
 import { harnessName, modelParts, settingChips } from '../format';
 import type { ConfigSpec } from '../types';
 import DesignFormula from './DesignFormula.vue';
@@ -10,10 +11,9 @@ defineProps<{ configs: { label: string; spec: ConfigSpec }[]; nTasks: number; nT
 <template>
   <div class="card">
     <div class="row" style="justify-content: space-between; align-items: flex-start">
-      <h2 style="margin: 0">Design</h2>
+      <h2 style="margin: 0">Design<InfoTip>Rows should differ in as few columns as possible.</InfoTip></h2>
       <DesignFormula :configs="configs.length" :tasks="nTasks" :trials="nTrials" />
     </div>
-    <p class="hint" style="margin: 6px 0 10px">Rows should differ in as few columns as possible.</p>
     <div style="overflow-x: auto">
       <table class="design">
         <thead><tr><th>Config</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>

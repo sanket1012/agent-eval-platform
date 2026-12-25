@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InfoTip from './InfoTip.vue';
 /**
  * LLM-judge quality, one row per dimension. Dimensions are never combined into one score and never mixed with the task pass rate
  * (the Results tab). Score = passed / applicable criteria, averaged over tasks (each task counts once); N/A = nothing was evaluated.
@@ -25,7 +26,7 @@ const taskCell = (c: (typeof tasks.value)[number]['per_config'][number], k: stri
 
 <template>
   <div class="card flush">
-    <div class="card-head"><h2>Judge quality by dimension</h2><span class="hint">Judge tasks only. Score = passed ÷ applicable criteria, then the average over the tasks the dimension was evaluated on (each task counts once). N/A = nothing was evaluated, which is not 0.</span></div>
+    <div class="card-head"><h2>Judge quality by dimension<InfoTip>Judge tasks only. Score = passed ÷ applicable criteria, then the average over the tasks the dimension was evaluated on (each task counts once). N/A = nothing was evaluated, which is not 0. “Coverage” is the share of the config's scored tasks the dimension applied to, so a high score on low coverage is a statement about few tasks. The task success rate (Results tab) and tool-use metrics are separate; there is deliberately no combined quality score.</InfoTip></h2></div>
     <table v-if="dims.length">
       <thead><tr><th>Dimension</th><th v-for="l in board" :key="l.config_hash" class="num">{{ l.label }}</th></tr></thead>
       <tbody>
@@ -41,10 +42,9 @@ const taskCell = (c: (typeof tasks.value)[number]['per_config'][number], k: stri
     </table>
     <div v-else class="muted" style="padding: 14px">No judge criteria were scored in this experiment.</div>
   </div>
-  <div class="hint">“Coverage” is the share of the config's scored tasks the dimension applied to, so a high score on low coverage is a statement about few tasks. The task success rate (Results tab) and tool-use metrics are separate; there is deliberately no combined quality score.</div>
 
   <div class="card flush" v-if="analysis.comparisons.some((c) => c.judge)">
-    <div class="card-head"><h2>Change vs {{ analysis.baseline?.label }}</h2><span class="hint">Candidate minus baseline, on the tasks where both had the dimension evaluated. Green = higher. Descriptive: no verdict, as few tasks carry each dimension.</span></div>
+    <div class="card-head"><h2>Change vs {{ analysis.baseline?.label }}<InfoTip>Candidate minus baseline, on the tasks where both had the dimension evaluated. Green = higher. Descriptive: no verdict, as few tasks carry each dimension.</InfoTip></h2></div>
     <table>
       <thead><tr><th>Dimension</th><th v-for="c in analysis.comparisons" :key="c.candidate.hash" class="num">{{ c.candidate.label }}</th></tr></thead>
       <tbody>
@@ -61,7 +61,7 @@ const taskCell = (c: (typeof tasks.value)[number]['per_config'][number], k: stri
   </div>
 
   <div class="card flush" v-if="tasks.length">
-    <div class="card-head"><h2>Per task</h2><span class="hint">passed / applicable criteria, pooled over the task's trials. Blank = the task has no criterion of that dimension.</span></div>
+    <div class="card-head"><h2>Per task<InfoTip>passed / applicable criteria, pooled over the task's trials. Blank = the task has no criterion of that dimension.</InfoTip></h2></div>
     <div style="overflow-x: auto"><table>
       <thead><tr><th>Task</th><th>Config</th><th class="num">Trials</th><th v-for="k in dims" :key="k" class="num">{{ label(k) }}</th></tr></thead>
       <tbody>

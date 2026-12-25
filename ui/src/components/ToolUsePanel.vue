@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InfoTip from './InfoTip.vue';
 /**
  * Tool-use quality of tool-trace tasks. Three separate things are shown side by side and never merged into one number:
  * outcome correctness (did the answer come out right), trajectory quality (how tools were used) and, on the Cost & speed tab, efficiency.
@@ -42,7 +43,7 @@ const lowerBetter = (k: string) => k in TOOL_METRIC_INFO && TOOL_METRIC_INFO[k a
 
 <template>
   <div class="card flush">
-    <div class="card-head"><h2>Tool use per config</h2><span class="hint">Tool-use tasks only. Each task counts once; N/A = the metric does not apply, or has nothing to divide by (for example no calls were made).</span></div>
+    <div class="card-head"><h2>Tool use per config<InfoTip>Tool-use tasks only. Each task counts once; N/A = the metric does not apply, or has nothing to divide by (for example no calls were made). Efficiency (cost, latency, tokens, steps) is on its own tab. There is deliberately no combined tool score.</InfoTip></h2></div>
     <table>
       <thead><tr><th>Metric</th><th v-for="l in board" :key="l.config_hash" class="num">{{ l.label }}</th><th>Denominator</th></tr></thead>
       <tbody>
@@ -59,10 +60,9 @@ const lowerBetter = (k: string) => k in TOOL_METRIC_INFO && TOOL_METRIC_INFO[k a
       </tbody>
     </table>
   </div>
-  <div class="hint">Efficiency (cost, latency, tokens, steps) is on its own tab. There is deliberately no combined tool score.</div>
 
   <div class="card flush" v-if="analysis.comparisons.length">
-    <div class="card-head"><h2>Change vs {{ analysis.baseline?.label }}</h2><span class="hint">Paired over the tool tasks both configs ran. Green = better, red = worse; bars run from −{{ Math.round(deltaScale * 100) }} to +{{ Math.round(deltaScale * 100) }} pp. Descriptive: no verdict with so few tasks.</span></div>
+    <div class="card-head"><h2>Change vs {{ analysis.baseline?.label }}<InfoTip>Paired over the tool tasks both configs ran. Green = better, red = worse; bars run from −{{ Math.round(deltaScale * 100) }} to +{{ Math.round(deltaScale * 100) }} pp. Descriptive: no verdict with so few tasks.</InfoTip></h2></div>
     <table>
       <thead><tr><th>Metric</th><th v-for="c in analysis.comparisons" :key="c.candidate.hash" class="num">{{ c.candidate.label }}</th></tr></thead>
       <tbody>
@@ -81,7 +81,7 @@ const lowerBetter = (k: string) => k in TOOL_METRIC_INFO && TOOL_METRIC_INFO[k a
   </div>
 
   <div class="card flush">
-    <div class="card-head"><h2>Per task</h2><span class="hint">Pooled over the task's trials.</span></div>
+    <div class="card-head"><h2>Per task<InfoTip>Pooled over the task's trials.</InfoTip></h2></div>
     <div style="overflow-x: auto"><table>
       <thead><tr><th>Task</th><th>Config</th><th class="num">Trials</th><th class="num">Outcome</th><th class="num">Trajectory</th><th v-for="k in TOOL_METRIC_KEYS" :key="k" class="num" :title="TOOL_METRIC_INFO[k].denominator">{{ TOOL_METRIC_INFO[k].label.replace('Tool selection ', 'Sel. ').replace(' calls', '') }}</th></tr></thead>
       <tbody>

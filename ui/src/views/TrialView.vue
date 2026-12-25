@@ -99,7 +99,7 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
     <div class="page-content">
     <div v-if="t.attempt_log.length" class="alert warn">This trial was retried after infrastructure errors: <span v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">attempt {{ a.attempt }}: {{ a.error_class }}</span> Only the last attempt is graded.</div>
 
-    <div class="tabs">
+    <div class="tabs pinned">
       <button :class="{ on: tab === 'summary' }" @click="tab = 'summary'">Summary</button>
       <button :class="{ on: tab === 'steps' }" @click="tab = 'steps'">Step by step <span class="count">{{ items.length }}</span></button>
       <button :class="{ on: tab === 'details' }" @click="tab = 'details'">Details</button>
