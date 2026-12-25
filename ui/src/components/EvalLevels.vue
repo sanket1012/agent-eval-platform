@@ -37,7 +37,7 @@ const emit = defineEmits<{ open: [level: LevelKey] }>();
 .lv { --cols: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr); }
 .run, .lenses { display: grid; grid-template-columns: var(--cols); align-items: stretch; }
 .node { background: var(--gray50); border: 1px solid var(--line-input); border-radius: var(--radius); padding: 12px 14px; text-align: center; display: flex; flex-direction: column; gap: 4px; justify-content: center; min-height: 72px; }
-.node b { font-size: 14px; } .node span { color: var(--muted); font-size: 12px; }
+.node b { font-size: 13px; } .node span { color: var(--muted); font-size: 12px; }
 .node.agent { background: var(--primary-bg); border-color: var(--primary-line); }
 .parts { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .parts em { font-style: normal; background: #fff; border: 1px solid var(--primary-line); color: var(--primary); border-radius: 999px; padding: 0 8px; font-size: 12px; }
@@ -49,7 +49,7 @@ const emit = defineEmits<{ open: [level: LevelKey] }>();
 .lens::before { content: ''; position: absolute; left: 50%; top: -19px; height: 18px; border-left: 2px dashed var(--c, var(--line-input)); }
 .lens:hover { box-shadow: var(--shadow-md, 0 4px 12px rgba(16, 24, 40, .12)); transform: translateY(-1px); text-decoration: none; color: var(--ink); }
 .lens small, .wrap small { color: var(--c, var(--ink3)); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
-.lens b { font-size: 14px; } .lens span { color: var(--muted); font-size: 12px; }
+.lens b { font-size: 13px; } .lens span { color: var(--muted); font-size: 12px; }
 .comp { --c: var(--good); } .traj { --c: #7a5af8; } .out { --c: var(--primary); }
 
 .wraps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }

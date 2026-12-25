@@ -114,7 +114,7 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
         <div><span class="overline">Time</span><div class="v">{{ secs(u?.latency_s) }}</div></div>
         <div><span class="overline">Tokens in / out</span><div class="v">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</div></div>
         <div><span class="overline">Tool calls</span><div class="v">{{ nCalls }}<span v-if="nErr" class="bad"> ({{ nErr }} errors)</span></div></div>
-        <div><span class="overline">Task</span><div class="v" style="font-size: 14px; font-weight: 500">{{ t.task?.description || t.task_id }}</div></div>
+        <div><span class="overline">Task</span><div class="v" style="font-weight: 500">{{ t.task?.description || t.task_id }}</div></div>
       </div>
 
     <div class="card">
@@ -222,13 +222,6 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
 .ev { border-left: 3px solid var(--line); padding: 4px 0 8px 14px; margin: 10px 0; }
 .ev.tool { border-left-color: var(--good-solid); } .ev.msg { border-left-color: var(--primary); } .ev.phase { border-left-color: var(--ink); } .ev.note { border-left-color: #7a5af8; }
 .evh { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
-.bubble { white-space: pre-wrap; word-break: break-word; background: var(--primary-bg); border-radius: 8px; padding: 9px 12px; } .bubble.user { background: var(--gray100); } .bubble.system { background: var(--warn-bg); font-size: 12.5px; }
+.bubble { white-space: pre-wrap; word-break: break-word; background: var(--primary-bg); border-radius: 8px; padding: 9px 12px; } .bubble.user { background: var(--gray100); } .bubble.system { background: var(--warn-bg); font-size: 12px; }
 pre.res.bad { border-left: 3px solid var(--bad-solid); }
-.tt { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 8px 0 6px; } @media (max-width: 900px) { .tt { grid-template-columns: 1fr; } }
-.tt h3 { margin: 0 0 4px; font-size: 13px; }
-.tt-list { list-style: none; margin: 0; padding: 0; }
-.tt-list li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
-.tt-list .mark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; background: var(--good-bg); color: var(--good); }
-.tt-list .bad .mark { background: var(--bad-bg); color: var(--bad); } .tt-list .warn .mark { background: var(--warn-bg); color: var(--warn); }
-.tt-list em { display: block; font-style: normal; color: var(--muted); } .tt-list .bad em { color: var(--bad); } .tt-list .warn em { color: var(--warn); }
 </style>
