@@ -111,9 +111,7 @@ graders:
     expect(w.text()).not.toContain('Not valid YAML');
     expect(w.text()).toContain('Grader 3');
     expect((w.find('input[placeholder="fix-off-by-one"]').element as HTMLInputElement).value).toBe('pasted-task');
-    // a fragment is left to the browser
-    const frag = paste(area.element, 'graders:\n- type: file_exists\n  path: a.txt\n');
-    expect(frag.defaultPrevented).toBe(false);
+    // plain words are left to the browser
     expect(paste(area.element, 'just some words').defaultPrevented).toBe(false);
   });
   it('a duplicate-key error says what happened and what to do', async () => {
@@ -169,6 +167,18 @@ graders:
     expect((yaml.match(/- type: json_equals/g) ?? []).length).toBe(4);
     expect((yaml.match(/required: false/g) ?? []).length).toBe(3);
     expect((yaml.match(/subset: true/g) ?? []).length).toBe(3);
+    expect(w.text()).not.toContain('Not valid YAML');
+  });
+  it('a list of graders pasted into the YAML box adds every grader to the form (blank cards are replaced)', async () => {
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    await w.findAll('button').find((b) => b.text() === 'Add a grader')!.trigger('click');
+    await w.findAll('.seg button').find((b) => b.text() === 'Edit YAML')!.trigger('click');
+    const area = w.find('textarea.yaml-edit');
+    const ev = pasteInto(area.element, FOUR);
+    await nextTick(); await nextTick();
+    expect(ev.defaultPrevented).toBe(true);
+    expect(w.findAll('.grader-box')).toHaveLength(4);
+    expect(((area.element as HTMLTextAreaElement).value.match(/- type: json_equals/g) ?? []).length).toBe(4);
     expect(w.text()).not.toContain('Not valid YAML');
   });
   it('a card the user already filled in is kept; a pasted JSON value or plain text is not mistaken for graders', async () => {

@@ -47,7 +47,10 @@ function onPaste(e: ClipboardEvent) {
   let doc: unknown;
   try { doc = load(text); } catch { return; }
   const d = doc as Record<string, unknown> | null;
-  if (d && typeof d === 'object' && !Array.isArray(d) && 'id' in d && 'graders' in d && ('prompt' in d || 'phases' in d)) { e.preventDefault(); onYaml(text); }
+  if (d && typeof d === 'object' && !Array.isArray(d) && 'id' in d && 'graders' in d && ('prompt' in d || 'phases' in d)) { e.preventDefault(); onYaml(text); return; }
+  // A bare list of graders pasted into the YAML box: add them all to the form (the YAML pane follows the form).
+  const specs = gradersFromPaste(text);
+  if (specs) { e.preventDefault(); addGraders(specs); }
 }
 /**
  * Pasting a list of graders into any box of the Graders section adds every one of them as its own grader card. An untouched
@@ -58,6 +61,9 @@ function onGraderPaste(e: ClipboardEvent) {
   const specs = gradersFromPaste(e.clipboardData?.getData('text') ?? '');
   if (!specs) return;
   e.preventDefault(); e.stopPropagation();
+  addGraders(specs);
+}
+function addGraders(specs: Record<string, unknown>[]) {
   const blank = JSON.stringify(emptyGrader());
   form.value.graders = [...form.value.graders.filter((g) => JSON.stringify(g) !== blank), ...specs.map(graderFromSpec)];
   graderNote.value = `Added ${specs.length} grader${specs.length === 1 ? '' : 's'} from the pasted YAML.`;
