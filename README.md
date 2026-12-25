@@ -276,7 +276,7 @@ cd ui && npx vitest run && npm run build
 
 ```
 api/            NestJS: tasks/configs/experiments, queue rows, statistics (src/stats.ts), analysis API
-worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal), graders, model catalog
+worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal, OpenAI Agents SDK), graders, model catalog
 ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector (served by nginx on :8080)
 tasks/          the 40 sample tasks (YAML; the reported experiments used the original 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
