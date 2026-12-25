@@ -166,6 +166,41 @@ run('API (real Postgres)', () => {
     await request(http).post('/tasks').send({}).expect(400);
   });
 
+  it('deletes unused tasks and configs, refuses what an experiment used, and says which is which', async () => {
+    const http = app.getHttpServer();
+    // configs: one used by the experiment from the lifecycle test, one fresh
+    const listed = (await request(http).get('/configs').expect(200)).body as any[];
+    const used = listed.find((c) => c.used_by > 0);
+    expect(used).toBeTruthy();
+    expect(typeof used.used_by).toBe('number');
+    const fresh = (await request(http).post('/configs').send({ name: `del-${uniq}`, harness: 'minimal', model: 'fake/scripted', settings: { memory: false } }).expect(201)).body;
+    expect((await request(http).get('/configs')).body.find((c: any) => c.hash === fresh.hash).used_by).toBe(0);
+    const r = (await request(http).post('/configs/delete').send({ hashes: [fresh.hash, used.hash, 'nosuchhash', fresh.hash] }).expect(201)).body;
+    expect(r).toEqual({ deleted: [fresh.hash], in_use: [used.hash], not_found: ['nosuchhash'] });
+    const after = (await request(http).get('/configs')).body as any[];
+    expect(after.some((c) => c.hash === fresh.hash)).toBe(false);
+    expect(after.some((c) => c.hash === used.hash)).toBe(true);   // the evidence behind a result stays
+    // the next version under a deleted name starts over from 1 (nothing of the old one is left)
+    expect((await request(http).post('/configs').send({ name: `del-${uniq}`, harness: 'minimal', model: 'fake/scripted', settings: { memory: false } }).expect(201)).body.version).toBe(1);
+
+    // tasks: deleted whole (every version) unless any version was run
+    const y = `id: del-task-${uniq}\nprompt: write 1\ngraders:\n  - {type: exact_match, expected: "1"}\n`;
+    await request(http).post('/tasks').send({ yaml: y }).expect(201);
+    await request(http).post('/tasks').send({ yaml: y.replace('write 1', 'write one') }).expect(201);   // a second version
+    const tl = (await request(http).get('/tasks')).body as any[];
+    expect(tl.find((t) => t.id === `del-task-${uniq}`).used_by).toBe(0);
+    expect(tl.find((t) => t.id === `api-t1-${uniq}`).used_by).toBeGreaterThan(0);
+    const tr = (await request(http).post('/tasks/delete').send({ ids: [`del-task-${uniq}`, `api-t1-${uniq}`, 'nope'] }).expect(201)).body;
+    expect(tr).toEqual({ deleted: [`del-task-${uniq}`], in_use: [`api-t1-${uniq}`], not_found: ['nope'] });
+    const tafter = (await request(http).get('/tasks')).body as any[];
+    expect(tafter.some((t) => t.id === `del-task-${uniq}`)).toBe(false);
+    expect(tafter.some((t) => t.id === `api-t1-${uniq}`)).toBe(true);
+
+    await request(http).post('/configs/delete').send({}).expect(400);
+    await request(http).post('/configs/delete').send({ hashes: [] }).expect(400);
+    await request(http).post('/tasks/delete').send({ ids: [1] }).expect(400);
+  });
+
   it('stores mock tools with a task, returns them for editing, and rejects bad definitions', async () => {
     const http = app.getHttpServer();
     const id = `tool-task-${uniq}`;

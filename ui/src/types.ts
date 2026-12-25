@@ -17,7 +17,7 @@ export interface ExperimentDetail {
 }
 
 export interface ConfigVersion {
-  hash: string; name: string; version: number; created_at: string;
+  hash: string; name: string; version: number; created_at: string; used_by: number;
   spec: { name: string; harness: string; model: string; settings: Record<string, unknown>; version: number };
 }
 export interface ModelEntry { provider: string; price_in_per_m?: number; price_out_per_m?: number; notes?: string }
@@ -25,8 +25,9 @@ export interface ModelEntry { provider: string; price_in_per_m?: number; price_o
 export interface TaskRow {
   id: string; hash: string; category: string; description: string; difficulty: string | null;
   tags: string[]; graders: string[]; n_phases: number; created_at: string;
-  n_tools: number; tool_names: string[]; disable_builtin_tools: 'all' | string[] | null;
+  n_tools: number; tool_names: string[]; disable_builtin_tools: 'all' | string[] | null; used_by: number;
 }
+export interface DeleteResult { deleted: string[]; in_use: string[]; not_found: string[] }
 export interface TaskDetail { hash: string; spec: { id: string; prompt?: string; phases?: string[]; files: Record<string, string>; graders: Record<string, unknown>[]; limits: Record<string, number>; category: string; description: string;
   tools?: MockTool[]; disable_builtin_tools?: 'all' | string[] }; created_at: string }
 export interface MockTool { name: string; description: string; parameters?: Record<string, unknown>; responses: { when?: Record<string, unknown>; returns?: unknown; error?: string }[] }

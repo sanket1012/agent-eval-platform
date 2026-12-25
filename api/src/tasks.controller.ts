@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Param, NotFoundException, Post } from '@nestjs/common';
 import { dump } from 'js-yaml';
 import { Db } from './db.service';
+import { deleteTasks } from './deletion';
 import { addTaskYaml, syncTasks } from './seed';
 
 @Controller()
@@ -13,6 +14,10 @@ export class TasksController {
   /** Load every tasks/*.yaml into the DB as immutable content-hashed versions. Idempotent. */
   @Post('tasks/sync')
   sync() { return syncTasks(this.db, process.env.TASKS_DIR ?? '/tasks'); }
+
+  /** Delete the selected tasks (every version) that no experiment ran; reports what was deleted and what was refused. */
+  @Post('tasks/delete')
+  remove(@Body() body: unknown) { return deleteTasks(this.db, body); }
 
   /** Add (or update, as a new version) one task from YAML text. */
   @Post('tasks')
@@ -32,7 +37,8 @@ export class TasksController {
                           jsonb_array_length(coalesce(spec->'phases','[]'::jsonb)) AS n_phases,
                           jsonb_array_length(coalesce(spec->'tools','[]'::jsonb)) AS n_tools,
                           (SELECT coalesce(jsonb_agg(t->>'name'), '[]'::jsonb) FROM jsonb_array_elements(coalesce(spec->'tools','[]'::jsonb)) t) AS tool_names,
-                          spec->'disable_builtin_tools' AS disable_builtin_tools, created_at
+                          spec->'disable_builtin_tools' AS disable_builtin_tools, created_at,
+                          (SELECT count(DISTINCT t.experiment_id) FROM trials t JOIN task_versions u ON u.hash = t.task_hash WHERE u.task_id = task_versions.task_id)::int AS used_by
                         FROM task_versions ORDER BY task_id, created_at DESC
                       ) latest ORDER BY created_at DESC, id`);
   }

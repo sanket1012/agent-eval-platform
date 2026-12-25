@@ -1,4 +1,4 @@
-import type { Analysis, Diagnosis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TaskYaml, TrialDetail, TrialRow } from './types';
+import type { Analysis, DeleteResult, Diagnosis, ConfigVersion, Estimate, ExperimentDetail, ExperimentRow, ModelEntry, TaskDetail, TaskRow, TaskYaml, TrialDetail, TrialRow } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -31,6 +31,8 @@ export const api = {
   estimate: (b: unknown) => post<Estimate>('/experiments/estimate', b),
   configs: () => req<ConfigVersion[]>('/configs'),
   createConfig: (b: unknown) => post<{ hash: string; name: string; version: number; created: boolean }>('/configs', b),
+  deleteConfigs: (hashes: string[]) => post<DeleteResult>('/configs/delete', { hashes }),
+  deleteTasks: (ids: string[]) => post<DeleteResult>('/tasks/delete', { ids }),
   models: () => req<Record<string, ModelEntry>>('/models'),
   harnesses: () => req<string[]>('/harnesses'),
   tasks: () => req<TaskRow[]>('/tasks'),

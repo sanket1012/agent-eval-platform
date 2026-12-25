@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
+import DeleteBar from '../components/DeleteBar.vue';
 import PageHeader from '../components/PageHeader.vue';
+import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { RouterLink } from 'vue-router';
 import { dt, harnessName, modelParts, settingChips, shortHash } from '../format';
 import type { ConfigVersion, ModelEntry } from '../types';
@@ -12,6 +14,7 @@ const harnesses = ref<string[]>([]);
 const form = ref({ name: '', harness: '', model: '', memory: false, skills: false, temperature: 0, extra: '' });
 const err = ref('');
 const ok = ref('');
+const msg = ref('');   // outcome of a delete, shown in the header (the create form's messages live inside the form)
 const creating = ref(false);
 
 async function load() {
@@ -29,6 +32,22 @@ const settings = computed(() => {
 });
 const price = (m: string) => { const e = models.value[m]; return e?.price_in_per_m != null ? `$${e.price_in_per_m} in / $${e.price_out_per_m} out per 1M tokens` : 'no price listed'; };
 
+// Delete: pick config versions, confirm, gone. A version an experiment ran cannot be picked (its results need it).
+const del = useDeleteMode();
+const delBusy = ref(false);
+const delErr = ref('');
+const label = (hash: string) => { const c = configs.value.find((x) => x.hash === hash); return c ? `${c.name} v${c.version}` : hash; };
+const pickedLabels = computed(() => del.picked.value.map(label));
+const deletable = computed(() => configs.value.filter((c) => !c.used_by).map((c) => c.hash));
+async function confirmDelete() {
+  delBusy.value = true; delErr.value = '';
+  try {
+    const r = await api.deleteConfigs(del.picked.value);
+    msg.value = deleteSummary('config version', r);
+    del.stop(); await load();
+  } catch (e) { delErr.value = (e as Error).message; } finally { delBusy.value = false; }
+}
+
 async function create() {
   err.value = ''; ok.value = '';
   if (!settings.value) { err.value = 'Extra settings is not valid JSON.'; return; }
@@ -42,9 +61,12 @@ async function create() {
 
 <template>
   <PageHeader title="Configs" caption="Harness × model × settings. A change makes a new version.">
+    <span v-if="msg" class="muted">{{ msg }}</span>
+    <button v-if="!del.selecting.value" class="btn danger" @click="del.start()">Delete</button>
     <button class="btn primary" @click="creating = !creating">{{ creating ? 'Close' : 'Create config' }}</button>
   </PageHeader>
   <div class="page-content">
+    <DeleteBar v-if="del.selecting.value" noun="config version" :labels="pickedLabels" :busy="delBusy" :error="delErr" @cancel="del.stop()" @confirm="confirmDelete" />
     <div v-if="creating" class="card">
       <h2>Create a config</h2>
       <div class="grid3">
@@ -64,9 +86,10 @@ async function create() {
     </div>
     <div class="card flush">
       <table class="compact">
-        <thead><tr><th>Config</th><th>Version</th><th>Created</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>
+        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all" :checked="deletable.length > 0 && deletable.every(del.has)" :disabled="!deletable.length" @change="del.pickMany(deletable, ($event.target as HTMLInputElement).checked)" /></th><th>Config</th><th>Version</th><th>Created</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>
         <tbody>
           <tr v-for="c in configs" :key="c.hash">
+            <td v-if="del.selecting.value" class="nowrap"><input v-if="!c.used_by" type="checkbox" :checked="del.has(c.hash)" :aria-label="`Select ${c.name} v${c.version}`" @change="del.toggle(c.hash)" /><span v-else class="muted" :title="`Used by ${c.used_by} experiment${c.used_by === 1 ? '' : 's'}, so it cannot be deleted`">in use</span></td>
             <td class="nowrap"><b>{{ c.name }}</b><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
             <td class="nowrap">v{{ c.version }}</td>
             <td class="nowrap muted">{{ dt(c.created_at) }}</td>
@@ -77,7 +100,7 @@ async function create() {
             <td class="num">{{ settingChips(c.spec.settings).temperature }}</td>
             <td><span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></td>
           </tr>
-          <tr v-if="!configs.length"><td colspan="9" class="muted" style="padding: 20px">No configs yet. Use “Create config” above.</td></tr>
+          <tr v-if="!configs.length"><td :colspan="del.selecting.value ? 10 : 9" class="muted" style="padding: 20px">No configs yet. Use “Create config” above.</td></tr>
         </tbody>
       </table>
     </div>

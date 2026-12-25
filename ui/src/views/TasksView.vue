@@ -2,8 +2,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../api';
+import DeleteBar from '../components/DeleteBar.vue';
 import Pager from '../components/Pager.vue';
 import PageHeader from '../components/PageHeader.vue';
+import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { dt } from '../format';
 import { usePager } from '../pager';
 import type { TaskDetail, TaskRow } from '../types';
@@ -35,6 +37,22 @@ async function sync() {
   await load();
 }
 
+// Delete: pick tasks, confirm, gone. A task an experiment ran cannot be picked (its results need it).
+const del = useDeleteMode();
+const delBusy = ref(false);
+const delErr = ref('');
+const pageKeys = computed(() => pager.slice.value.filter((t) => !t.used_by).map((t) => t.id));
+async function confirmDelete() {
+  delBusy.value = true; delErr.value = '';
+  try {
+    const r = await api.deleteTasks(del.picked.value);
+    msg.value = deleteSummary('task', r);
+    if (open.value && r.deleted.includes(open.value)) open.value = null;
+    del.stop(); await load();
+  } catch (e) { delErr.value = (e as Error).message; } finally { delBusy.value = false; }
+}
+const cols = computed(() => (del.selecting.value ? 6 : 5));
+
 const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all built-in tools disabled' : Array.isArray(v) ? `disabled: ${v.join(', ')}` : '');
 </script>
 
@@ -42,9 +60,11 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
   <PageHeader title="Tasks" :caption="`${tasks.length} tasks`">
     <span v-if="msg" class="muted">{{ msg }}</span>
     <button class="btn" @click="sync">Sync from tasks/ folder</button>
+    <button v-if="!del.selecting.value" class="btn danger" @click="del.start()">Delete</button>
     <RouterLink class="btn primary" to="/tasks/new">Add task</RouterLink>
   </PageHeader>
   <div class="page-content">
+    <DeleteBar v-if="del.selecting.value" noun="task" :labels="del.picked.value" :busy="delBusy" :error="delErr" @cancel="del.stop()" @confirm="confirmDelete" />
     <div class="card row">
       <label class="inline-select">Search<input v-model="search" type="text" placeholder="task name or description" style="width: 260px" /></label>
       <label class="inline-select">Category<select v-model="category"><option value="">All</option><option v-for="c in cats" :key="c">{{ c }}</option></select></label>
@@ -53,15 +73,16 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
     </div>
     <div class="card flush">
       <table>
-        <thead><tr><th>Task</th><th>Category</th><th>Graders</th><th>Description</th><th>Created</th></tr></thead>
+        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all on this page" :checked="pageKeys.length > 0 && pageKeys.every(del.has)" :disabled="!pageKeys.length" @change="del.pickMany(pageKeys, ($event.target as HTMLInputElement).checked)" /></th><th>Task</th><th>Category</th><th>Graders</th><th>Description</th><th>Created</th></tr></thead>
         <tbody>
           <template v-for="t in pager.slice.value" :key="t.id">
             <tr class="click" @click="toggle(t.id)">
+              <td v-if="del.selecting.value" class="nowrap" @click.stop><input v-if="!t.used_by" type="checkbox" :checked="del.has(t.id)" :aria-label="`Select ${t.id}`" @change="del.toggle(t.id)" /><span v-else class="muted" :title="`Used by ${t.used_by} experiment${t.used_by === 1 ? '' : 's'}, so it cannot be deleted`">in use</span></td>
               <td class="nowrap"><b>{{ t.id }}</b><span v-if="t.n_phases" class="chip" style="margin-left: 6px">{{ t.n_phases }} phases</span>
                 <span v-if="t.n_tools" class="chip b-good" style="margin-left: 6px" :title="`Mock tools: ${t.tool_names.join(', ')}. ${builtinText(t.disable_builtin_tools)}`">{{ t.n_tools }} mock {{ t.n_tools === 1 ? 'tool' : 'tools' }}</span></td><td class="nowrap">{{ t.category }}</td>
               <td><span v-for="g in [...new Set(t.graders)]" :key="g" class="chip" :class="{ 'b-warn': g === 'llm_judge' }">{{ g }}</span></td><td class="muted">{{ t.description }}</td><td class="nowrap muted">{{ dt(t.created_at) }}</td>
             </tr>
-            <tr v-if="open === t.id"><td colspan="5" style="background: var(--gray50)">
+            <tr v-if="open === t.id"><td :colspan="cols" style="background: var(--gray50)">
               <div v-if="!detail" class="muted">Loading…</div>
               <div v-else>
                 <h3>Prompt</h3><pre class="block light">{{ detail.spec.prompt ?? detail.spec.phases?.map((p, i) => `[phase ${i + 1}]\n${p}`).join('\n\n') }}</pre>
@@ -75,7 +96,7 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
               </div>
             </td></tr>
           </template>
-          <tr v-if="!shown.length"><td colspan="5" class="muted" style="padding: 20px">No tasks match.</td></tr>
+          <tr v-if="!shown.length"><td :colspan="cols" class="muted" style="padding: 20px">No tasks match.</td></tr>
         </tbody>
       </table>
       <Pager v-model:page="pager.page.value" v-model:size="pager.size.value" :total="pager.total.value" />

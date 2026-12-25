@@ -61,6 +61,9 @@ Grader types: `exact_match`, `file_equals`, `file_contains` (`regex` or `text`, 
 
 **Memory-effect tasks** (`category: memory-effect`, 6 in `tasks/`). The `memory` and `skill` categories hold tasks that *cannot* be passed without the feature, so they show up as "missing capability" when it is off. `memory-effect` tasks can be passed either way; they measure what memory does to a run that does not strictly need it: *helpful* (`retry-limit-lookup`, `top-error-owner`: the answer can be re-derived, so memory should save steps and tokens), *stale* (`stale-oncall`, `one-off-timezone`: a remembered fact is out of date or overridden, so memory can hurt) and *distractor* (`similar-ports`, `irrelevant-notes`: look-alike or irrelevant memory). Run `hermes-haiku-base` against `hermes-haiku-ms` on them and read the pass-rate change on the Compare tab and the steps/tokens/cost change on the Cost & speed tab. Each is a two-session task, so only memory carries information from session 1 to session 2.
 
+### Delete a task or config
+On the Tasks or Configs page press **Delete**, tick what you want gone, press **Delete N**, and confirm in the dialog that lists it. A task or config version that an experiment ran shows "in use" and cannot be picked, because its results need it. Something that came from `tasks/` or `config/configs.yaml` is loaded again at the next API start or **Sync** unless you delete the file too.
+
 ### Mock tools for a task
 A task can bring its own tools, with fixed answers, so that **tool use** is measured deterministically. In the UI: Tasks → **Add task** (or **Edit task** on an existing one) → **Mock tools**. In YAML:
 
