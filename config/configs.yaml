@@ -13,3 +13,6 @@ configs:
   # agents-sdk-haiku-base vs minimal-haiku-base: same model, same tools, same prompt; only the loop differs (OpenAI Agents SDK vs ours).
   - {name: minimal-gpt4omini-base, harness: minimal, model: openai/gpt-4o-mini,         settings: {memory: false, skills: false, temperature: 0}}
   - {name: minimal-gptoss-base,    harness: minimal, model: openai/gpt-oss-120b,        settings: {memory: false, skills: false, temperature: 0}}
+  # Same harness (Hermes), memory and skills off, temperature 0: only the model changes. Llama 3.1 8B vs Qwen 3.5 9B vs Claude Haiku 5.5.
+  - {name: hermes-llama8b-base,    harness: hermes,  model: meta-llama/llama-3.1-8b-instruct, settings: {memory: false, skills: false, temperature: 0}}
+  - {name: hermes-qwen9b-base,     harness: hermes,  model: qwen/qwen3.5-9b,                  settings: {memory: false, skills: false, temperature: 0}}

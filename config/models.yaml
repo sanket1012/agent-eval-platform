@@ -43,6 +43,16 @@ models:
     api_name: gemini-3.1-flash-lite
     price_in_per_m: 0.10
     price_out_per_m: 0.40
+  # --- Small open-weight models for the "same harness, different model family" comparison (OpenRouter list prices, 2026-12-25).
+  # --- Chosen as the smallest of each family that OpenRouter reports as supporting tool calling.
+  meta-llama/llama-3.1-8b-instruct:   # open-weight, 8B
+    provider: openrouter
+    price_in_per_m: 0.02
+    price_out_per_m: 0.04
+  qwen/qwen3.5-9b:                    # open-weight, 9B
+    provider: openrouter
+    price_in_per_m: 0.085
+    price_out_per_m: 0.125
   fake/scripted:                # scripted local server for tests and CI, zero spend
     provider: fake
     price_in_per_m: 1.0
