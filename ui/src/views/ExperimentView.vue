@@ -166,7 +166,6 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
 
     <template v-if="tab === 'cost' && analysis">
       <div class="card flush">
-        <div class="card-head"><h2>Cost, speed and effort per config</h2></div>
         <table>
           <thead><tr><th>Config</th><th class="num">Agent cost (total)</th><th>$ / trial</th><th class="num">$ / pass</th><th>Latency mean</th><th class="num">p50</th><th class="num">p95</th><th>Tokens / trial</th><th>Steps / trial</th></tr></thead>
           <tbody>
