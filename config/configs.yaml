@@ -11,7 +11,5 @@ configs:
   - {name: minimal-haiku-base,     harness: minimal, model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
   - {name: agents-sdk-haiku-base,  harness: openai-agents, model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
   # agents-sdk-haiku-base vs minimal-haiku-base: same model, same tools, same prompt; only the loop differs (OpenAI Agents SDK vs ours).
-  - {name: agents-sdk-haiku-base,  harness: openai-agents, model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
-  # agents-sdk-haiku-base vs minimal-haiku-base: same model, tools and prompt; only the loop differs (OpenAI Agents SDK vs ours).
   - {name: minimal-gpt4omini-base, harness: minimal, model: openai/gpt-4o-mini,         settings: {memory: false, skills: false, temperature: 0}}
   - {name: minimal-gptoss-base,    harness: minimal, model: openai/gpt-oss-120b,        settings: {memory: false, skills: false, temperature: 0}}
