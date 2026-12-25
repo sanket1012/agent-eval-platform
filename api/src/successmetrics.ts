@@ -1,5 +1,5 @@
 /**
- * Three success numbers per config, computed from FINALIZED trials only. Pure functions, no I/O. Definitions: README, "Success metrics".
+ * Three success numbers per config, computed from FINALIZED trials only. Pure functions, no I/O. Definitions: docs/success-and-state.md.
  *
  *   finalized  = status 'done' (scored) or 'error' (infrastructure failure after retries ran out). Pending, running and cancelled trials
  *                are not finalized and never enter a rate. Retried ATTEMPTS are not trials: one trial is one row however often it was retried.

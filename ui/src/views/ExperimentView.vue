@@ -16,7 +16,7 @@ import { CAUSE_COLOR } from '../causes';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
 import HypothesisCard from '../components/HypothesisCard.vue';
-import { ciText, compact, dt, expCode, pct, secs, usd } from '../format';
+import { ciText, compact, dt, expCode, pctv, secs, usd } from '../format';
 import type { Analysis, CauseKey, Diagnosis, ExperimentDetail, TaskRow, TrialRow } from '../types';
 
 const props = defineProps<{ id: string }>();
@@ -126,15 +126,15 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </template>
 
     <template v-if="tab === 'results' && analysis">
-      <div class="card"><h2>Agent success by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
-        <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0) + '%'" :label-width="210" />
+      <div class="card"><h2>Agent success by config, % <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
+        <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0)" :label-width="210" />
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
       <div class="card flush">
         <table>
           <thead><tr>
             <th>Config</th>
-            <th class="num" title="Agent success: passed ÷ scored trials per task, averaged over tasks, with a 95% interval. Every task counts equally. Infrastructure failures are not in the denominator.">Agent success (95% interval)</th>
-            <th class="num" title="End-to-end success: passed ÷ all finalized trials per task, averaged over tasks. Infrastructure failures that survived every retry count as not successful.">End-to-end success (95% interval)</th>
+            <th class="num" title="Agent success: passed ÷ scored trials per task, averaged over tasks, with a 95% interval. Every task counts equally. Infrastructure failures are not in the denominator.">Agent success, % (95% interval)</th>
+            <th class="num" title="End-to-end success: passed ÷ all finalized trials per task, averaged over tasks. Infrastructure failures that survived every retry count as not successful.">End-to-end success, % (95% interval)</th>
             <th title="Scored trials that passed, out of all scored trials">Trials passed</th>
             <th title="Tasks the config passed in every trial (green) / in some trials (amber) / in none (red)">Tasks: always / sometimes / never</th>
             <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish (after every retry). Excluded from agent success, counted as failures in end-to-end success.">Infra errors</th>
@@ -142,12 +142,12 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
           <tbody>
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.harness }} · {{ l.model }}</div></td>
-              <td class="num">{{ ciText(l.pass_rate) }}</td>
-              <td class="num">{{ ciText(l.system_pass_rate) }}<div class="hint">{{ l.success.system.num }} / {{ l.success.system.den }} finalized</div></td>
-              <td style="min-width: 150px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }} <span class="muted">({{ pct(l.n_done ? l.n_passed / l.n_done : null, 0) }})</span></MiniBar></td>
+              <td class="num">{{ ciText(l.pass_rate, pctv) }}<div class="hint">{{ l.success.agent.num }} / {{ l.success.agent.den }} scored</div></td>
+              <td class="num">{{ ciText(l.system_pass_rate, pctv) }}<div class="hint">{{ l.success.system.num }} / {{ l.success.system.den }} finalized</div></td>
+              <td style="min-width: 150px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }}</MiniBar></td>
               <td style="min-width: 190px"><StackBar :segments="[{ value: l.task_mix.always_pass, tone: 'good', label: 'always pass' }, { value: l.task_mix.mixed, tone: 'warn', label: 'sometimes' }, { value: l.task_mix.always_fail, tone: 'bad', label: 'never' }]" /><div class="hint" style="margin-top: 2px">of {{ l.n_tasks }} tasks</div></td>
               <td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
-              <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<span class="muted" v-if="l.n_error"> ({{ pct(l.infra_error_rate, 0) }} of finalized)</span></td>
+              <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<div v-if="l.n_error" class="hint">of {{ l.success.infra.den }} finalized</div><div v-if="l.success.attempts.retried_trials" class="hint">{{ l.success.attempts.retried_trials }} retried</div></td>
             </tr>
           </tbody>
         </table>

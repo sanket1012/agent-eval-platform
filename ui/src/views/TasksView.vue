@@ -8,24 +8,19 @@ import PageHeader from '../components/PageHeader.vue';
 import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { dt, graderCounts } from '../format';
 import { usePager } from '../pager';
+import { useTaskFilter } from '../taskFilter';
 import type { TaskDetail, TaskRow } from '../types';
 
 const tasks = ref<TaskRow[]>([]);
 const open = ref<string | null>(null);
 const detail = ref<TaskDetail | null>(null);
 const msg = ref('');
-const category = ref('');
-const search = ref(String(useRoute().query.q ?? ''));   // /tasks?q=<id> opens the list filtered to one task (after saving)
+// /tasks?q=<id> opens the list filtered to one task (after saving)
+const { search, category, grader, shown, cats, graderTypes, countAll } = useTaskFilter(tasks, String(useRoute().query.q ?? ''));
 
 const load = async () => { tasks.value = await api.tasks(); };
 onMounted(load);
-const shown = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  return tasks.value.filter((t) => (!category.value || t.category === category.value) && (!q || t.id.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
-});
 const pager = usePager(shown);
-const cats = computed(() => [...new Set(tasks.value.map((t) => t.category))].sort());
-const graderMix = computed(() => { const m: Record<string, number> = {}; tasks.value.forEach((t) => new Set(t.graders).forEach((g) => (m[g] = (m[g] ?? 0) + 1))); return Object.entries(m).sort((a, b) => b[1] - a[1]); });
 
 async function toggle(id: string) {
   if (open.value === id) { open.value = null; return; }
@@ -67,9 +62,9 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
     <DeleteBar v-if="del.selecting.value" noun="task" :labels="del.picked.value" :busy="delBusy" :error="delErr" @cancel="del.stop()" @confirm="confirmDelete" />
     <div class="card row">
       <label class="inline-select">Search<input v-model="search" type="text" placeholder="task name or description" style="width: 260px" /></label>
-      <label class="inline-select">Category<select v-model="category"><option value="">All</option><option v-for="c in cats" :key="c">{{ c }}</option></select></label>
+      <label class="inline-select">Category<select v-model="category"><option value="">All ({{ countAll('category') }})</option><option v-for="[c, n] in cats" :key="c" :value="c">{{ c }} ({{ n }})</option></select></label>
+      <label class="inline-select">Grader<select v-model="grader"><option value="">All ({{ countAll('grader') }})</option><option v-for="[g, n] in graderTypes" :key="g" :value="g">{{ g }} ({{ n }})</option></select></label>
       <span class="spacer" /><span class="muted">{{ shown.length }} shown</span>
-      <div class="row" style="width: 100%"><span class="muted">Graders:</span><span v-for="[g, n] in graderMix" :key="g" class="chip">{{ g }} × {{ n }}</span></div>
     </div>
     <div class="card flush">
       <table>

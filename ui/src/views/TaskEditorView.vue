@@ -99,7 +99,8 @@ async function save() {
 }
 async function copy() { await navigator.clipboard.writeText(yaml.value); copied.value = true; setTimeout(() => (copied.value = false), 1500); }
 // Which sections are open. Everything starts open; the header keeps a one-line summary while a section is folded.
-const open = ref({ basics: true, prompt: true, files: true, graders: true, limits: true, tools: true });
+// Only the first section starts open; the others show a one-line summary until opened.
+const open = ref({ basics: true, prompt: false, files: false, graders: false, limits: false, tools: false });
 const setAll = (v: boolean) => { for (const k of Object.keys(open.value) as (keyof typeof open.value)[]) open.value[k] = v; };
 const basicsSummary = computed(() => [form.value.id || 'no id yet', form.value.category, form.value.difficulty].filter(Boolean).join(' · '));
 const promptSummary = computed(() => (form.value.promptMode === 'prompt' ? form.value.prompt : form.value.phases.filter((p) => p.trim()).length + ' phases').trim().replace(/\s+/g, ' ').slice(0, 90) || 'empty');

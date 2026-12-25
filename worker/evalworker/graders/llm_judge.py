@@ -13,7 +13,7 @@ Design choices (see docs/judge-validation.md for the evidence):
   answer; the executor turns them into a retry / excluded trial.
 * Responses are cached on disk by hash of (model, prompt): re-grading and the validation harness cost nothing twice.
 
-Criterion dimensions, mandatory criteria and grounding (see README, "LLM judge: dimensions"):
+Criterion dimensions, mandatory criteria and grounding (see docs/llm-judge.md):
 * Each criterion may carry a `dimension` (factual_correctness | completeness | relevance | groundedness | custom, default custom)
   and `required` (default false). A grader passes only if no required criterion fails AND the share of applicable criteria met
   reaches `pass_threshold`. Criteria written as plain strings behave exactly as before (custom, optional).

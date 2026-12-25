@@ -1,4 +1,4 @@
-/** Labels and small helpers for the LLM-judge dimension display. Definitions: README, "LLM judge: dimensions". */
+/** Labels and small helpers for the LLM-judge dimension display. Definitions: docs/llm-judge.md. */
 import { pct } from './format';
 import type { JudgeCriterionResult, JudgeFailure } from './types';
 

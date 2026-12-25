@@ -1,5 +1,5 @@
 /**
- * Judge quality by dimension. Pure (no DB), like toolmetrics.ts. Definitions are in the README ("LLM judge: dimensions").
+ * Judge quality by dimension. Pure (no DB), like toolmetrics.ts. Definitions are in docs/llm-judge.md.
  *
  *   trial, dimension:   score = passed applicable criteria / applicable criteria      (N/A criteria are not in either number)
  *   task, dimension:    the same ratio pooled over the task's trials (only trials where the dimension applied)

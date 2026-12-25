@@ -9,6 +9,6 @@ export const LEVELS: Record<LevelKey, LevelInfo> = {
   component: { title: 'Component', question: 'Which part of the agent matters?', how: 'Switch one part (memory, skills, harness, model), keep the rest. Failure cause per task.', where: 'Compare and Diagnosis tabs', tone: 'comp' },
   efficiency: { title: 'Efficiency', question: 'At what cost?', how: 'Tokens, cost, time, steps. Never merged into the quality score.', where: 'Cost & speed tab', tone: '' },
   reliability: { title: 'Reliability', question: 'Is it stable?', how: 'N trials of every task. Noise, and tasks that always, sometimes or never pass.', where: 'Results tab', tone: '' },
-  evaluator: { title: 'The evaluator', question: 'Can the grader be trusted?', how: 'Judge against labelled cases: agreement, κ, precision, recall.', where: 'README and judge_validation/', tone: '', measured: true },
+  evaluator: { title: 'The evaluator', question: 'Can the grader be trusted?', how: 'Judge against labelled cases: agreement, κ, precision, recall.', where: 'docs/judge-validation.md', tone: '', measured: true },
 };
 export const LEVEL_ORDER: LevelKey[] = ['outcome', 'trajectory', 'component', 'efficiency', 'reliability', 'evaluator'];

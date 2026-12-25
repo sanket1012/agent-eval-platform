@@ -1,6 +1,9 @@
 import type { CI, ExperimentRow, Verdict } from './types';
 
 export const pct = (x: number | null | undefined, d = 1): string => (x == null || !Number.isFinite(x) ? '–' : `${(x * 100).toFixed(d)}%`);
+/** A proportion as a bare number (the unit goes in the column header), and a signed difference in points without the unit. */
+export const pctv = (x: number | null | undefined, d = 1): string => (x == null || !Number.isFinite(x) ? '–' : (x * 100).toFixed(d));
+export const ppv = (x: number | null | undefined, d = 1): string => (x == null || !Number.isFinite(x) ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(d)}`);
 /** Difference of two proportions, in percentage points, always signed. */
 export const pp = (x: number | null | undefined, d = 1): string => (x == null || !Number.isFinite(x) ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(d)} pp`);
 export const signed = (x: number | null | undefined, d = 2): string => (x == null || !Number.isFinite(x) ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(d)}`);

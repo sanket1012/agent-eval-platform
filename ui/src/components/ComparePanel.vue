@@ -5,7 +5,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { pct, pp, signed } from '../format';
+import { pctv, pp, ppv, signed } from '../format';
 import type { Comparison, LeaderRow, PerTask } from '../types';
 import { usePager } from '../pager';
 import ForestPlot from './ForestPlot.vue';
@@ -74,18 +74,18 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
       </div>
       <div v-for="w in warnings" :key="w" class="alert warn">{{ w }}</div>
       <div style="overflow-x: auto"><table>
-        <thead><tr><th>Config</th><th class="num">Agent success</th><th class="num" title="Pass rate of this config minus the reference, in percentage points">Change</th><th>95% interval</th><th class="num" title="Paired sign-flip test">p</th><th>Verdict</th><th class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</th></tr></thead>
+        <thead><tr><th>Config</th><th class="num">Agent success, %</th><th class="num" title="Pass rate of this config minus the reference, in percentage points">Change, pp</th><th>95% interval, pp</th><th class="num" title="Paired sign-flip test">p</th><th>Verdict</th><th class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</th></tr></thead>
         <tbody>
           <tr>
-            <td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pct(refRate) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td>
+            <td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pctv(refRate) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td>
           </tr>
           <tr v-for="{ c, s } in summary" :key="c.candidate.hash">
             <td class="nowrap"><b>{{ c.candidate.label }}</b></td>
             <template v-if="s">
-              <td class="num">{{ pct(s.pass.b) }}</td>
-              <td class="num"><b :class="s.pass.delta.lo > 0 ? 'good' : s.pass.delta.hi < 0 ? 'bad' : ''">{{ pp(s.pass.delta.est) }}</b></td>
+              <td class="num">{{ pctv(s.pass.b) }}</td>
+              <td class="num"><b :class="s.pass.delta.lo > 0 ? 'good' : s.pass.delta.hi < 0 ? 'bad' : ''">{{ ppv(s.pass.delta.est) }}</b></td>
               <td style="min-width: 190px"><IntervalBar :est="s.pass.delta.est" :lo="s.pass.delta.lo" :hi="s.pass.delta.hi" :domain="scale" :neutral="s.pass.delta.degenerate" />
-                <div class="hint nowrap" style="margin-top: 2px">{{ s.pass.delta.degenerate ? 'bound ' : '' }}{{ pp(s.pass.delta.lo) }} to {{ pp(s.pass.delta.hi) }}</div></td>
+                <div class="hint nowrap" style="margin-top: 2px">{{ s.pass.delta.degenerate ? 'bound ' : '' }}{{ ppv(s.pass.delta.lo) }} to {{ ppv(s.pass.delta.hi) }}</div></td>
               <td class="num">{{ s.pass.p_signflip.toFixed(4) }}</td>
               <td><VerdictBadge :verdict="s.pass.verdict" /></td>
               <td class="num">{{ s.n_differing }} of {{ s.n_tasks }}</td>
@@ -100,15 +100,15 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
     <div class="card flush" v-if="comparisons.some((c) => c.system)">
       <div class="card-head"><h2>End-to-end success, every config against <span class="muted">{{ refLabel }}</span></h2><span class="hint">passed ÷ all finalized trials: an infrastructure failure that survived every retry counts as not successful. Same paired statistics as above, on the tasks both configs have a finalized trial for.</span></div>
       <div style="overflow-x: auto"><table>
-        <thead><tr><th>Config</th><th class="num">End-to-end success</th><th class="num">Change</th><th>95% interval</th><th class="num">p</th><th>Verdict</th><th class="num">Tasks that differ</th></tr></thead>
+        <thead><tr><th>Config</th><th class="num">End-to-end success, %</th><th class="num">Change, pp</th><th>95% interval, pp</th><th class="num">p</th><th>Verdict</th><th class="num">Tasks that differ</th></tr></thead>
         <tbody>
-          <tr><td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pct(comparisons.find((c) => c.system)?.system?.a ?? null) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td></tr>
+          <tr><td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pctv(comparisons.find((c) => c.system)?.system?.a ?? null) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td></tr>
           <tr v-for="c in comparisons" :key="c.candidate.hash">
             <td class="nowrap"><b>{{ c.candidate.label }}</b></td>
             <template v-if="c.system">
-              <td class="num">{{ pct(c.system.b) }}</td>
-              <td class="num"><b :class="c.system.delta.lo > 0 ? 'good' : c.system.delta.hi < 0 ? 'bad' : ''">{{ pp(c.system.delta.est) }}</b></td>
-              <td class="nowrap">{{ c.system.delta.degenerate ? 'bound ' : '' }}{{ pp(c.system.delta.lo) }} to {{ pp(c.system.delta.hi) }}</td>
+              <td class="num">{{ pctv(c.system.b) }}</td>
+              <td class="num"><b :class="c.system.delta.lo > 0 ? 'good' : c.system.delta.hi < 0 ? 'bad' : ''">{{ ppv(c.system.delta.est) }}</b></td>
+              <td class="nowrap">{{ c.system.delta.degenerate ? 'bound ' : '' }}{{ ppv(c.system.delta.lo) }} to {{ ppv(c.system.delta.hi) }}</td>
               <td class="num">{{ c.system.p_signflip.toFixed(4) }}</td>
               <td><VerdictBadge :verdict="c.system.verdict" /></td>
               <td class="num">{{ c.system.n_differing }} of {{ c.system.n_tasks }}</td>
@@ -167,8 +167,8 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
             <h3>How noisy is this?</h3>
             <p class="hint" style="margin-top: 0">Uncertainty = <b>which tasks</b> were sampled + <b>run-to-run noise</b>. Only noise shrinks with N.</p>
             <table><tbody>
-              <tr><td>Share of uncertainty from trial noise</td><td class="num">{{ pct(share.trial_share_raw, 0) }} – {{ pct(share.trial_share_smoothed, 0) }}</td></tr>
-              <tr><td>Smallest difference detectable (80% power)</td><td class="num">≈ {{ pp(share.mde_80) }}</td></tr>
+              <tr><td>Share of uncertainty from trial noise, %</td><td class="num">{{ pctv(share.trial_share_raw, 0) }} – {{ pctv(share.trial_share_smoothed, 0) }}</td></tr>
+              <tr><td>Smallest difference detectable (80% power), pp</td><td class="num">≈ {{ ppv(share.mde_80) }}</td></tr>
               <tr><td>Trials per task per config</td><td class="num">{{ share.mean_trials_per_cell.toFixed(1) }}</td></tr>
             </tbody></table>
             <div class="hint">raw → smoothed</div>
