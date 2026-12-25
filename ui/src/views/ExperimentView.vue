@@ -185,7 +185,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       <div class="hint">Bars are scaled to the largest config in each column; green = lowest, red = highest, blue = in between (lower is better). Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
 
       <div class="card flush" v-if="analysis.comparisons.length">
-        <div class="card-head"><h2>Change per trial vs</h2><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
+        <div class="card-head"><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
         <table>
           <thead><tr><th>Config</th><th class="num">Cost / trial</th><th class="num">Latency / trial</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
           <tbody>
