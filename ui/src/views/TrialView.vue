@@ -97,10 +97,6 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
       <template #caption>{{ t.config.name }} v{{ t.config.version }} · {{ t.config.harness }} · {{ t.config.model }}</template>
     </PageHeader>
     <div class="page-content">
-    <div v-if="verdict" class="card verdict" :class="verdict.cls">
-      <div class="icon-box"><Icon :name="verdict.icon" :size="22" /></div>
-      <div><h2>{{ verdict.title }}</h2><p class="lead" style="margin: 0">{{ verdict.text }}</p></div>
-    </div>
     <div v-if="t.attempt_log.length" class="alert warn">This trial was retried after infrastructure errors: <span v-for="a in t.attempt_log" :key="a.attempt" class="chip b-warn">attempt {{ a.attempt }}: {{ a.error_class }}</span> Only the last attempt is graded.</div>
 
     <div class="tabs">
@@ -111,6 +107,10 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
 
     <template v-if="tab === 'summary'">
       <div class="card stats">
+        <div v-if="verdict" class="verdict verdict-row" :class="verdict.cls">
+          <div class="icon-box"><Icon :name="verdict.icon" :size="22" /></div>
+          <div><h2 style="margin: 0">{{ verdict.title }}</h2><p class="lead" style="margin: 2px 0 0">{{ verdict.text }}</p></div>
+        </div>
         <div><span class="overline">Cost</span><div class="v">{{ usd(u?.cost_usd) }}</div><div v-if="u?.judge_cost_usd" class="hint">+ {{ usd(u.judge_cost_usd) }} judge</div></div>
         <div><span class="overline">Time</span><div class="v">{{ secs(u?.latency_s) }}</div></div>
         <div><span class="overline">Tokens in / out</span><div class="v">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</div></div>

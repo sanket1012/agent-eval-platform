@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-/** "1–20 of 435" with previous/next and a page-size choice. Renders nothing when everything fits on one page of the default size. */
-const props = defineProps<{ total: number; page: number; size: number }>();
+/** "1–20 of 435" with previous/next and a page-size choice. Renders nothing when everything fits on one page of the default size, unless `always` is set. */
+const props = defineProps<{ total: number; page: number; size: number; always?: boolean }>();
 const emit = defineEmits<{ (e: 'update:page', v: number): void; (e: 'update:size', v: number): void }>();
 const pages = computed(() => Math.max(1, Math.ceil(props.total / props.size)));
 const from = computed(() => (props.total ? (props.page - 1) * props.size + 1 : 0));
@@ -10,7 +10,7 @@ const to = computed(() => Math.min(props.total, props.page * props.size));
 </script>
 
 <template>
-  <div v-if="total > 20" class="pager">
+  <div v-if="always || total > 20" class="pager">
     <span class="muted">{{ from }}–{{ to }} of {{ total }}</span>
     <span class="spacer" />
     <label class="inline-select">Rows per page

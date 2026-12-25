@@ -2,9 +2,11 @@
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
 import DeleteBar from '../components/DeleteBar.vue';
+import Pager from '../components/Pager.vue';
 import PageHeader from '../components/PageHeader.vue';
 import SortTh from '../components/SortTh.vue';
 import { useSort } from '../sort';
+import { usePager } from '../pager';
 import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { RouterLink } from 'vue-router';
 import { dt, harnessName, modelParts, settingChips, shortHash } from '../format';
@@ -26,11 +28,18 @@ async function load() {
   if (!configs.value.length) creating.value = true;
 }
 onMounted(load);
-const sort = useSort(() => configs.value, {
+const search = ref('');
+const found = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  return q ? configs.value.filter((c) => [c.name, c.hash, c.spec.harness, c.spec.model].some((x) => String(x).toLowerCase().includes(q))) : configs.value;
+});
+const sort = useSort(() => found.value, {
   name: (c) => c.name.toLowerCase(), version: (c) => c.version, created: (c) => c.created_at, harness: (c) => harnessName(c.spec.harness), model: (c) => c.spec.model,
   memory: (c) => (settingChips(c.spec.settings).memory.tone === 'on' ? 1 : 0), skills: (c) => (settingChips(c.spec.settings).skills.tone === 'on' ? 1 : 0),
   temp: (c) => Number(settingChips(c.spec.settings).temperature) || 0,
 });
+
+const pager = usePager(sort.sorted);
 
 const settings = computed(() => {
   let extra: Record<string, unknown> = {};
@@ -45,7 +54,7 @@ const delBusy = ref(false);
 const delErr = ref('');
 const label = (hash: string) => { const c = configs.value.find((x) => x.hash === hash); return c ? `${c.name} v${c.version}` : hash; };
 const pickedLabels = computed(() => del.picked.value.map(label));
-const deletable = computed(() => configs.value.filter((c) => !c.used_by).map((c) => c.hash));
+const deletable = computed(() => pager.slice.value.filter((c) => !c.used_by).map((c) => c.hash));
 async function confirmDelete() {
   delBusy.value = true; delErr.value = '';
   try {
@@ -91,11 +100,15 @@ async function create() {
       <div v-if="err" class="alert err">{{ err }}</div><div v-if="ok" class="alert info">{{ ok }} <RouterLink to="/new">Use in an experiment →</RouterLink></div>
       <button class="btn primary" :disabled="!form.name.trim() || !form.model" @click="create">Create</button>
     </div>
+    <div class="card row">
+      <label class="inline-select">Search<input v-model="search" type="text" placeholder="config name, harness or model" style="width: 260px" /></label>
+    </div>
     <div class="card flush">
+      <div class="cfg-scroll">
       <table class="compact">
-        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all" :checked="deletable.length > 0 && deletable.every(del.has)" :disabled="!deletable.length" @change="del.pickMany(deletable, ($event.target as HTMLInputElement).checked)" /></th><SortTh :s="sort.state" k="name">Config</SortTh><SortTh :s="sort.state" k="version">Version</SortTh><SortTh :s="sort.state" k="created">Created</SortTh><SortTh :s="sort.state" k="harness">Harness</SortTh><SortTh :s="sort.state" k="model">Model</SortTh><SortTh :s="sort.state" k="memory">Memory</SortTh><SortTh :s="sort.state" k="skills">Skills</SortTh><SortTh :s="sort.state" k="temp" class="num">Temp.</SortTh><th>Other</th></tr></thead>
+        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all on this page" :checked="deletable.length > 0 && deletable.every(del.has)" :disabled="!deletable.length" @change="del.pickMany(deletable, ($event.target as HTMLInputElement).checked)" /></th><SortTh :s="sort.state" k="name">Config</SortTh><SortTh :s="sort.state" k="version">Version</SortTh><SortTh :s="sort.state" k="created">Created</SortTh><SortTh :s="sort.state" k="harness">Harness</SortTh><SortTh :s="sort.state" k="model">Model</SortTh><SortTh :s="sort.state" k="memory">Memory</SortTh><SortTh :s="sort.state" k="skills">Skills</SortTh><SortTh :s="sort.state" k="temp" class="num">Temp.</SortTh><th>Other</th></tr></thead>
         <tbody>
-          <tr v-for="c in sort.sorted.value" :key="c.hash">
+          <tr v-for="c in pager.slice.value" :key="c.hash">
             <td v-if="del.selecting.value" class="nowrap"><input v-if="!c.used_by" type="checkbox" :checked="del.has(c.hash)" :aria-label="`Select ${c.name} v${c.version}`" @change="del.toggle(c.hash)" /><span v-else class="muted" :title="`Used by ${c.used_by} experiment${c.used_by === 1 ? '' : 's'}, so it cannot be deleted`">in use</span></td>
             <td class="nowrap"><b>{{ c.name }}</b><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
             <td class="nowrap">v{{ c.version }}</td>
@@ -107,13 +120,18 @@ async function create() {
             <td class="num">{{ settingChips(c.spec.settings).temperature }}</td>
             <td><span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></td>
           </tr>
-          <tr v-if="!configs.length"><td :colspan="del.selecting.value ? 10 : 9" class="muted" style="padding: 20px">No configs yet. Use “Create config” above.</td></tr>
+          <tr v-if="!found.length"><td :colspan="del.selecting.value ? 10 : 9" class="muted" style="padding: 20px">{{ configs.length ? 'No configs match.' : 'No configs yet. Use “Create config” above.' }}</td></tr>
         </tbody>
       </table>
+      </div>
+      <Pager always v-model:page="pager.page.value" v-model:size="pager.size.value" :total="pager.total.value" />
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The table scrolls inside the card, so the search row above and the pager below stay on screen. */
+.cfg-scroll { max-height: calc(100vh - 270px); min-height: 240px; overflow: auto; }
+.cfg-scroll thead th { position: sticky; top: 0; z-index: 1; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 </style>
