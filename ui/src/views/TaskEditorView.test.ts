@@ -80,4 +80,46 @@ graders:
     await w.find('input[placeholder="fix-off-by-one"]').setValue('multi-g2');       // a form edit rewrites the YAML from the form
     expect(((w.find('textarea.yaml-edit').element as HTMLTextAreaElement).value.match(/- type:/g) ?? []).length).toBe(3);
   });
+
+  it('pasting a whole task over the starting template replaces it (no duplicate keys, every grader kept); a fragment is inserted as usual', async () => {
+    const FULL = `id: pasted-task
+category: demo
+prompt: |-
+  Write result.json.
+graders:
+- type: json_equals
+  path: result.json
+  expected:
+    lines: &a
+    - x: 1
+- type: json_equals
+  path: result.json
+  subset: true
+  expected:
+    lines: *a
+- type: file_exists
+  path: result.json
+`;
+    const paste = (el: Element, text: string) => { const ev = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => text } }); el.dispatchEvent(ev); return ev; };
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    await w.findAll('.seg button').find((b) => b.text() === 'Edit YAML')!.trigger('click');
+    const area = w.find('textarea.yaml-edit');
+    const ev = paste(area.element, FULL);
+    await nextTick(); await nextTick();
+    expect(ev.defaultPrevented).toBe(true);
+    expect((area.element as HTMLTextAreaElement).value).toBe(FULL);
+    expect(w.text()).not.toContain('Not valid YAML');
+    expect(w.text()).toContain('Grader 3');
+    expect((w.find('input[placeholder="fix-off-by-one"]').element as HTMLInputElement).value).toBe('pasted-task');
+    // a fragment is left to the browser
+    const frag = paste(area.element, 'graders:\n- type: file_exists\n  path: a.txt\n');
+    expect(frag.defaultPrevented).toBe(false);
+    expect(paste(area.element, 'just some words').defaultPrevented).toBe(false);
+  });
+  it('a duplicate-key error says what happened and what to do', async () => {
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    await w.findAll('.seg button').find((b) => b.text() === 'Edit YAML')!.trigger('click');
+    await w.find('textarea.yaml-edit').setValue('id: a\nid: b\n');
+    expect(w.text()).toContain('select all');
+  });
 });

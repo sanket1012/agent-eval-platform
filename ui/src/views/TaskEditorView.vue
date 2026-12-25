@@ -37,10 +37,27 @@ const yamlMode = ref<'preview' | 'edit'>('preview');
 const yamlErr = ref('');
 let fromYaml = false;
 watch(built, (b) => { if (!fromYaml) { yaml.value = specToYaml(b.spec); yamlErr.value = ''; } }, { immediate: true });
+/**
+ * Pasting a complete task (id, a prompt or phases, and graders) replaces the whole YAML. Browsers insert pasted text at the cursor,
+ * and the box starts with a template, so a plain paste produced duplicate keys, an error, and a form that stayed on the empty
+ * default (one grader). A fragment (a single grader, a snippet) is not touched: it is inserted where the cursor is.
+ */
+function onPaste(e: ClipboardEvent) {
+  const text = e.clipboardData?.getData('text') ?? '';
+  let doc: unknown;
+  try { doc = load(text); } catch { return; }
+  const d = doc as Record<string, unknown> | null;
+  if (d && typeof d === 'object' && !Array.isArray(d) && 'id' in d && 'graders' in d && ('prompt' in d || 'phases' in d)) { e.preventDefault(); onYaml(text); }
+}
 async function onYaml(text: string) {
   yaml.value = text;
   let doc: unknown;
-  try { doc = load(text); } catch (e) { yamlErr.value = `Not valid YAML: ${(e as Error).message.split('\n')[0]}`; return; }
+  try { doc = load(text); } catch (e) {
+    const why = (e as Error).message.split('\n')[0];
+    // Two copies of id / prompt / graders almost always means a whole task was pasted INTO the existing YAML instead of over it.
+    yamlErr.value = `Not valid YAML: ${why}.` + (why.includes('duplicated mapping key') ? ' Looks like text was pasted into the existing YAML: click in the box, select all (Cmd/Ctrl+A) and paste again.' : '');
+    return;
+  }
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) { yamlErr.value = 'The YAML must be a set of keys (id, prompt, graders, …).'; return; }
   try {
     fromYaml = true;
@@ -144,7 +161,7 @@ const addPhase = () => form.value.phases.push('');
           <div class="row" style="margin-bottom: 8px"><h2 style="margin: 0">YAML</h2><span class="hint">what will be saved</span><span class="spacer" />
             <div class="seg"><button :class="{ on: yamlMode === 'preview' }" @click="yamlMode = 'preview'">Preview</button><button :class="{ on: yamlMode === 'edit' }" @click="yamlMode = 'edit'">Edit YAML</button></div>
             <button class="btn small" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button></div>
-          <textarea v-if="yamlMode === 'edit'" :value="yaml" class="mono yaml-edit" spellcheck="false" @input="onYaml(($event.target as HTMLTextAreaElement).value)" />
+          <textarea v-if="yamlMode === 'edit'" :value="yaml" class="mono yaml-edit" spellcheck="false" @paste="onPaste" @input="onYaml(($event.target as HTMLTextAreaElement).value)" />
           <pre v-else class="block yaml-pre">{{ yaml }}</pre>
           <div v-if="yamlErr" class="alert err todo">{{ yamlErr }} The form keeps the last valid version until this is fixed.</div>
           <div v-else-if="built.errors.length" class="alert warn todo"><b>Still needed</b>
