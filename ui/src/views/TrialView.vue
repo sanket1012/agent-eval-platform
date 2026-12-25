@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ToolTraceChecklist from '../components/ToolTraceChecklist.vue';
 import Icon from '../components/Icon.vue';
 import { DIMENSION_LABEL, DIMENSION_ORDER, failureReason, verdictOf, dimensionOf } from '../judge';
 import PageHeader from '../components/PageHeader.vue';
@@ -85,12 +86,6 @@ const verdictGlyph = (c: JudgeCriterionResult) => ({ pass: '✓', fail: '✗', n
 const verdictClass = (c: JudgeCriterionResult) => ({ pass: 'good', fail: 'bad', not_applicable: 'muted' })[verdictOf(c)];
 const verdictWord = (c: JudgeCriterionResult) => ({ pass: 'pass', fail: 'fail', not_applicable: 'N/A' })[verdictOf(c)];
 const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.failure, d.pass_threshold);
-// tool_trace grading: how each call the agent made was classified (the worker labels them; older trials have no label and show as plain calls).
-type CallClass = 'matched' | 'unnecessary' | 'invalid' | 'forbidden' | undefined;
-const callTone = (c: CallClass) => (c === 'forbidden' || c === 'invalid' ? 'bad' : c === 'unnecessary' ? 'warn' : 'ok');
-const callMark = (c: CallClass) => (c === 'forbidden' || c === 'invalid' ? '✗' : c === 'unnecessary' ? '!' : '✓');
-const callNote = (c: { class?: CallClass; error?: boolean }) =>
-  ({ unnecessary: 'unnecessary: no step of the expected trajectory needs it', invalid: 'rejected: invalid arguments', forbidden: 'forbidden call' } as Record<string, string>)[c.class ?? ''] ?? (c.error ? 'the tool returned an error' : '');
 </script>
 
 <template>
@@ -147,19 +142,7 @@ const callNote = (c: { class?: CallClass; error?: boolean }) =>
           </div>
           <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
         </div>
-        <div v-if="g.details?.checks" class="tt">
-          <div class="tt-col">
-            <h3>Expected <span class="hint">trajectory “{{ g.details.trajectory }}”</span></h3>
-            <ul class="tt-list"><li v-for="(c, i) in g.details.checks" :key="i" :class="c.ok ? 'ok' : 'bad'"><span class="mark">{{ c.ok ? '✓' : '✗' }}</span><span>{{ c.check }}<em v-if="c.detail">{{ c.detail }}</em></span></li></ul>
-          </div>
-          <div class="tt-col">
-            <h3>Calls the agent made <span class="hint">{{ g.details.calls.length }} in total</span></h3>
-            <ul v-if="g.details.calls.length" class="tt-list"><li v-for="(c, i) in g.details.calls" :key="i" :class="callTone(c.class)">
-              <span class="mark">{{ callMark(c.class) }}</span>
-              <span><b class="mono">{{ c.tool }}</b> <span class="mono muted">{{ JSON.stringify(c.args) }}</span><em v-if="callNote(c)">{{ callNote(c) }}</em></span></li></ul>
-            <div v-else class="muted">No tool calls.</div>
-          </div>
-        </div>
+        <ToolTraceChecklist v-if="g.details?.checks" :details="(g.details as any)" />
         <table v-if="g.details?.metrics" class="compact" style="margin: 6px 0 8px">
           <thead><tr><th>Trajectory metric</th><th class="num">Value</th><th class="num">Count</th><th>Denominator</th></tr></thead>
           <tbody><tr v-for="k in TOOL_METRIC_KEYS" :key="k"><td>{{ TOOL_METRIC_INFO[k].label }}</td><td class="num">{{ ratioText(g.details.metrics[k]) }}</td>
