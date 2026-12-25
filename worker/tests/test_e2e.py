@@ -130,7 +130,7 @@ def test_session_history_does_not_leak_into_the_next_phase(harness, llm_factory,
     marker = "LEAKMARK-7f3a"
     llm_factory([{"text": "noted"},
                  {"tool": "terminal", "args": {"command": f"grep -rl {marker} /tmp 2>/dev/null; echo END"}}, {"text": "done"}])
-    task = make_task(phases=[f"{marker}: just say noted", "search the disk"], graders=[])
+    task = make_task(phases=[f"{marker}: just say noted", "search the disk"], graders=NO_CHECK)
     task.pop("prompt")
     o = execute_trial(task, make_config(harness, memory=False), catalog)
     found = next(e["result"] for e in o.events if e["kind"] == "tool_result" and e["tool_name"] == "terminal")
@@ -142,30 +142,30 @@ def test_nothing_leaks_between_consecutive_trials(harness, llm_factory, catalog)
     fact = "secret-from-trial-one"
     llm = llm_factory([{"tool": "memory", "args": ({"target": "memory", "operations": [{"action": "add", "content": fact}]}
                                                      if harness == "hermes" else {"content": fact})}, DONE])
-    execute_trial(make_task(graders=[]), make_config(harness, memory=True), catalog)
+    execute_trial(make_task(graders=NO_CHECK), make_config(harness, memory=True), catalog)
     llm.requests.clear()
-    execute_trial(make_task(graders=[]), make_config(harness, memory=True), catalog)
+    execute_trial(make_task(graders=NO_CHECK), make_config(harness, memory=True), catalog)
     assert fact not in "".join(llm.system_prompts())
 
 
 @pytest.mark.parametrize("harness", HARNESSES)
 def test_skills_are_installed_and_invocation_is_traced(harness, llm_factory, catalog, skills_lib):
     llm_factory([{"tool": "skill_view", "args": {"name": "report-format"}}, DONE])
-    o = execute_trial(make_task(graders=[]), make_config(harness, skills=["report-format"]), catalog, skill_library=skills_lib)
+    o = execute_trial(make_task(graders=NO_CHECK), make_config(harness, skills=["report-format"]), catalog, skill_library=skills_lib)
     assert any(e["kind"] == "skill_invoked" and "EVAL-REPORT v2" in e["result"] for e in o.events)
 
 
 @pytest.mark.parametrize("harness", OWN_TOOLS)
 def test_temperature_setting_reaches_the_model(harness, llm_factory, catalog):
     llm = llm_factory([DONE])
-    execute_trial(make_task(graders=[]), make_config(harness, temperature=0.7), catalog)
+    execute_trial(make_task(graders=NO_CHECK), make_config(harness, temperature=0.7), catalog)
     assert llm.requests[0]["temperature"] == 0.7
 
 
 @pytest.mark.skipif(not HAS_HERMES, reason="needs Hermes image")
 def test_hermes_temperature_override_reaches_the_model(llm_factory, catalog):
     llm = llm_factory([DONE])
-    execute_trial(make_task(graders=[]), make_config("hermes", temperature=0.7), catalog)
+    execute_trial(make_task(graders=NO_CHECK), make_config("hermes", temperature=0.7), catalog)
     assert llm.requests[0].get("temperature") == 0.7
 
 
@@ -178,7 +178,7 @@ def test_unknown_model_or_harness_is_a_config_error(llm_factory, catalog):
 def test_token_accounting_is_comparable_across_harnesses(harness, llm_factory, catalog):
     """input_tokens must mean TOTAL prompt tokens for every harness (Hermes natively reports it uncached-only)."""
     llm_factory([DONE], cached_tokens=60)
-    o = execute_trial(make_task(graders=[]), make_config(harness), catalog)
+    o = execute_trial(make_task(graders=NO_CHECK), make_config(harness), catalog)
     u = o.usage
     assert u["input_tokens"] == 100 and u["cache_read_tokens"] == 60 and u["output_tokens"] == 20
     assert u["cost_usd"] == pytest.approx((40 * 1.0 + 60 * 0.1 + 20 * 2.0) / 1e6)

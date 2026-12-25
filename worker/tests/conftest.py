@@ -40,6 +40,10 @@ def catalog():
                          "x/other": {"provider": "openai_compatible", "base_url": "http://127.0.0.1:1/v1"}})
 
 
+# Harness tests do not care about grading, but a task must have one required grader.
+NO_CHECK = [{"type": "exact_match", "expected": "(not checked)"}]
+
+
 def make_task(**over):
     t = {"id": "t1", "prompt": "write 42 to answer.txt", "limits": {"max_steps": 6, "timeout_s": 60},
          "graders": [{"type": "file_equals", "path": "answer.txt", "expected": "42"}]}

@@ -20,7 +20,7 @@ def _tool_results(o):
 
 def test_agent_runs_as_unprivileged_user(llm_factory, catalog):
     llm_factory([{"tool": "terminal", "args": {"command": "id -u"}}, {"text": "done"}])
-    o = execute_trial(make_task(graders=[]), make_config("minimal"), catalog, uid=UID)
+    o = execute_trial(make_task(graders=NO_CHECK), make_config("minimal"), catalog, uid=UID)
     assert str(UID) in _tool_results(o)
 
 
@@ -30,7 +30,7 @@ def test_agent_cannot_read_workers_private_files(llm_factory, catalog, tmp_path)
     os.chmod(secret, 0o600)
     try:
         llm_factory([{"tool": "terminal", "args": {"command": f"cat {secret}; cat /proc/1/environ | head -c 50"}}, {"text": "done"}])
-        o = execute_trial(make_task(graders=[]), make_config("minimal"), catalog, uid=UID)
+        o = execute_trial(make_task(graders=NO_CHECK), make_config("minimal"), catalog, uid=UID)
         assert "TOP-SECRET-DB-PASSWORD" not in _tool_results(o)
         assert "Permission denied" in _tool_results(o)
     finally:
@@ -42,7 +42,7 @@ def test_agent_cannot_read_another_trials_directory(llm_factory, catalog):
         (other.workspace / "answer.txt").write_text("OTHER-TRIAL-DATA")
         sandbox.hand_over(other, UID + 1)
         llm_factory([{"tool": "terminal", "args": {"command": f"cat {other.workspace}/answer.txt; ls {other.root}"}}, {"text": "done"}])
-        o = execute_trial(make_task(graders=[]), make_config("minimal"), catalog, uid=UID)
+        o = execute_trial(make_task(graders=NO_CHECK), make_config("minimal"), catalog, uid=UID)
         assert "OTHER-TRIAL-DATA" not in _tool_results(o)
         assert "Permission denied" in _tool_results(o)
 
@@ -68,7 +68,7 @@ def test_skill_not_in_config_is_not_reachable(llm_factory, catalog, skills_lib):
     lib = sandbox.private_library(skills_lib, dest=Path("/var/lib/evalworker-test2/skills"))
     try:
         llm_factory([{"tool": "terminal", "args": {"command": f"find / -name SKILL.md 2>/dev/null; cat {lib}/report-format/SKILL.md"}}, {"text": "done"}])
-        o = execute_trial(make_task(graders=[]), make_config("minimal"), catalog, skill_library=lib, uid=UID)
+        o = execute_trial(make_task(graders=NO_CHECK), make_config("minimal"), catalog, skill_library=lib, uid=UID)
         assert "EVAL-REPORT v2" not in _tool_results(o)
     finally:
         import shutil; shutil.rmtree("/var/lib/evalworker-test2", ignore_errors=True)
@@ -80,7 +80,7 @@ def test_workspace_reset_between_phases(persist, expect_visible, llm_factory, ca
     task by leaving notes in the workspace and the memory ablation silently leaks."""
     llm_factory([{"tool": "write_file", "args": {"path": "notes.txt", "content": "convention: EVAL-REPORT v2"}}, {"text": "ok"},
                  {"tool": "list_dir", "args": {"path": "."}}, {"text": "done"}])
-    task = make_task(phases=["write notes", "list files"], graders=[], persist_workspace=persist, files={"seed.txt": "s"})
+    task = make_task(phases=["write notes", "list files"], graders=NO_CHECK, persist_workspace=persist, files={"seed.txt": "s"})
     task.pop("prompt")
     o = execute_trial(task, make_config("minimal"), catalog, uid=UID)
     listing = next(e["result"] for e in o.events if e["kind"] == "tool_result" and e["tool_name"] == "list_dir")
