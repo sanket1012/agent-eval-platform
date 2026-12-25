@@ -6,6 +6,7 @@ import { Db } from './db.service';
 import { TOOL_COLUMNS_SQL, TOOL_LATERAL_SQL } from './toolsql';
 import { JUDGE_COLUMN_SQL, JUDGE_LATERAL_SQL } from './judgesql';
 import { buildDiagnosis, DiagTrial, Suspect } from './diagnosis';
+import { ERROR_CATEGORY_INFO, ErrorCategory, errorCategory } from './successmetrics';
 
 const EstimateSchema = z.object({
   configs: z.array(z.string()).min(1),
@@ -39,7 +40,7 @@ export class AnalysisController {
     if (hit) return hit;
 
     const rows: TrialIn[] = await this.db.q(
-      `SELECT t.task_id, t.config_hash, t.trial_index, t.status, t.outcome, t.passed, t.score,
+      `SELECT t.task_id, t.config_hash, t.trial_index, t.status, t.outcome, t.passed, t.score, t.attempts, t.error_class,
               (t.usage->>'cost_usd')::float8 AS cost, (t.usage->>'judge_cost_usd')::float8 AS judge_cost, (t.usage->>'latency_s')::float8 AS latency,
               ((t.usage->>'input_tokens')::float8 + (t.usage->>'output_tokens')::float8) AS tokens, (t.usage->>'steps')::float8 AS steps,
               ${TOOL_COLUMNS_SQL}, ${JUDGE_COLUMN_SQL}
@@ -76,8 +77,8 @@ export class AnalysisController {
     const configs = await this.db.q('SELECT config_hash AS hash, label FROM experiment_configs WHERE experiment_id=$1 ORDER BY label', [id]);
     const feat = (c: string) => (c === 'memory' ? 'memory' : c === 'skill' ? 'skills' : null);
     const on = (s: any, f: string) => !!s?.[f] && !(Array.isArray(s[f]) && !s[f].length);
-    const failing = light.filter((r) => !r.passed || (r.outcome && r.outcome !== 'completed'));
-    const suspectRows = light.filter((r) => r.passed && r.outcome === 'completed' && feat(r.category) && !on(r.settings, feat(r.category)!));
+    const failing = light.filter((r) => !r.passed);          // task success = required graders passed; `outcome` (how the run ended) is separate
+    const suspectRows = light.filter((r) => r.passed && feat(r.category) && !on(r.settings, feat(r.category)!));
     const need = [...failing, ...suspectRows].map((r) => r.id);
     const extra = new Map<string, any>((await this.db.q(
       `SELECT tr.trial_id AS id,
@@ -92,7 +93,16 @@ export class AnalysisController {
       nScored.set(r.config_hash, (nScored.get(r.config_hash) ?? 0) + 1);
       const m = totals.get(r.task_id) ?? new Map<string, number>(); m.set(r.config_hash, (m.get(r.config_hash) ?? 0) + 1); totals.set(r.task_id, m);
     }
-    return buildDiagnosis(trials, nScored, totals, configs.map((c) => ({ hash: c.hash, label: c.label })), suspects);
+    // Finalized infrastructure failures are not agent failures and are not in the causes above; they are classified by WHO failed.
+    const infraRows = await this.db.q(`SELECT config_hash, coalesce(error_class,'unknown') AS error_class, count(*)::int AS n, sum(attempts)::int AS attempts
+                                       FROM trials WHERE experiment_id=$1 AND status='error' GROUP BY 1, 2`, [id]);
+    const infra = configs.map((c) => {
+      const mine = infraRows.filter((r) => r.config_hash === c.hash);
+      const by_category: Record<ErrorCategory, number> = { provider: 0, judge: 0, platform: 0 };
+      for (const r of mine) by_category[errorCategory(r.error_class)] += r.n;
+      return { config_hash: c.hash, label: c.label, n: mine.reduce((s, r) => s + r.n, 0), attempts: mine.reduce((s, r) => s + (r.attempts ?? 0), 0), by_category, by_class: Object.fromEntries(mine.map((r) => [r.error_class, r.n])) };
+    });
+    return { ...buildDiagnosis(trials, nScored, totals, configs.map((c) => ({ hash: c.hash, label: c.label })), suspects), infra, infra_categories: ERROR_CATEGORY_INFO };
   }
 
   /**

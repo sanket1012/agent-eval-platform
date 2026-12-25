@@ -183,8 +183,8 @@ Full derivation and simulation evidence: [stats-validation.md](stats-validation.
 | 401 / 402 / 403 (bad key, no credit) | infra, fatal, not retried |
 | Worker dies mid-trial | lease expires; the trial restarts **from scratch** (a half-modified workspace cannot be trusted) up to `max_attempts` |
 | Runner crash, unknown exception | infra, retried |
-| Wrong answer, bad tool args, step limit, token budget | agent failure, scored 0 |
-| Wall-clock timeout | agent failure, graded on the workspace as it stood (it can still pass); its latency is censored at the limit and its trace is lost |
+| Wrong answer, bad tool args, step limit, token budget | agent failure: the run is graded on what it produced (success = every required grader passed; `outcome` records how it ended) |
+| Wall-clock timeout | agent failure, graded on the workspace and mock state as they stood (it can still pass); its latency is censored at the limit and its trace is lost |
 | LLM judge unavailable | infra, retried, then excluded: never an agent failure |
 
 A `lease_lost` guard stops a stale worker from overwriting a trial another worker has since taken over. The platform owns retry policy: Hermes by default retries a dead provider for minutes, which was mis-scored as a slow agent until the adapter was configured to fail fast. Any new adapter must do the same. **Failure analysis** (stretch, `scripts/failure_analysis.py`): rule-based categories (missing capability, resource limit, context misapplied, wrong code, judge criteria unmet, …) plus an automatic **contamination check** that flags a trial whose trace touched files its config should not see.
@@ -229,7 +229,7 @@ i.e. the assignment's *tasks × trials × configs × average tokens × price*, w
 ## 10. Assumptions
 
 - A task **passes** only if all its required graders pass; the score is the weighted mean of grader scores.
-- Infrastructure errors are excluded from scoring (and reported); timeouts and step limits are agent failures.
+- Infrastructure errors are excluded from agent success (and reported) but counted as failures in end-to-end success; timeouts and step limits are graded on what the agent produced. See README, "Task success, success metrics and failure classes".
 - The 29 tasks are a sample of "the kind of work we care about"; the unit of generalisation is the task.
 - Temperature 0 for all experiments; `max_tokens` capped per call (default 2048) to bound cost and avoid provider credit-reservation rejections.
 - "Memory" means each harness's own persistent-memory feature, with the same character budget in both adapters; "skills" are files from `skills/`, loaded on demand.
@@ -265,6 +265,6 @@ i.e. the assignment's *tasks × trials × configs × average tokens × price*, w
 | Versioned configs; N trials; isolation; timeouts, retries, partial failures | §3, §4, §7 |
 | CIs and a paired test; per-task deltas; noise explicit; cost/latency/tokens beside quality | §6; Compare tab (quality) and Cost & speed tab |
 | Run inspection with full trajectory | Trial page (Summary, Step by step, Details) |
-| One command; ≥ 20 tasks with mixed graders and tasks that discriminate; JSON/CSV export; assumptions documented | README; 39 tasks (the reported experiment ran the original 29); §10 |
+| One command; ≥ 20 tasks with mixed graders and tasks that discriminate; JSON/CSV export; assumptions documented | README; 40 tasks (the reported experiment ran the original 29); §10 |
 | README, design doc, known limits, cost estimate, one real experiment, video | README; this document §8, §9; EXPERIMENT.md; video: to be recorded |
 | **Optional / stretch** | failure analysis (stretch; the Diagnosis tab and `GET /experiments/:id/diagnosis`, rules in `api/src/diagnosis.ts`); add-a-task form (`POST /tasks`); dashboard, home page and estimate endpoint (UX); per-category forest plot; second experiment replication |

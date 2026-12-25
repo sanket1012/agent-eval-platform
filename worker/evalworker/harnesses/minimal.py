@@ -65,7 +65,7 @@ class MinimalHarness(HarnessAdapter):
 
         cfg, dirs = ctx.config, ctx.dirs
         tools = self._tools_for(cfg, ctx.task)
-        box = MockToolbox(ctx.task.tools)     # task-level mock tools, answered from the task's fixtures
+        box = ctx.toolbox()     # task-level mock tools (and their state), shared by every phase of the trial
         client = OpenAI(base_url=ctx.model.base_url, api_key=ctx.model.api_key or "none", max_retries=2, timeout=120)
         system = self._system_prompt(ctx, tools)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": ctx.prompt}]

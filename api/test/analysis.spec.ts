@@ -68,7 +68,11 @@ describe('analyze', () => {
     const r = analyze(rows, tasks, [A, B], 'A', opts);
     const la = r.leaderboard.find((l) => l.config_hash === 'A')!;
     expect(la.n_error).toBe(3);
-    expect(la.infra_error_rate).toBeCloseTo(3 / (la.n_done + 3), 12);
+    // the pooled counts, and the macro rate (a rate per task first, then the mean over tasks: only ctl0 has failures)
+    expect(la.success.infra).toMatchObject({ num: 3, den: la.n_done + 3 });
+    const ctl0Done = rows.filter((x) => x.config_hash === 'A' && x.task_id === 'ctl0' && x.status === 'done').length;
+    expect(la.infra_error_rate).toBeCloseTo((3 / (ctl0Done + 3)) / la.n_tasks, 12);
+    expect(la.system_pass_rate!.est).toBeLessThan(la.pass_rate!.est);      // end-to-end success is charged for the lost trials; agent success is not
     expect(la.n_passed).toBeGreaterThanOrEqual(0);
     expect(la.n_passed).toBeLessThanOrEqual(la.n_done);
     expect(la.pass_rate!.est).toBeCloseTo(8 / 12, 12);              // unchanged by the errors

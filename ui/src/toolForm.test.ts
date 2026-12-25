@@ -43,3 +43,30 @@ describe('tool form', () => {
     expect(builtinToSpec({ mode: 'some', some: [] })).toBeNull();
   });
 });
+
+describe('stateful tools in the form', () => {
+  const stateful = [{
+    name: 'cancel_order', description: 'Cancel an order.',
+    parameters: { type: 'object', properties: { order_id: { type: 'string' } }, required: ['order_id'] },
+    responses: [
+      { if_state: [{ path: 'orders.{order_id}.status', equals: 'confirmed' }], effects: [{ set: 'orders.{order_id}.status', to: 'cancelled' }], returns: { status: 'cancelled' } },
+      { error: 'order not found' },
+    ],
+  }];
+  it('keeps if_state and effects when a spec goes through the form and back', () => {
+    const r = toolsToSpec(toolsFromSpec(stateful));
+    expect(r.errors).toEqual([]);
+    expect(r.tools).toEqual(stateful);
+  });
+  it('a response without them is written without them (stateless tools keep their exact shape)', () => {
+    const r = toolsToSpec(toolsFromSpec(spec));
+    expect(r.tools[0].responses.every((x: any) => !('if_state' in x) && !('effects' in x))).toBe(true);
+  });
+  it('reports a state field that is not a JSON list', () => {
+    const f = toolsFromSpec(stateful);
+    f[0].responses[0].effects = '{"set": "a", "to": 1}';
+    expect(toolsToSpec(f).errors.join()).toContain('"effects" must be a JSON list');
+    f[0].responses[0].effects = 'nope';
+    expect(toolsToSpec(f).errors.join()).toContain('"effects" is not valid JSON');
+  });
+});

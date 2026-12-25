@@ -1,11 +1,15 @@
 import { z } from 'zod';
+import { gradersProblems } from './graderschema';
 import { taskJudgeProblems } from './judgeschema';
 import { taskToolProblems } from './toolschema';
 
 export const GraderSchema = z.object({ type: z.string() }).passthrough();
 
 /** One mock response: the first whose `when` arguments all match is returned; no `when` = the fallback. Exactly one of returns / error. */
-export const MockResponseSchema = z.object({ when: z.record(z.unknown()).optional(), returns: z.unknown().optional(), error: z.string().optional() }).strict();
+export const MockResponseSchema = z.object({
+  when: z.record(z.unknown()).optional(), returns: z.unknown().optional(), error: z.string().optional(),
+  if_state: z.array(z.unknown()).optional(), effects: z.array(z.unknown()).optional(),     // stateful tools; their contents are checked in toolschema.ts
+}).strict();
 export const MockToolSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -27,9 +31,11 @@ export const TaskSchema = z.object({
   // Optional with NO default: a task that does not use them keeps exactly the same content hash as before they existed.
   tools: z.array(MockToolSchema).max(20).optional(),
   disable_builtin_tools: z.union([z.literal('all'), z.array(z.string())]).optional(),
+  initial_state: z.record(z.unknown()).optional(),          // starting state of stateful mock tools
 }).refine((t) => !!t.prompt !== !!t.phases?.length, { message: 'give exactly one of prompt or phases' })
   .superRefine((t, ctx) => { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['tools'] }); })
-  .superRefine((t, ctx) => { for (const message of taskJudgeProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['graders'] }); });
+  .superRefine((t, ctx) => { for (const message of taskJudgeProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['graders'] }); })
+  .superRefine((t, ctx) => { for (const message of gradersProblems(t.graders)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['graders'] }); });
 
 export const ConfigSchema = z.object({
   name: z.string().min(1),

@@ -75,7 +75,7 @@ class HermesHarness(HarnessAdapter):
 
         cfg = ctx.config
         timings: dict[str, dict[str, float]] = {}
-        box = MockToolbox(ctx.task.tools)
+        box = ctx.toolbox()
         (ctx.dirs.home / "config.yaml").write_text(_HERMES_CONFIG + (_NO_TOOL_SEARCH if box else ""))
         self._apply_task_tools(box, ctx.task)
 

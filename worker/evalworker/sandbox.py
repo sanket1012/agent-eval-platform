@@ -30,10 +30,14 @@ from .types import ConfigSpec, TaskSpec
 _ENV_ALLOWLIST = ("PATH", "LANG", "LC_ALL", "TZ")
 
 
+class UnsafePath(ValueError):
+    """A path that leaves the sandbox (for a grader: usually a symlink the agent made, which is the agent's doing)."""
+
+
 def safe_join(base: Path, rel: str) -> Path:
     p = (base / rel).resolve()
     if base.resolve() != p and base.resolve() not in p.parents:
-        raise ValueError(f"path escapes sandbox: {rel!r}")
+        raise UnsafePath(f"path escapes sandbox: {rel!r}")
     return p
 
 

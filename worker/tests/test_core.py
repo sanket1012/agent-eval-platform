@@ -111,9 +111,22 @@ def test_weights_and_required(tmp_path):
     assert passed and score == pytest.approx(0.75)
 
 
-def test_crashing_grader_is_a_failure_not_an_exception(tmp_path):
+def test_path_that_leaves_the_sandbox_at_grading_time_is_an_agent_failure(tmp_path):
+    # (statically such a path is rejected when the task is saved; at run time it can only come from something the agent did, e.g. a symlink)
     _, passed, rs = grade_task(_ctx(tmp_path, [{"type": "file_equals", "path": "../../etc/passwd", "expected": "x"}]))
-    assert not passed and rs[0].details.get("grader_error")
+    assert not passed and rs[0].details.get("failure_kind") == "invalid_artifact"
+
+
+def test_crashing_grader_is_an_evaluation_error_not_an_agent_failure(tmp_path, monkeypatch):
+    from evalworker import graders as G
+    from evalworker.errors import InfraError
+
+    def boom(spec, ctx):
+        raise KeyError("oops")
+    monkeypatch.setattr(G, "exact_match", boom)
+    with pytest.raises(InfraError) as e:
+        grade_task(_ctx(tmp_path, [{"type": "exact_match", "expected": "x"}]))
+    assert e.value.kind == "grader_error" and not e.value.retryable
 
 
 # ---- registries: "a new harness / model is a small change" -------------------------------------------------

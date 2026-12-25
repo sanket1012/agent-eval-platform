@@ -17,8 +17,11 @@ Works on the normalized trace (tool_call + tool_result events), so it is harness
     max_extra_calls: 0          # calls that belong to no step of the matched trajectory (unnecessary calls)
     max_invalid_calls: 1        # calls rejected for schema-invalid arguments
 
-A step is satisfied by a call that has the right tool, matching args and a non-error result (`allow_error: true` accepts an error
-result, for tasks about handling failures). Score = share of checks passed (each step and each constraint is one check); the grader
+A step is satisfied by a call that has the right tool, matching args and a RECORDED, non-error result (`allow_error: true` accepts a
+recorded error result, for tasks about handling failures; it never accepts a missing result). A call that was made but never answered
+(the run was cut off, or the harness lost the result) did not complete anything, so it cannot satisfy a step; the failure says so.
+Tool SELECTION metrics (precision, recall, argument accuracy) look only at which tools were called with which arguments, so they stay
+independent of whether the calls succeeded. Score = share of checks passed (each step and each constraint is one check); the grader
 passes only when every check does. The reasoning lists each check, so a failure says exactly what was missing.
 
 Besides pass/fail, every run reports TRAJECTORY METRICS in `details["metrics"]` (see `trajectory_metrics`, and docs/tool-metrics.md for the
@@ -31,6 +34,7 @@ import json
 from typing import Any
 
 from ..errors import ConfigError
+from ..jsoneq import json_eq
 from ..types import GradeResult
 
 
@@ -55,11 +59,12 @@ def _calls(events: list[dict[str, Any]], scope: str) -> list[dict[str, Any]]:
 
 
 def _args_match(want: dict[str, Any], got: dict[str, Any]) -> bool:
-    return all(k in got and got[k] == v for k, v in (want or {}).items())
+    return all(k in got and json_eq(got[k], v) for k, v in (want or {}).items())     # strict JSON equality: true is not 1
 
 
 def _step_ok(step: dict[str, Any], call: dict[str, Any]) -> bool:
-    return (call["tool"] == step["tool"] and _args_match(step.get("args", {}), call["args"])
+    """right tool, matching arguments, and a recorded result that is not an error (unless the step allows errors)."""
+    return (call["answered"] and call["tool"] == step["tool"] and _args_match(step.get("args", {}), call["args"])
             and (step.get("allow_error", False) or not call["error"]))
 
 
@@ -111,7 +116,11 @@ def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -> 
             note = " (called, but out of the required order)"
         elif u is None:
             near = [c for c in calls if c["tool"] == st["tool"]]
-            note = f" (the tool was called {len(near)}x, but never with these arguments / a successful result)" if near else " (the tool was never called)"
+            pending = [c for c in near if not c["answered"] and _args_match(st.get("args", {}), c["args"])]
+            if pending:
+                note = f" (the tool was called {len(pending)}x with these arguments but no result was recorded, so the step did not complete)"
+            else:
+                note = f" (the tool was called {len(near)}x, but never with these arguments / a successful result)" if near else " (the tool was never called)"
         checks.append({"check": f"step {_label(st)}", "ok": u is not None, "detail": "" if u is not None else "missing" + note})
     matched = {u for u in used if u is not None}
     for f in spec.get("forbid", []):
@@ -233,5 +242,5 @@ def tool_trace(spec: dict[str, Any], ctx) -> GradeResult:
     lines = [f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}" + (f": {c['detail']}" if c["detail"] else "") for c in checks]
     head = f"trajectory '{traj.get('name', 'expected')}'; {len(calls)} call(s): " + (", ".join(c["tool"] for c in calls) or "none")
     return GradeResult("tool_trace", score, ok, head + "\n" + "\n".join(lines),
-                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{**{k: c[k] for k in ("tool", "args", "error")}, "class": cls} for c, cls in zip(calls, classify_calls(calls, matched, spec))],
+                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{**{k: c[k] for k in ("tool", "args", "error", "answered")}, "class": cls} for c, cls in zip(calls, classify_calls(calls, matched, spec))],
                         "metrics": trajectory_metrics(traj, calls, matched, spec)})

@@ -57,7 +57,8 @@ export function truncate(s: string, n: number): { text: string; cut: number } {
 /** Experiments are referred to by a serial number: EXP-004. The UUID stays the real key. */
 export const expCode = (seq: number | null | undefined): string => (seq == null ? '' : `EXP-${String(seq).padStart(3, '0')}`);
 
-export const harnessName = (h: string): string => (h === 'minimal' ? 'Minimal loop' : h.charAt(0).toUpperCase() + h.slice(1));
+const HARNESS_NAMES: Record<string, string> = { minimal: 'Minimal loop', 'openai-agents': 'OpenAI Agents SDK' };
+export const harnessName = (h: string): string => HARNESS_NAMES[h] ?? h.charAt(0).toUpperCase() + h.slice(1);
 /** "anthropic/claude-haiku-5.5" -> { provider: "anthropic", name: "claude-haiku-5.5" } */
 export function modelParts(id: string): { provider: string; name: string } {
   const i = id.indexOf('/');

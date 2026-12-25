@@ -34,6 +34,10 @@ const toggleBuiltin = (n: string) => {
         <label class="field"><span>Then</span><select v-model="r.kind"><option value="returns">return</option><option value="error">fail with error</option></select></label>
         <label class="field grow"><span>{{ r.kind === 'error' ? 'Error message' : 'Return value (JSON)' }}</span><input v-model="r.value" type="text" :class="{ mono: r.kind === 'returns' }" /></label>
         <button class="btn" title="Remove this response" :disabled="t.responses.length < 2" @click="t.responses.splice(j, 1)">×</button>
+        <details class="field" style="flex-basis: 100%" :open="!!(r.if_state || r.effects)"><summary class="hint">State (optional, for stateful tools)</summary>
+          <label class="field"><span>Only when the state matches (JSON list)</span><input v-model="r.if_state" type="text" class="mono" placeholder='[{"path": "orders.{order_id}.status", "equals": "confirmed"}]' /></label>
+          <label class="field"><span>Then change the state (JSON list, applied only to a successful response)</span><input v-model="r.effects" type="text" class="mono" placeholder='[{"set": "orders.{order_id}.status", "to": "cancelled"}]' /></label>
+        </details>
       </div>
       <button class="btn" @click="t.responses.push(emptyResponse())">Add response</button>
     </div>

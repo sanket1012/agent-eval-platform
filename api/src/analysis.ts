@@ -3,11 +3,14 @@
  *
  * Rules that matter for validity:
  *   - Only status='done' trials are scored. 'error' trials (provider outage, grader outage, ...) are infrastructure
- *     failures, not agent failures: they are excluded from scores and reported next to every result so a reader can
- *     see if one config lost more trials than another (informative missingness would bias the comparison).
+ *     failures, not agent failures: they are excluded from the AGENT success rate (and every other score) and reported next to every
+ *     result so a reader can see if one config lost more trials than another (informative missingness would bias the comparison).
+ *   - The END-TO-END success rate keeps them: passed / all finalized (done + error) trials. Pending, running and cancelled trials are in
+ *     neither. Retries are attempts of one trial, never extra trials (successmetrics.ts).
  *   - A task enters a paired comparison only if BOTH configs have at least one scored trial on it.
  *   - Each task counts equally (macro average), regardless of how many trials survived.
  */
+import { configSuccess, finalizedCells, SuccessMetrics } from './successmetrics';
 import { configJudge, judgeDelta, judgeTaskRows, DIMENSION_DEFS, JudgeTrial } from './judgemetrics';
 import { configToolUse, metricDelta, TOOL_METRICS, TOOL_METRIC_DEFS, ToolTrial, taskToolStats, isToolTrial } from './toolmetrics';
 import { bootstrapDelta, bootstrapMean, bootstrapRatio, Cell, CI, mcnemarExact, mean, newcombeDiff, noiseReport, NoiseReport, quantile, signFlipP, Verdict, verdictFrom, zeroDifferenceBound } from './stats';
@@ -16,6 +19,7 @@ export interface TrialIn extends ToolTrial, JudgeTrial {
   task_id: string; config_hash: string; trial_index: number; status: string; outcome: string | null;
   passed: boolean | null; score: number | null; cost: number | null; judge_cost: number | null;
   latency: number | null; tokens: number | null; steps: number | null;
+  attempts?: number | null; error_class?: string | null;
 }
 export interface TaskMeta { id: string; category: string; judge: boolean; difficulty?: string | null }
 export interface ConfigMeta { hash: string; label: string; harness?: string; model?: string; settings?: unknown }
@@ -54,11 +58,17 @@ export function leaderboardEntry(cfg: ConfigMeta, rows: TrialIn[], grid: Grid, o
   const mix = { always_pass: 0, always_fail: 0, mixed: 0 };
   for (const m of passMeans) { if (m === 1) mix.always_pass++; else if (m === 0) mix.always_fail++; else mix.mixed++; }
   const ci = (xs: number[]) => (xs.length ? bootstrapMean(xs, opts) : null);
+  const success: SuccessMetrics = configSuccess(mine, opts);
   return {
     config_hash: cfg.hash, label: cfg.label, harness: cfg.harness, model: cfg.model, settings: cfg.settings,
     n_tasks: taskIds.length, n_done: done.length, n_passed: done.filter((r) => r.passed).length, n_error: err, n_open: open,
-    infra_error_rate: done.length + err ? err / (done.length + err) : 0,
+    // macro over tasks of (infrastructure failures / finalized trials); the pooled counts are in `success`
+    infra_error_rate: success.infra.rate ?? 0,
+    // conditional agent success: passed / scored trials per task, macro-averaged (infrastructure failures are not in the denominator)
     pass_rate: ci(passMeans), mean_score: ci(scoreMeans),
+    // end-to-end system success: passed / finalized trials (exhausted infrastructure failures count as non-successes), macro-averaged
+    system_pass_rate: success.system.ci,
+    success,
     task_mix: mix, flaky_fraction: taskIds.length ? mix.mixed / taskIds.length : 0,
     outcomes,
     cost_per_trial: done.length ? mean(nums(done.map((r) => r.cost))) : null,
@@ -125,7 +135,7 @@ function resourceDelta(tasksIds: string[], gA: Map<string, TrialIn[]>, gB: Map<s
   return { a: mean(cells.map((c) => mean(c.a))), b: mean(cells.map((c) => mean(c.b))), delta: bootstrapDelta(cells, opts), n_tasks: cells.length };
 }
 
-export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid, tasks: Map<string, TaskMeta>, opts: AnalyzeOpts) {
+export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid, tasks: Map<string, TaskMeta>, opts: AnalyzeOpts, finals: Map<string, Map<string, number[]>> = new Map()) {
   const gA = grid.get(baseline.hash) ?? new Map<string, TrialIn[]>();
   const gB = grid.get(candidate.hash) ?? new Map<string, TrialIn[]>();
   const paired = [...gA.keys()].filter((t) => gB.has(t)).sort();
@@ -161,12 +171,18 @@ export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid,
     return { category: cat, n_tasks: cs.length, a: mean(cells.map((c) => mean(c.a))), b: mean(cells.map((c) => mean(c.b))), delta: bootstrapDelta(cells, { ...opts, iters: Math.min(opts.iters ?? 10000, 4000) }) };
   });
   const cheap = { ...opts, iters: Math.min(opts.iters ?? 10000, 4000) };
+  // End-to-end success, paired the same way as agent success (same CI, sign-flip and McNemar), on the tasks where both configs have at
+  // least one FINALIZED trial. An exhausted infrastructure failure is a 0 here, so losing trials to outages costs the config.
+  const fA = finals.get(baseline.hash) ?? new Map<string, number[]>(), fB = finals.get(candidate.hash) ?? new Map<string, number[]>();
+  const sysTasks = [...fA.keys()].filter((t) => fB.has(t)).sort();
+  const sys = pairSubset(sysTasks.map((t) => ({ task: t, pa: fA.get(t)!, pb: fB.get(t)!, sa: [], sb: [] })), opts);
   const toolDelta = (k: Parameters<typeof metricDelta>[2]) => metricDelta(gA, gB, k, opts);
   const hasTools = [...gA.values(), ...gB.values()].some((ts) => ts.some(isToolTrial));
   return {
     baseline: { hash: baseline.hash, label: baseline.label }, candidate: { hash: candidate.hash, label: candidate.label },
     n_tasks_paired: paired.length, tasks_excluded: excluded,
     subsets, per_task: perTask, by_category: byCategory,
+    system: sys ? { n_tasks: sys.n_tasks, n_differing: sys.n_differing, ...(sys.warning ? { warning: sys.warning } : {}), ...sys.pass } : null,
     tool_use: hasTools ? Object.fromEntries([...TOOL_METRICS, 'outcome_pass_rate', 'trajectory_pass_rate'].map((k) => [k, toolDelta(k as never)])) : null,
     judge: judgeDelta(gA, gB),
     resources: {
@@ -181,6 +197,7 @@ export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid,
 export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[], baselineHash: string | undefined, opts: AnalyzeOpts = {}) {
   const o = { iters: 10000, seed: 1234, ...opts };
   const grid = buildGrid(rows);
+  const finals = new Map(configs.map((c) => [c.hash, finalizedCells(rows.filter((r) => r.config_hash === c.hash))]));
   const tmap = new Map(tasks.map((t) => [t.id, t]));
   const base = configs.find((c) => c.hash === baselineHash) ?? configs.find((c) => /base/i.test(c.label)) ?? configs[0];
   const toolTasks = toolTaskRows(grid, configs);
@@ -191,13 +208,14 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
       paired_test: 'sign-flip randomization test on per-task deltas (exact when <=16 tasks differ)',
       secondary_test: 'exact McNemar on per-task majority outcomes',
       verdict_rule: "'better'/'worse' only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is 'borderline'",
-      scoring: "only status='done' trials are scored; infrastructure errors are excluded and reported",
+      scoring: "only status='done' trials are scored; infrastructure errors are excluded from agent success and reported",
+      success_rates: 'agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials.',
     },
     baseline: base ? { hash: base.hash, label: base.label } : null,
     leaderboard: configs.map((c) => leaderboardEntry(c, rows, grid, o)),
     tool_use: toolTasks.length ? { metrics: TOOL_METRIC_DEFS, tasks: toolTasks } : null,
     judge: judgeTasks.length ? { dimensions: DIMENSION_DEFS, tasks: judgeTasks } : null,
-    comparisons: base ? configs.filter((c) => c.hash !== base.hash).map((c) => compare(base, c, grid, tmap, o)) : [],
+    comparisons: base ? configs.filter((c) => c.hash !== base.hash).map((c) => compare(base, c, grid, tmap, o, finals)) : [],
   };
 }
 

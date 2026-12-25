@@ -1,6 +1,6 @@
 """Scripted OpenAI-compatible server for tests (zero spend, deterministic, with failure injection).
 
-steps: list of {"text": ...} | {"tool": name, "args": {...}}   (the last step repeats forever)
+steps: list of {"text": ...} | {"tool": name, "args": {...}} | {"calls": [{"tool": name, "args": {...}}, ...]}   (the last step repeats forever)
 fail_codes: HTTP status codes returned for the first len(fail_codes) chat requests (e.g. [429, 429])
 always_fail: a status code returned for every chat request
 delay_s: sleep before answering (to trigger timeouts)
@@ -50,10 +50,11 @@ class FakeLLM:
                 step = outer.steps[min(ok_idx, len(outer.steps) - 1)]
                 msg = {"role": "assistant", "content": step.get("text")}
                 finish = "stop"
-                if "tool" in step:
+                calls = step.get("calls") or ([{"tool": step["tool"], "args": step["args"]}] if "tool" in step else [])   # "calls": several tool calls in one turn
+                if calls:
                     msg["content"] = None
                     msg["tool_calls"] = [{"id": "call_" + uuid.uuid4().hex[:8], "type": "function",
-                                          "function": {"name": step["tool"], "arguments": json.dumps(step["args"])}}]
+                                          "function": {"name": c["tool"], "arguments": json.dumps(c["args"])}} for c in calls]
                     finish = "tool_calls"
                 usage = {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}
                 if outer.cached:
@@ -63,7 +64,7 @@ class FakeLLM:
                     base = {"id": "c", "object": "chat.completion.chunk", "created": int(time.time()), "model": "fake/scripted"}
                     delta = {"role": "assistant"}
                     if msg.get("content"): delta["content"] = msg["content"]
-                    if msg.get("tool_calls"): delta["tool_calls"] = [{"index": 0, **tc} for tc in msg["tool_calls"]]
+                    if msg.get("tool_calls"): delta["tool_calls"] = [{"index": i, **tc} for i, tc in enumerate(msg["tool_calls"])]
                     for chunk in ({**base, "choices": [{"index": 0, "delta": delta, "finish_reason": None}]},
                                   {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]},
                                   {**base, "choices": [], "usage": usage}):

@@ -33,6 +33,7 @@ class TaskSpec:
     persist_workspace: bool = False    # phases are separate sessions: by default only MEMORY carries over, not files
     tools: list[dict[str, Any]] = field(default_factory=list)          # task-level mock tools (see mocktools.py)
     disable_builtin_tools: Any = None  # "all" or a list of built-in tool names the agent may not use
+    initial_state: dict[str, Any] | None = None   # starting state of stateful mock tools (see mocktools.py); None = stateless task
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "TaskSpec":

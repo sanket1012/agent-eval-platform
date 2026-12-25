@@ -67,14 +67,14 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
   <template v-else>
     <div class="card">
       <div class="row" style="margin-bottom: 8px">
-        <h2 style="margin: 0">Pass rate, every config against <span class="muted">{{ refLabel }}</span></h2><span class="spacer" />
+        <h2 style="margin: 0">Agent success, every config against <span class="muted">{{ refLabel }}</span></h2><span class="spacer" />
         <div class="seg">
           <button v-for="k in (['all', 'deterministic', 'judge'] as const)" :key="k" :class="{ on: subset === k }" :disabled="!comparisons.some((c) => c.subsets[k])" @click="subset = k">{{ names[k] }} <span v-if="comparisons[0]?.subsets[k]" style="opacity: .7">({{ comparisons[0].subsets[k]!.n_tasks }})</span></button>
         </div>
       </div>
       <div v-for="w in warnings" :key="w" class="alert warn">{{ w }}</div>
       <div style="overflow-x: auto"><table>
-        <thead><tr><th>Config</th><th class="num">Pass rate</th><th class="num" title="Pass rate of this config minus the reference, in percentage points">Change</th><th>95% interval</th><th class="num" title="Paired sign-flip test">p</th><th>Verdict</th><th class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</th></tr></thead>
+        <thead><tr><th>Config</th><th class="num">Agent success</th><th class="num" title="Pass rate of this config minus the reference, in percentage points">Change</th><th>95% interval</th><th class="num" title="Paired sign-flip test">p</th><th>Verdict</th><th class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</th></tr></thead>
         <tbody>
           <tr>
             <td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pct(refRate) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td>
@@ -95,6 +95,28 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
         </tbody>
       </table></div>
       <div class="hint">Each change is measured on the same tasks as the reference (paired). Bars run from −{{ Math.round(scale * 100) }} to +{{ Math.round(scale * 100) }} pp; the dashed line is no change. A config is “better” or “worse” only when its interval excludes 0 and the paired test agrees.</div>
+    </div>
+
+    <div class="card flush" v-if="comparisons.some((c) => c.system)">
+      <div class="card-head"><h2>End-to-end success, every config against <span class="muted">{{ refLabel }}</span></h2><span class="hint">passed ÷ all finalized trials: an infrastructure failure that survived every retry counts as not successful. Same paired statistics as above, on the tasks both configs have a finalized trial for.</span></div>
+      <div style="overflow-x: auto"><table>
+        <thead><tr><th>Config</th><th class="num">End-to-end success</th><th class="num">Change</th><th>95% interval</th><th class="num">p</th><th>Verdict</th><th class="num">Tasks that differ</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pct(comparisons.find((c) => c.system)?.system?.a ?? null) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td></tr>
+          <tr v-for="c in comparisons" :key="c.candidate.hash">
+            <td class="nowrap"><b>{{ c.candidate.label }}</b></td>
+            <template v-if="c.system">
+              <td class="num">{{ pct(c.system.b) }}</td>
+              <td class="num"><b :class="c.system.delta.lo > 0 ? 'good' : c.system.delta.hi < 0 ? 'bad' : ''">{{ pp(c.system.delta.est) }}</b></td>
+              <td class="nowrap">{{ c.system.delta.degenerate ? 'bound ' : '' }}{{ pp(c.system.delta.lo) }} to {{ pp(c.system.delta.hi) }}</td>
+              <td class="num">{{ c.system.p_signflip.toFixed(4) }}</td>
+              <td><VerdictBadge :verdict="c.system.verdict" /></td>
+              <td class="num">{{ c.system.n_differing }} of {{ c.system.n_tasks }}</td>
+            </template>
+            <td v-else colspan="6" class="muted">No paired tasks yet.</td>
+          </tr>
+        </tbody>
+      </table></div>
     </div>
 
     <div class="card">

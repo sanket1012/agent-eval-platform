@@ -4,9 +4,11 @@ const base: DiagTrial = { id: 't', task_id: 'x', category: 'code', config_hash: 
 const t = (o: Partial<DiagTrial>): DiagTrial => ({ ...base, ...o });
 
 describe('failure classifier', () => {
-  it('a passed, completed trial is not a failure; a timeout is, even if it passed', () => {
+  it('a trial is a failure when it did not pass; how the run ended does not change that (task success = required graders passed)', () => {
     expect(isFailure(t({ passed: true }))).toBe(false);
-    expect(isFailure(t({ passed: true, outcome: 'timeout' }))).toBe(true);
+    expect(isFailure(t({ passed: true, outcome: 'timeout' }))).toBe(false);
+    expect(isFailure(t({ passed: false, outcome: 'timeout' }))).toBe(true);
+    expect(isFailure(t({ passed: false }))).toBe(true);
   });
   it('resource limits win over everything else', () => {
     expect(classify(t({ outcome: 'step_limit', category: 'memory' }))).toEqual({ cause: 'limit', detail: 'step limit' });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ToolTraceChecklist from '../components/ToolTraceChecklist.vue';
 import Icon from '../components/Icon.vue';
-import { DIMENSION_LABEL, DIMENSION_ORDER, failureReason, verdictOf, dimensionOf } from '../judge';
+import { DIMENSION_LABEL, DIMENSION_ORDER, FAILURE_KIND, failureReason, verdictOf, dimensionOf } from '../judge';
 import PageHeader from '../components/PageHeader.vue';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -74,7 +74,8 @@ const verdict = computed(() => {
   if (x.status !== 'done') return { cls: 'other', icon: 'clock', title: `Not finished yet (${x.status})`, text: 'The result appears here when the trial completes.' };
   const gs = x.grader_results ?? [];
   const bad = gs.filter((g) => !g.passed);
-  const lim = x.outcome && x.outcome !== 'completed' ? `The agent was stopped (${x.outcome.replace('_', ' ')}), which counts as a failure. ` : '';
+  // Success is decided by the graders alone; how the run ended is reported next to it (a stopped run is graded on what it produced).
+  const lim = x.outcome && x.outcome !== 'completed' ? `The run was stopped (${x.outcome.replace('_', ' ')}) and graded on what it had produced. ` : '';
   if (x.passed) return { cls: 'pass', icon: 'check', title: 'Passed', text: `${lim}${gs.length} of ${gs.length} checks passed (${gs.map((g) => g.grader).join(', ')}).` };
   const why = bad.map((g) => (g.grader === 'llm_judge' ? judgeWhy(g.details) : '')).filter(Boolean);
   return { cls: 'fail', icon: 'x', title: 'Failed', text: `${lim}${bad.length ? `Failed: ${gs.map((g, i) => (g.passed ? '' : `${g.grader}${checks(i) ? ' (' + checks(i) + ')' : ''}`)).filter(Boolean).join('; ')}.` : ''}${why.length ? ` The judge: ${why.join('; ')}.` : ''}` };
@@ -121,7 +122,7 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
       <h2>Grading</h2>
       <div v-if="!t.grader_results" class="muted">Not graded.</div>
       <div v-for="(g, gi) in t.grader_results ?? []" :key="gi" style="margin-bottom: 14px">
-        <div class="row"><span class="badge" :class="g.passed ? 'b-good' : 'b-bad'">{{ g.passed ? 'pass' : 'fail' }}</span><b>{{ g.grader }}</b><span class="muted">score {{ g.score.toFixed(2) }}</span></div>
+        <div class="row"><span class="badge" :class="g.passed ? 'b-good' : 'b-bad'">{{ g.passed ? 'pass' : 'fail' }}</span><b>{{ g.grader }}</b><span class="muted">score {{ g.score.toFixed(2) }}</span><span v-if="g.details?.failure_kind && !g.passed" class="chip" :title="FAILURE_KIND[g.details.failure_kind]?.hint">{{ FAILURE_KIND[g.details.failure_kind]?.label ?? g.details.failure_kind }}</span></div>
         <div v-if="checks(gi)" class="hint" style="margin-left: 2px">Checks that {{ checks(gi) }}</div>
         <div v-if="judgeCriteria(g.details).length" style="margin: 6px 0 0 4px">
           <div v-if="!g.passed && judgeWhy(g.details)" class="alert warn" style="margin: 4px 0 8px"><b>Why it failed:</b> {{ judgeWhy(g.details) }}.</div>

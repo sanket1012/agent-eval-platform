@@ -8,6 +8,7 @@ import { usePager } from '../pager';
 import ComparePanel from '../components/ComparePanel.vue';
 import ToolUsePanel from '../components/ToolUsePanel.vue';
 import JudgePanel from '../components/JudgePanel.vue';
+import SuccessPanel from '../components/SuccessPanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import MiniBar from '../components/MiniBar.vue';
 import StackBar from '../components/StackBar.vue';
@@ -125,31 +126,34 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </template>
 
     <template v-if="tab === 'results' && analysis">
-      <div class="card"><h2>Pass rate by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
+      <div class="card"><h2>Agent success by config <span class="muted" style="font-weight: 400">(95% interval over tasks)</span></h2>
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0) + '%'" :label-width="210" />
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
       <div class="card flush">
         <table>
           <thead><tr>
             <th>Config</th>
-            <th class="num" title="Average over tasks of each task's pass rate, with a 95% interval. Every task counts equally.">Pass rate (95% interval)</th>
+            <th class="num" title="Agent success: passed ÷ scored trials per task, averaged over tasks, with a 95% interval. Every task counts equally. Infrastructure failures are not in the denominator.">Agent success (95% interval)</th>
+            <th class="num" title="End-to-end success: passed ÷ all finalized trials per task, averaged over tasks. Infrastructure failures that survived every retry count as not successful.">End-to-end success (95% interval)</th>
             <th title="Scored trials that passed, out of all scored trials">Trials passed</th>
             <th title="Tasks the config passed in every trial (green) / in some trials (amber) / in none (red)">Tasks: always / sometimes / never</th>
-            <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish. Excluded from the pass rate.">Infra errors</th>
+            <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish (after every retry). Excluded from agent success, counted as failures in end-to-end success.">Infra errors</th>
           </tr></thead>
           <tbody>
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.harness }} · {{ l.model }}</div></td>
               <td class="num">{{ ciText(l.pass_rate) }}</td>
+              <td class="num">{{ ciText(l.system_pass_rate) }}<div class="hint">{{ l.success.system.num }} / {{ l.success.system.den }} finalized</div></td>
               <td style="min-width: 150px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }} <span class="muted">({{ pct(l.n_done ? l.n_passed / l.n_done : null, 0) }})</span></MiniBar></td>
               <td style="min-width: 190px"><StackBar :segments="[{ value: l.task_mix.always_pass, tone: 'good', label: 'always pass' }, { value: l.task_mix.mixed, tone: 'warn', label: 'sometimes' }, { value: l.task_mix.always_fail, tone: 'bad', label: 'never' }]" /><div class="hint" style="margin-top: 2px">of {{ l.n_tasks }} tasks</div></td>
               <td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
-              <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<span class="muted" v-if="l.n_error"> ({{ pct(l.infra_error_rate, 0) }})</span></td>
+              <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<span class="muted" v-if="l.n_error"> ({{ pct(l.infra_error_rate, 0) }} of finalized)</span></td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="hint">“Sometimes” tasks are the flaky ones: the same config passes on some trials and fails on others. Cost and speed are on their own tab.</div>
+      <SuccessPanel :analysis="analysis" />
     </template>
 
     <template v-if="tab === 'compare' && analysis">
@@ -235,6 +239,17 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
                   <span v-else class="muted">No failures</span></td>
               </tr>
             </tbody>
+          </table>
+        </div>
+        <div class="card flush" v-if="diag.infra.some((i) => i.n)">
+          <div class="card-head"><h2>Infrastructure failures</h2><span class="hint">Trials that never finished after every retry. They are not agent failures and are not in the causes above; they count as failures only in end-to-end success.</span></div>
+          <table>
+            <thead><tr><th>Config</th><th class="num">Trials</th><th class="num">Attempts</th><th class="num" :title="diag.infra_categories.provider">Provider</th><th class="num" :title="diag.infra_categories.judge">Judge</th><th class="num" :title="diag.infra_categories.platform">Platform</th><th>Classes</th></tr></thead>
+            <tbody><tr v-for="i in diag.infra" :key="i.config_hash">
+              <td><b>{{ i.label }}</b></td><td class="num">{{ i.n }}</td><td class="num">{{ i.attempts }}</td>
+              <td class="num">{{ i.by_category.provider }}</td><td class="num">{{ i.by_category.judge }}</td><td class="num">{{ i.by_category.platform }}</td>
+              <td class="muted">{{ Object.entries(i.by_class).map(([k, n]) => `${k} × ${n}`).join(', ') || '–' }}</td>
+            </tr></tbody>
           </table>
         </div>
         <div v-if="diag.contamination.length" class="alert action"><b>Check these passes.</b> A trial passed a memory/skill task under a config with that feature switched off:

@@ -7,10 +7,11 @@ Adapter decisions, each of which a different choice would have turned into a sil
   * Chat Completions model (`OpenAIChatCompletionsModel`), not the Responses API: OpenRouter and the other catalog providers speak Chat Completions.
   * `strict_json_schema=False`: the default (True) makes the SDK rewrite every tool schema, so the model would see a different schema than in the other harnesses.
   * Tracing is switched off. By default the SDK uploads every run's prompts and tool results to OpenAI's tracing service.
-  * Tool calls run one at a time, in the order the model made them (the SDK would run them concurrently); mock-tool trajectories are order-sensitive.
+  * Tool calls run one at a time, in the order the model made them (`max_function_tool_concurrency=1`; the SDK default runs them concurrently).
+    Mock-tool trajectories are order-sensitive.
+  * A call to a tool that was not offered (a disabled built-in, a hallucinated name) gets `{"error": "unknown tool 'x'"}` back and the run goes on,
+    the same text and behaviour as the minimal loop. The SDK's default is to end the run with `ModelBehaviorError`.
   * The trace is recorded by our own hooks as the run goes, not read from the result at the end, so a timeout, a step limit or a crash keeps the partial trace.
-  * Native SDK behaviour that is kept: a call to a tool that does not exist ends the run (`ModelBehaviorError`) instead of returning an error to the model;
-    it is reported as `agent_error`. The minimal loop answers such a call with an error message.
   * Not reported by the SDK: cache-write tokens (always 0 here).
 """
 from __future__ import annotations
@@ -64,15 +65,15 @@ class OpenAIAgentsHarness(MinimalHarness):
     name = "openai-agents"          # tool_kinds, validate_config and the tool set are inherited from MinimalHarness
 
     def run_phase(self, ctx: PhaseContext) -> HarnessResult:
-        from agents import Agent, FunctionTool, ModelSettings, RunConfig, Runner, RunHooks, set_tracing_disabled
-        from agents.exceptions import AgentsException, MaxTurnsExceeded, ModelBehaviorError
+        from agents import Agent, FunctionTool, ModelSettings, RunConfig, Runner, RunHooks, ToolExecutionConfig, set_tracing_disabled
+        from agents.exceptions import MaxTurnsExceeded, ModelBehaviorError
         from agents.models.openai_chatcompletions import OpenAIChatCompletionsModel
         from openai import AsyncOpenAI
 
         set_tracing_disabled(True)
         cfg, dirs = ctx.config, ctx.dirs
         tools = self._tools_for(cfg, ctx.task)
-        box = MockToolbox(ctx.task.tools)
+        box = ctx.toolbox()
         system = self._system_prompt(ctx, tools)
         env = scrubbed_env(dirs)
         token_budget = cfg.get("max_total_tokens")
@@ -83,8 +84,18 @@ class OpenAIAgentsHarness(MinimalHarness):
         meta = {"system_prompt": system, "tools": tools, "mock_tools": box.names, "sdk": "openai-agents"}
 
         # ---- recording: everything the trace needs is captured here, as it happens ---------------------------------------
+        def backfill(items: list[Any]) -> None:
+            """Tool results the SDK produced itself (the answer to a call to an unknown tool) never pass through our tool wrappers. They
+            are in the SDK's item list, so add any that are missing."""
+            have = {m.get("tool_call_id") for m in messages if m["role"] == "tool"}
+            for it in items:
+                if _get(it, "type") == "function_call_output" and _get(it, "call_id") not in have:
+                    out = _get(it, "output")
+                    messages.append({"role": "tool", "tool_call_id": _get(it, "call_id"), "content": out if isinstance(out, str) else json.dumps(out)})
+
         class Recorder(RunHooks):
             async def on_llm_start(self, context, agent, system_prompt, input_items):
+                backfill(input_items)
                 if token_budget and usage.total_tokens >= token_budget:
                     raise _TokenBudget()
 
@@ -100,15 +111,17 @@ class OpenAIAgentsHarness(MinimalHarness):
                 if msg.get("tool_calls"):
                     usage.steps += 1
 
-        lock = asyncio.Lock()      # one tool call at a time, in call order (asyncio locks are FIFO)
+        def unknown_tool(args: Any) -> str | None:
+            if args.kind != "tool_not_found":
+                return None
+            return json.dumps({"error": f"unknown tool {args.tool_name!r}"})     # what the minimal loop answers, so the model sees the same text
 
         def make_tool(name: str, description: str, parameters: dict[str, Any], run) -> Any:
             async def invoke(tool_ctx, raw_args: str) -> str:
-                async with lock:
-                    call_id = tool_ctx.tool_call_id
-                    timings[call_id] = {"start": time.time()}
-                    result = await asyncio.to_thread(run, raw_args)
-                    timings[call_id]["end"] = time.time()
+                call_id = tool_ctx.tool_call_id
+                timings[call_id] = {"start": time.time()}
+                result = await asyncio.to_thread(run, raw_args)
+                timings[call_id]["end"] = time.time()
                 messages.append({"role": "tool", "tool_call_id": call_id, "name": name, "content": result})
                 return result
             return FunctionTool(name=name, description=description, params_json_schema=parameters,
@@ -124,10 +137,16 @@ class OpenAIAgentsHarness(MinimalHarness):
                       model=OpenAIChatCompletionsModel(model=ctx.model.wire_name, openai_client=client),
                       model_settings=ModelSettings(temperature=cfg.get("temperature", 0), max_tokens=int(cfg.get("max_tokens", 2048))))
 
+        run_config = RunConfig(tracing_disabled=True, tool_not_found_behavior="return_error_to_model", tool_error_formatter=unknown_tool,
+                               tool_execution=ToolExecutionConfig(max_function_tool_concurrency=1))
+
         async def go() -> Any:
-            return await asyncio.wait_for(
-                Runner.run(agent, ctx.prompt, max_turns=ctx.max_steps, hooks=Recorder(), run_config=RunConfig(tracing_disabled=True)),
-                timeout=max(1.0, ctx.deadline_s))
+            try:
+                return await asyncio.wait_for(
+                    Runner.run(agent, ctx.prompt, max_turns=ctx.max_steps, hooks=Recorder(), run_config=run_config),
+                    timeout=max(1.0, ctx.deadline_s))
+            finally:
+                await client.close()
 
         def result(reason: str, final: str = "", error: str | None = None) -> HarnessResult:
             usage.latency_s = time.time() - t_start
@@ -140,7 +159,8 @@ class OpenAIAgentsHarness(MinimalHarness):
             run = asyncio.run(go())
         except _TokenBudget:
             return result("token_budget", last_text())
-        except MaxTurnsExceeded:
+        except MaxTurnsExceeded as exc:
+            backfill([_get(i, "raw_item") for i in getattr(getattr(exc, "run_data", None), "new_items", [])])   # results of the last turn's calls
             return result("step_limit", last_text())
         except (asyncio.TimeoutError, TimeoutError):
             return result("timeout", last_text())      # the wall clock ran out: counts against the agent+config, as in the minimal loop
@@ -155,10 +175,5 @@ class OpenAIAgentsHarness(MinimalHarness):
             if isinstance(exc, InfraError):
                 raise
             return result("agent_error", last_text(), f"{type(exc).__name__}: {exc}")
-        finally:
-            try:
-                asyncio.run(client.close())
-            except Exception:  # noqa: BLE001 - closing is best effort
-                pass
         final = run.final_output if isinstance(run.final_output, str) else last_text()
         return result("completed", final)

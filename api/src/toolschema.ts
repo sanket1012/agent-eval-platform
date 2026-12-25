@@ -49,6 +49,76 @@ export function referencedTools(g: Record<string, unknown>): Set<string> {
   return names;
 }
 
+// ---- stateful mock tools (mirrors worker/evalworker/mocktools.py) ----
+const SEGMENT_RE = /^(?:[A-Za-z0-9_:-]|\{[A-Za-z_][A-Za-z0-9_]*\})+$/;
+const TEMPLATE_RE = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
+export const EFFECT_OPS = ['set', 'delete', 'append', 'increment'] as const;
+const RESPONSE_KEYS = ['when', 'returns', 'error', 'if_state', 'effects'];
+
+/** Static check of a state path such as "orders.{order_id}.status". `props`: the tool's parameter names when {arg} templates are allowed. */
+export function pathProblems(path: unknown, where: string, props?: Set<string>): string[] {
+  if (typeof path !== 'string' || !path) return [`${where}: path must be a non-empty string`];
+  const out: string[] = [];
+  for (const seg of path.split('.')) {
+    if (!SEGMENT_RE.test(seg)) { out.push(`${where}: bad path segment ${JSON.stringify(seg)} in ${JSON.stringify(path)} (letters, digits, _ - : and {argument} only, dots separate keys)`); continue; }
+    for (const m of seg.matchAll(TEMPLATE_RE)) {
+      if (!props) out.push(`${where}: {${m[1]}} is only allowed in a tool's paths, not here`);
+      else if (!props.has(m[1])) out.push(`${where}: {${m[1]}} is not a parameter of this tool`);
+    }
+  }
+  return out;
+}
+
+function exprProblems(v: unknown, where: string, props: Set<string>): string[] {
+  if (isObj(v)) {
+    const keys = Object.keys(v);
+    if (keys.length === 1 && keys[0] === '$arg') return typeof v.$arg === 'string' && props.has(v.$arg) ? [] : [`${where}: $arg must name a parameter of this tool`];
+    if (keys.length === 1 && keys[0] === '$state') return pathProblems(v.$state, `${where}.$state`, props);
+    return Object.entries(v).flatMap(([k, x]) => exprProblems(x, `${where}.${k}`, props));
+  }
+  return Array.isArray(v) ? v.flatMap((x, i) => exprProblems(x, `${where}[${i}]`, props)) : [];
+}
+
+/** The stateful keys of one mock response: if_state, effects and the $arg / $state expressions. */
+export function responseProblems(r: Record<string, any>, where: string, props: Set<string>): string[] {
+  const out: string[] = [];
+  for (const k of Object.keys(r)) if (!RESPONSE_KEYS.includes(k)) out.push(`${where}: unknown key '${k}' (allowed: ${[...RESPONSE_KEYS].sort().join(', ')})`);
+  let conds = r.if_state ?? [];
+  if (!Array.isArray(conds)) { out.push(`${where}.if_state: must be a list of conditions`); conds = []; }
+  conds.forEach((c: any, i: number) => {
+    const w = `${where}.if_state[${i}]`;
+    if (!isObj(c) || Object.keys(c).some((k) => !['path', 'equals', 'exists'].includes(k)) || ('equals' in c) === ('exists' in c)) { out.push(`${w}: needs \`path\` and exactly one of \`equals\` or \`exists\``); return; }
+    out.push(...pathProblems(c.path, w, props));
+    if ('exists' in c && typeof c.exists !== 'boolean') out.push(`${w}.exists: must be true or false`);
+    if ('equals' in c) out.push(...exprProblems(c.equals, `${w}.equals`, props));
+  });
+  let effects = r.effects ?? [];
+  if (!Array.isArray(effects)) { out.push(`${where}.effects: must be a list`); effects = []; }
+  if (effects.length && 'error' in r) out.push(`${where}: an error response cannot have effects (only a successful call changes state)`);
+  effects.forEach((e: any, i: number) => {
+    const w = `${where}.effects[${i}]`;
+    const ops = EFFECT_OPS.filter((k) => isObj(e) && k in e);
+    if (!isObj(e) || ops.length !== 1) { out.push(`${w}: needs exactly one of ${EFFECT_OPS.join(', ')}`); return; }
+    const op = ops[0];
+    const allowed = { set: ['set', 'to'], delete: ['delete'], append: ['append', 'value'], increment: ['increment', 'by'] }[op];
+    const extra = Object.keys(e).filter((k) => !allowed.includes(k));
+    if (extra.length) out.push(`${w}: unknown key(s) ${JSON.stringify(extra)} for ${op}`);
+    out.push(...pathProblems(e[op], w, props));
+    const needK = ({ set: 'to', append: 'value' } as Record<string, string>)[op];
+    if (needK && !(needK in e)) out.push(`${w}: ${op} needs \`${needK}\``);
+    for (const k of ['to', 'value']) if (k in e) out.push(...exprProblems(e[k], `${w}.${k}`, props));
+    if (op === 'increment' && 'by' in e && (typeof e.by !== 'number' || !Number.isFinite(e.by))) out.push(`${w}.by: must be a number`);
+  });
+  if ('returns' in r) out.push(...exprProblems(r.returns, `${where}.returns`, props));
+  return out;
+}
+
+export function stateProblems(state: unknown): string[] {
+  if (state === undefined || state === null) return [];
+  if (!isObj(state)) return ['initial_state: must be an object'];
+  return [];
+}
+
 export function toolProblems(tools: unknown[] | undefined): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -64,18 +134,22 @@ export function toolProblems(tools: unknown[] | undefined): string[] {
     out.push(...schemaProblems(t.parameters ?? { type: 'object', properties: {} }).map((p) => `${where}: ${p}`));
     const rs: any[] = t.responses ?? [];
     if (!rs.length) out.push(`${where}: needs at least one response`);
+    const props = new Set(Object.keys(isObj(t.parameters?.properties) ? t.parameters.properties : {}));
     rs.forEach((r, j) => {
       const n = Number('returns' in r) + Number('error' in r);
       if (n !== 1) out.push(`${where}.responses[${j}]: needs exactly one of 'returns' or 'error'`);
       if (r.when !== undefined && !isObj(r.when)) out.push(`${where}.responses[${j}].when: must be an object of argument values`);
+      out.push(...responseProblems(r, `${where}.responses[${j}]`, props));
     });
   });
   return out;
 }
 
 /** Everything about a task's tool setup that can be checked without running it. */
-export function taskToolProblems(t: { tools?: unknown[]; disable_builtin_tools?: unknown; graders: Record<string, unknown>[] }): string[] {
-  const out = [...toolProblems(t.tools), ...builtinNameProblems(t.disable_builtin_tools)];
+export function taskToolProblems(t: { tools?: unknown[]; disable_builtin_tools?: unknown; initial_state?: unknown; graders: Record<string, unknown>[] }): string[] {
+  const out = [...toolProblems(t.tools), ...builtinNameProblems(t.disable_builtin_tools), ...stateProblems(t.initial_state)];
+  const stateful = t.initial_state !== undefined || (t.tools ?? []).some((x: any) => (x.responses ?? []).some((r: any) => 'if_state' in r || 'effects' in r || JSON.stringify(r.returns ?? null).includes('"$state"')));
+  if (t.graders.some((g) => g.type === 'state_equals') && !stateful) out.push('state_equals needs stateful mock tools (an `initial_state`, or tools with `if_state` / `effects`)');
   const known = new Set<string>([...(t.tools ?? []).map((x: any) => x.name as string), ...BUILTIN_TOOLS]);
   for (const g of t.graders) {
     if (g.type !== 'tool_trace') continue;

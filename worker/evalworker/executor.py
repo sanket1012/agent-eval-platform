@@ -90,21 +90,27 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
 
         outcome = "agent_error" if res["exit_reason"] == "agent_error" else res["exit_reason"]
         return _grade(task, dirs.workspace, uid=uid, final=res["final_response"], events=res["events"], messages=res["messages"],
-                      usage=res["usage"], outcome=outcome, secrets=[model.api_key], meta={**res["meta"], "skills": skills_meta}, error=res.get("error"), catalog=catalog)
+                      usage=res["usage"], outcome=outcome, secrets=[model.api_key], meta={**res["meta"], "skills": skills_meta}, error=res.get("error"), catalog=catalog,
+                      mock_state=res.get("mock_state"))
 
 
 def _grade(task: TaskSpec, workspace: Path, *, uid: int | None, final: str, events: list, messages: list, usage: dict, outcome: str,
-           secrets: list[str], meta: dict, error: str | None = None, catalog: ModelCatalog | None = None) -> Outcome:
+           secrets: list[str], meta: dict, error: str | None = None, catalog: ModelCatalog | None = None,
+           mock_state: dict[str, Any] | None = None) -> Outcome:
     try:
         score, passed, results = grade_task(GradeContext(task=task, workspace=workspace, final_response=final, events=events, uid=uid,
-                                                         catalog=catalog))
+                                                         catalog=catalog, mock_state=mock_state))
     except InfraError as exc:
-        # The JUDGE (not the agent) was unavailable. Never score this as an agent failure: retry, then exclude.
+        # The JUDGE or a grader (not the agent) failed. Never score this as an agent failure: retry if it may pass, then exclude.
         return Outcome("retry" if exc.retryable else "error", error_class=exc.kind, error_message=f"grading failed: {exc}", retry_after_s=exc.retry_after_s)
+    except ConfigError as exc:
+        return Outcome("error", error_class="config", error_message=f"grading failed: {exc}")
     events = redact(events, secrets)
     # Judge spend is platform overhead, reported separately from the agent's cost (which is what configs are compared on).
     usage = {**usage, "judge_cost_usd": sum(r.details.get("judge_cost_usd", 0.0) for r in results),
              "judge_tokens": sum(r.details.get("judge_tokens", 0) for r in results)}
+    if mock_state is not None:
+        meta = {**meta, "mock_state": mock_state}       # the final state, for inspection next to the trace
     return Outcome("done", outcome=outcome, error_message=error, score=score, passed=passed,
                    grader_results=[r.__dict__ for r in results], usage=usage, events=events,
                    messages=json.loads(json.dumps(messages, default=str)), meta=meta)

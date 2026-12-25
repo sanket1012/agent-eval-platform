@@ -30,7 +30,8 @@ def run(req: dict) -> dict:
     t_begin = time.time()
     deadline = t_begin + float(req["timeout_s"])
     usage, events, raw_messages, meta = Usage(), [], [], {}
-    mock_names = frozenset(MockToolbox(task.tools).names)
+    box = MockToolbox(task.tools, task.initial_state)    # ONE toolbox per trial attempt: fresh state per trial and retry, kept across phases
+    mock_names = frozenset(box.names)
     final, exit_reason, error = "", "completed", None
 
     for i, prompt in enumerate(task.phases):
@@ -48,7 +49,7 @@ def run(req: dict) -> dict:
         if config.get("memory") and mem.exists() and mem.read_text().strip():
             events.append({"seq": len(events), "phase": i, "kind": "memory_read", "content": mem.read_text()})
         res = harness.run_phase(PhaseContext(task=task, config=config, model=model, dirs=dirs, prompt=prompt,
-                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining))
+                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining, box=box))
         events += normalize_messages(res.messages, phase=i, tool_kinds=harness.tool_kinds,
                                      timings=res.tool_timings, seq_start=len(events), mock_tools=mock_names)
         raw_messages.append({"phase": i, "messages": res.messages})
@@ -60,8 +61,10 @@ def run(req: dict) -> dict:
 
     usage.latency_s = time.time() - t_begin
     usage.cost_usd = compute_cost(model, usage)
+    # The final state leaves this process only here, in result.json, written after the agent has stopped: the graders read it from the
+    # executor, never from anything the agent can touch.
     return {"final_response": final, "exit_reason": exit_reason, "error": error, "usage": usage.__dict__,
-            "events": events, "messages": raw_messages, "meta": meta}
+            "events": events, "messages": raw_messages, "meta": meta, "mock_state": box.snapshot() if box.stateful else None}
 
 
 def main() -> int:

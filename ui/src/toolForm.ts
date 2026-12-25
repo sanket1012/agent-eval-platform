@@ -2,7 +2,8 @@
  * The mock-tool editor's form state <-> the task spec's `tools` / `disable_builtin_tools`.
  * Kept free of Vue so it can be unit-tested. The API and the worker validate again; this only gives quick, readable feedback.
  */
-export interface ResponseForm { when: string; kind: 'returns' | 'error'; value: string }
+/** `if_state` and `effects` are optional JSON lists (stateful tools); empty = none. */
+export interface ResponseForm { when: string; kind: 'returns' | 'error'; value: string; if_state?: string; effects?: string }
 export interface ToolForm { name: string; description: string; parameters: string; responses: ResponseForm[] }
 export interface BuiltinForm { mode: 'keep' | 'all' | 'some'; some: string[] }
 
@@ -10,7 +11,7 @@ export const BUILTIN_TOOLS = ['terminal', 'read_file', 'write_file', 'list_dir',
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 
-export const emptyResponse = (): ResponseForm => ({ when: '', kind: 'returns', value: '{}' });
+export const emptyResponse = (): ResponseForm => ({ when: '', kind: 'returns', value: '{}', if_state: '', effects: '' });
 export const emptyTool = (): ToolForm => ({
   name: '', description: '',
   parameters: pretty({ type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }),
@@ -26,6 +27,7 @@ export function toolsFromSpec(tools: any[] | null | undefined): ToolForm[] {
       when: r.when ? JSON.stringify(r.when) : '',
       kind: 'error' in r ? 'error' : 'returns',
       value: 'error' in r ? String(r.error) : JSON.stringify(r.returns),
+      if_state: r.if_state ? JSON.stringify(r.if_state) : '', effects: r.effects ? JSON.stringify(r.effects) : '',
     })),
   }));
 }
@@ -59,6 +61,12 @@ export function toolsToSpec(forms: ToolForm[]): { tools: any[]; errors: string[]
         const w = parseJson(r.when, `${rl}: "when"`, errors);
         if (w !== undefined && (typeof w !== 'object' || w === null || Array.isArray(w))) errors.push(`${rl}: "when" must be a JSON object such as {"order_id": "A-100"}`);
         else if (w !== undefined) out.when = w;
+      }
+      for (const k of ['if_state', 'effects'] as const) {
+        if (!r[k]?.trim()) continue;
+        const v = parseJson(r[k], `${rl}: "${k}"`, errors);
+        if (v !== undefined && !Array.isArray(v)) errors.push(`${rl}: "${k}" must be a JSON list`);
+        else if (v !== undefined) out[k] = v;
       }
       if (r.kind === 'error') {
         if (!r.value.trim()) errors.push(`${rl}: write the error message`);

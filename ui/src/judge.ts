@@ -6,6 +6,13 @@ export const DIMENSION_ORDER = ['factual_correctness', 'completeness', 'relevanc
 export const DIMENSION_LABEL: Record<string, string> = { factual_correctness: 'Factual correctness', completeness: 'Completeness', relevance: 'Relevance', groundedness: 'Groundedness', custom: 'Custom' };
 export const NA = 'N/A';
 
+/** How a failed deterministic grader failed (worker/evalworker/graders/__init__.py). Agent failures only: a grader that crashes is an infrastructure error and the trial is not scored. */
+export const FAILURE_KIND: Record<string, { label: string; hint: string }> = {
+  agent_output: { label: 'wrong output', hint: "The agent's output or final state is wrong." },
+  missing_artifact: { label: 'missing', hint: 'A required file, value or state is absent.' },
+  invalid_artifact: { label: 'unusable path', hint: 'The agent left a path that points outside its workspace.' },
+};
+
 /** A criterion's verdict. Results stored before dimensions existed only have `met`. */
 export const verdictOf = (c: JudgeCriterionResult): 'pass' | 'fail' | 'not_applicable' => c.verdict ?? (c.met ? 'pass' : 'fail');
 export const dimensionOf = (c: JudgeCriterionResult): string => c.dimension ?? 'custom';

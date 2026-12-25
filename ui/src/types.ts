@@ -78,6 +78,8 @@ export interface Comparison {
   per_task: PerTask[]; by_category: { category: string; n_tasks: number; a: number; b: number; delta: CI }[];
   tool_use: Record<string, ToolDelta | null> | null;
   judge: Record<JudgeDimension, DimensionDelta | null> | null;
+  /** paired end-to-end success (infrastructure failures count as failures), same statistics as subsets.all.pass */
+  system: SystemComparison | null;
   resources: { cost_usd: ResourceDelta | null; latency_s: ResourceDelta | null; tokens: ResourceDelta | null; steps: ResourceDelta | null };
 }
 export interface LeaderRow {
@@ -88,6 +90,9 @@ export interface LeaderRow {
   latency_s: { mean: number; p50: number; p95: number } | null; tokens_per_trial: number | null; steps_per_trial: number | null;
   tool_use: ToolUse | null;
   judge: ConfigJudge | null;
+  /** end-to-end success: passed / finalized trials (infrastructure failures count as not successful) */
+  system_pass_rate: CI | null;
+  success: SuccessMetrics;
 }
 export interface Analysis {
   experiment: { id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string };
@@ -97,6 +102,15 @@ export interface Analysis {
   tool_use: { metrics: Record<string, unknown>; tasks: ToolTaskRow[] } | null;
   judge: { dimensions: Record<string, { label: string; means: string }>; tasks: JudgeTaskRow[] } | null;
 }
+// ---- success metrics (mirrors api/src/successmetrics.ts) ----
+export interface SuccessRate { rate: number | null; ci: CI | null; num: number; den: number; n_tasks: number }
+export interface SuccessMetrics {
+  agent: SuccessRate; system: SuccessRate; infra: SuccessRate;
+  n_finalized: number; n_scored: number; n_infra_failed: number; n_open: number;
+  attempts: { total: number; retried_trials: number; extra: number };
+  errors_by_category: Record<'provider' | 'judge' | 'platform', number>; errors_by_class: Record<string, number>;
+}
+export type SystemComparison = Pick<PairSubset['pass'], 'a' | 'b' | 'delta' | 'p_signflip' | 'verdict'> & { n_tasks: number; n_differing: number; warning?: string };
 // ---- judge dimensions (mirrors api/src/judgemetrics.ts) ----
 export type JudgeDimension = 'factual_correctness' | 'completeness' | 'relevance' | 'groundedness' | 'custom';
 export interface DimensionAgg { n_tasks: number; n_tasks_total: number; coverage: number | null; score: number | null; n_trials: number; n_criteria: number; n_not_applicable: number }
@@ -131,4 +145,7 @@ export interface Diagnosis {
   tasks: { task_id: string; category: string; failed: number; per_config: { config_hash: string; n: number; failed: number; causes: Partial<Record<CauseKey, number>> }[] }[];
   trials: { id: string; task_id: string; config_hash: string; trial_index: number; cause: CauseKey; detail: string }[];
   contamination: { config_hash: string; task_id: string; passes: number; touched_library: number }[];
+  /** finalized infrastructure failures per config, by who failed */
+  infra: { config_hash: string; label: string; n: number; attempts: number; by_category: Record<'provider' | 'judge' | 'platform', number>; by_class: Record<string, number> }[];
+  infra_categories: Record<'provider' | 'judge' | 'platform', string>;
 }

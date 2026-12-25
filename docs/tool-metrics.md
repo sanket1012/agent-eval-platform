@@ -8,14 +8,18 @@ the same normalised trace the grader already reads (`tool_call` + `tool_result` 
 
 | Question | Where it lives | Notes |
 |---|---|---|
-| **Outcome correctness**: was the result right? | `outcome_passed` = every *required* grader other than `tool_trace` passed | N/A when the task has no other grader |
-| **Trajectory quality**: were the tools used well? | `trajectory_passed` (the `tool_trace` verdict) and the seven metrics below | N/A when the task has no `tool_trace` grader |
+| **Outcome correctness**: was the result right? | `outcome_passed` = every *required* grader other than `tool_trace` passed. `required` defaults to **true** (only an explicit `false` makes a grader optional); a required grader with no stored result counts as failed | N/A when the task has no required grader other than `tool_trace`, or the trial has no grader results (an infrastructure error) |
+| **Trajectory quality**: were the tools used well? | `trajectory_passed` (the `tool_trace` verdict; a task may have only one `tool_trace` grader, alternatives go in `trajectories`) and the seven metrics below | N/A when the task has no `tool_trace` grader |
 | **Operational efficiency**: what did it cost? | cost, latency, tokens, steps (Cost & speed tab) | unchanged |
 
 There is **no combined score** over these. Be aware of one pre-existing rule, which is the task author's choice and not a platform composite:
 a `tool_trace` grader is `required` by default, so the trial's `passed` (and the existing pass rate) includes it, and the trial `score` is the
 weighted mean of the task's graders. To keep a task's pass rate purely about the outcome, set `required: false` on its `tool_trace` grader;
 the trajectory metrics are reported either way.
+
+## A call that never returned does not complete a step
+
+A trajectory step is satisfied only by a call that has the right tool, matching arguments (compared strictly: `true` is not `1`) and a **recorded** result that is not an error. `allow_error: true` accepts a recorded error result (for tasks about handling failures) but never a missing one. A call with no result (the run was cut off, or the harness lost it) fails the step and the evidence says "called, but no result was recorded". The *selection* metrics (precision, recall, argument accuracy) only look at which tools were called with which arguments, so they stay independent of whether the calls succeeded; for the *unnecessary calls* metric a call that completed nothing is not "matched".
 
 ## The seven metrics
 

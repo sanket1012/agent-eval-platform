@@ -4,7 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from .errors import ConfigError
 from .types import ConfigSpec, HarnessResult, ResolvedModel, TaskSpec
@@ -36,6 +36,15 @@ class PhaseContext:
     phase_index: int
     max_steps: int
     deadline_s: float            # remaining wall-clock budget for this phase
+    box: Any = None              # the trial's MockToolbox, shared by all phases (so mock state persists across them)
+
+    def toolbox(self):
+        """The mock tools (and their state) of THIS trial attempt. Every harness gets its toolbox here, never by building its own,
+        so state semantics are identical everywhere and survive from one phase to the next."""
+        if self.box is None:
+            from .mocktools import MockToolbox
+            self.box = MockToolbox(self.task.tools, self.task.initial_state)
+        return self.box
 
 
 class HarnessAdapter(ABC):

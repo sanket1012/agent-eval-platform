@@ -5,13 +5,13 @@
 export type Cause = 'limit' | 'missing_feature' | 'feature_misused' | 'feature_unused' | 'judge_unmet' | 'wrong_code' | 'wrong_output';
 
 export const CAUSES: Record<Cause, { label: string; hint: string }> = {
-  limit: { label: 'Ran out of budget', hint: 'Hit the step, token or time limit. Counted as an agent failure by design.' },
+  limit: { label: 'Ran out of budget', hint: 'Hit the step, token or time limit and its output was not correct. (Task success is decided by the graders alone: a run that was stopped but whose output passes is a success, and is not listed here.)' },
   missing_feature: { label: 'Needed memory/skills (off)', hint: 'The task needs memory or skills and this config has them switched off, so the agent could not know.' },
   feature_misused: { label: 'Used memory/skills, still wrong', hint: 'The feature was on and the agent used it, but the output is still wrong.' },
   feature_unused: { label: 'Had memory/skills, ignored them', hint: 'The feature was on but the agent never touched it.' },
   judge_unmet: { label: 'Judge: criteria not met', hint: 'The LLM judge marked at least one rubric criterion as not met.' },
   wrong_code: { label: 'Hidden tests failed', hint: 'The code ran but failed the hidden unit tests.' },
-  wrong_output: { label: 'Output did not match', hint: 'A file, value or state check failed.' },
+  wrong_output: { label: 'Output did not match', hint: 'A file, value, reply or final-state check failed; "missing" means the required file, value or state was absent.' },
 };
 
 export interface DiagTrial {
@@ -26,7 +26,11 @@ const featureOf = (category: string) => (category === 'memory' ? 'memory' : cate
 const featureOn = (settings: Record<string, unknown>, feat: string) => { const v = settings?.[feat]; return !!v && !(Array.isArray(v) && !v.length); };
 const DISCLOSES = /(don't|do not|didn't|did not|couldn't|could not|can't|cannot|no)\b.{0,40}\b(memory|record|convention|conventions|information|details|access|find|found)|placeholder|CHANGE_ME/i;
 
-export function isFailure(t: Pick<DiagTrial, 'passed' | 'outcome'>) { return !t.passed || (t.outcome != null && t.outcome !== 'completed'); }
+/**
+ * Task success = every required grader passed (the stored `passed`), whatever stopped the run; `outcome` says how it ended and is reported
+ * separately. So a failure is a trial that did not pass: the same definition as the executor, the analysis and the trial page.
+ */
+export function isFailure(t: Pick<DiagTrial, 'passed' | 'outcome'>) { return !t.passed; }
 
 export function classify(t: DiagTrial): { cause: Cause; detail: string } {
   if (t.outcome && t.outcome !== 'completed') return { cause: 'limit', detail: t.outcome.replace('_', ' ') };
@@ -43,7 +47,8 @@ export function classify(t: DiagTrial): { cause: Cause; detail: string } {
     const unevaluable = (judge.details?.failure?.required_unevaluable ?? []).map((id: string) => `${id} (required, could not be evaluated)`);
     return { cause: 'judge_unmet', detail: [...unmet, ...unevaluable].join(', ') };
   }
-  return bad.some((g) => g.grader === 'pytest') ? { cause: 'wrong_code', detail: '' } : { cause: 'wrong_output', detail: bad.map((g) => g.grader).join(', ') };
+  const kind = (g: { details?: any }) => ({ missing_artifact: 'missing', invalid_artifact: 'unusable path' } as Record<string, string>)[g.details?.failure_kind] ?? '';
+  return bad.some((g) => g.grader === 'pytest') ? { cause: 'wrong_code', detail: '' } : { cause: 'wrong_output', detail: bad.map((g) => (kind(g) ? `${g.grader} (${kind(g)})` : g.grader)).join(', ') };
 }
 
 export interface DiagConfig { hash: string; label: string }

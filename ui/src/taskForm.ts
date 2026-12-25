@@ -66,6 +66,11 @@ export const GRADER_DEFS: GraderDef[] = [
     { key: 'trajectories', label: 'Alternative trajectories (JSON list)', kind: 'json', placeholder: '[{"name": "a", "steps": [...]}, {"name": "b", "steps": [...]}]', hint: 'Several valid ways; the best match is used' },
     { key: 'forbid', label: 'Forbidden tools (JSON list)', kind: 'json', placeholder: '["cancel_order"]' },
     { key: 'max_extra_calls', label: 'Max unnecessary calls', kind: 'number' }, { key: 'max_invalid_calls', label: 'Max invalid calls', kind: 'number' }] },
+  { type: 'state_equals', label: 'state_equals', blurb: 'The REAL final state of the task\'s stateful mock tools, checked independently of what the agent said or any tool replied.', fields: [
+    { key: 'path', label: 'State path', kind: 'text', placeholder: 'orders.ORD-101.status', hint: 'Dotted keys into the state. Leave empty for the whole state' },
+    { key: 'expected', label: 'Expected value (JSON)', kind: 'json', placeholder: '"cancelled"', hint: 'Compared strictly: true is not 1' },
+    { key: 'subset', label: 'Extra keys in the state are fine (objects only)', kind: 'bool', default: false },
+    { key: 'exists', label: 'The path must exist (untick to require that it is absent)', kind: 'bool', default: true }] },
 ];
 export const CUSTOM = 'other';
 export const graderDef = (type: string) => GRADER_DEFS.find((d) => d.type === type);

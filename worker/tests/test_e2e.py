@@ -19,7 +19,11 @@ def execute_trial(*a, **k):
     return _execute_trial(*a, **k)
 
 HAS_HERMES = importlib.util.find_spec("run_agent") is not None
-HARNESSES = ["minimal", pytest.param("hermes", marks=pytest.mark.skipif(not HAS_HERMES, reason="needs Hermes image"))]
+HAS_AGENTS_SDK = importlib.util.find_spec("agents") is not None
+HARNESSES = ["minimal", pytest.param("hermes", marks=pytest.mark.skipif(not HAS_HERMES, reason="needs Hermes image")),
+             pytest.param("openai-agents", marks=pytest.mark.skipif(not HAS_AGENTS_SDK, reason="needs the openai-agents package"))]
+# Harnesses whose loop and tools are ours (or built from ours): the tests that depend on those details run on all of them.
+OWN_TOOLS = ["minimal", pytest.param("openai-agents", marks=pytest.mark.skipif(not HAS_AGENTS_SDK, reason="needs the openai-agents package"))]
 
 WRITE = {"tool": "write_file", "args": {"path": "answer.txt", "content": "42"}}
 DONE = {"text": "done"}
@@ -53,7 +57,8 @@ def test_wrong_answer_is_scored_failure_not_error(harness, llm_factory, catalog)
 
 @pytest.mark.parametrize("harness", HARNESSES)
 def test_step_limit_is_an_agent_failure(harness, llm_factory, catalog):
-    llm_factory([{"tool": "list_dir" if harness == "minimal" else "read_file", "args": {"path": "."} if harness == "minimal" else {"path": "nothing.txt"}}])
+    own = harness != "hermes"
+    llm_factory([{"tool": "list_dir" if own else "read_file", "args": {"path": "."} if own else {"path": "nothing.txt"}}])
     o = execute_trial(make_task(limits={"max_steps": 3, "timeout_s": 60}), make_config(harness), catalog)
     assert o.status == "done" and o.outcome == "step_limit" and o.passed is False
     assert o.usage["api_calls"] <= 4
@@ -81,15 +86,17 @@ def test_auth_failure_is_fatal_not_retried(harness, llm_factory, catalog):
     assert o.status == "error" and o.error_class == "auth_or_billing"
 
 
-def test_transient_rate_limit_is_absorbed_by_in_loop_retries(llm_factory, catalog):
+@pytest.mark.parametrize("harness", OWN_TOOLS)
+def test_transient_rate_limit_is_absorbed_by_in_loop_retries(harness, llm_factory, catalog):
     llm = llm_factory([WRITE, DONE], fail_codes=[429, 429])
-    o = execute_trial(make_task(), make_config("minimal"), catalog)
+    o = execute_trial(make_task(), make_config(harness), catalog)
     assert o.status == "done" and o.passed and len(llm.requests) == 4     # 2 rejected + 2 real
 
 
-def test_wall_clock_timeout_is_scored_and_kills_runner(llm_factory, catalog):
+@pytest.mark.parametrize("harness", OWN_TOOLS)
+def test_wall_clock_timeout_is_scored_and_kills_runner(harness, llm_factory, catalog):
     llm_factory([DONE], delay_s=10)
-    o = execute_trial(make_task(limits={"max_steps": 3, "timeout_s": 2}), make_config("minimal"), catalog)
+    o = execute_trial(make_task(limits={"max_steps": 3, "timeout_s": 2}), make_config(harness), catalog)
     assert o.status == "done" and o.outcome == "timeout" and o.passed is False
 
 
@@ -148,9 +155,10 @@ def test_skills_are_installed_and_invocation_is_traced(harness, llm_factory, cat
     assert any(e["kind"] == "skill_invoked" and "EVAL-REPORT v2" in e["result"] for e in o.events)
 
 
-def test_temperature_setting_reaches_the_model(llm_factory, catalog):
+@pytest.mark.parametrize("harness", OWN_TOOLS)
+def test_temperature_setting_reaches_the_model(harness, llm_factory, catalog):
     llm = llm_factory([DONE])
-    execute_trial(make_task(graders=[]), make_config("minimal", temperature=0.7), catalog)
+    execute_trial(make_task(graders=[]), make_config(harness, temperature=0.7), catalog)
     assert llm.requests[0]["temperature"] == 0.7
 
 
