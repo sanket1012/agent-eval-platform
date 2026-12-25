@@ -72,6 +72,13 @@ describe('taskToSpec', () => {
 
 function taskToSpecGrader(type: string) { const g = emptyTask().graders[0]; changeGraderType(g, type); return g; }
 
+describe('keys the form has no field for', () => {
+  it('are kept when the form is rebuilt from a spec', () => {
+    const f = taskFromSpec({ id: 'x', prompt: 'p', graders: [{ type: 'exact_match', expected: '1' }], reference: { final: '1' } });
+    expect(taskToSpec(f).spec.reference).toEqual({ final: '1' });
+  });
+});
+
 describe('YAML', () => {
   it('is valid YAML that parses back to the spec, with multi-line text as a block', () => {
     const { spec } = taskToSpec(fill());
@@ -94,7 +101,6 @@ describe('every seeded task survives form -> spec unchanged', () => {
   for (const f of files) {
     it(f, () => {
       const raw = load(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown>;
-      delete raw.reference;                                       // not part of the stored spec
       const { spec, errors } = taskToSpec(taskFromSpec(raw));
       expect(errors).toEqual([]);
       expect(clean(spec)).toEqual(clean(raw));

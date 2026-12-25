@@ -66,6 +66,7 @@ export interface TaskForm {
   promptMode: 'prompt' | 'phases'; prompt: string; phases: string[];
   files: FileRow[]; graders: GraderForm[]; maxSteps: string; timeoutS: string;
   tools: ToolForm[]; builtin: BuiltinForm;
+  extra: Record<string, unknown>;     // top-level keys the form has no field for (for example `reference`), kept as they are
 }
 
 const emptyValue = (f: FieldDef): FieldValue =>
@@ -76,7 +77,7 @@ export function emptyGrader(type = 'exact_match'): GraderForm {
 }
 export const emptyTask = (): TaskForm => ({
   id: '', category: '', description: '', difficulty: '', tags: '', promptMode: 'prompt', prompt: '', phases: [''],
-  files: [], graders: [emptyGrader()], maxSteps: '', timeoutS: '', tools: [], builtin: { mode: 'keep', some: [] },
+  files: [], graders: [emptyGrader()], maxSteps: '', timeoutS: '', tools: [], builtin: { mode: 'keep', some: [] }, extra: {},
 });
 /** Switching the grader type keeps the shared scoring fields but starts the type's own fields from scratch. */
 export function changeGraderType(g: GraderForm, type: string) { Object.assign(g, emptyGrader(type), { weight: g.weight, required: g.required, explicit: [] }); }
@@ -171,6 +172,7 @@ export function taskToSpec(f: TaskForm): { spec: Record<string, unknown>; errors
   if (t.tools.length) spec.tools = t.tools;
   const b = builtinToSpec(f.builtin);
   if (b !== null && !(Array.isArray(b) && !b.length)) spec.disable_builtin_tools = b;
+  for (const [k, v] of Object.entries(f.extra)) if (!(k in spec)) spec[k] = v;
   return { spec, errors };
 }
 
@@ -203,6 +205,7 @@ function graderFromSpec(s: Record<string, any>): GraderForm {
   if (Object.keys(rest).length) g.extra = JSON.stringify(rest, null, 2);
   return g;
 }
+const KNOWN_KEYS = ['id', 'category', 'description', 'difficulty', 'tags', 'prompt', 'phases', 'files', 'graders', 'limits', 'tools', 'disable_builtin_tools'];
 export function taskFromSpec(s: Record<string, any>): TaskForm {
   const f = emptyTask();
   f.id = s.id ?? ''; f.category = s.category ?? ''; f.description = s.description ?? ''; f.difficulty = s.difficulty ?? '';
@@ -213,5 +216,6 @@ export function taskFromSpec(s: Record<string, any>): TaskForm {
   f.maxSteps = s.limits?.max_steps != null ? String(s.limits.max_steps) : '';
   f.timeoutS = s.limits?.timeout_s != null ? String(s.limits.timeout_s) : '';
   f.tools = toolsFromSpec(s.tools); f.builtin = builtinFromSpec(s.disable_builtin_tools);
+  f.extra = Object.fromEntries(Object.entries(s).filter(([k]) => !KNOWN_KEYS.includes(k)));
   return f;
 }

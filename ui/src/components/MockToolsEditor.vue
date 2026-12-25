@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { BUILTIN_TOOLS, emptyResponse, emptyTool, type BuiltinForm, type ToolForm } from '../toolForm';
 
+defineProps<{ hideTitle?: boolean }>();
 const tools = defineModel<ToolForm[]>('tools', { required: true });
 const builtin = defineModel<BuiltinForm>('builtin', { required: true });
 
@@ -13,7 +14,7 @@ const toggleBuiltin = (n: string) => {
 
 <template>
   <div class="mock-editor">
-    <h3>Mock tools <span class="hint">(optional)</span></h3>
+    <h3 v-if="!hideTitle">Mock tools <span class="hint">(optional)</span></h3>
     <p class="lead">Tools the agent can call during this task. Both harnesses offer them with the same schema. A call gets the first response whose <span class="mono">when</span> matches its arguments; a response without <span class="mono">when</span> is the fallback. The responses stay hidden from the agent until it calls the tool.</p>
 
     <div v-for="(t, i) in tools" :key="i" class="tool-box">
@@ -52,7 +53,7 @@ const toggleBuiltin = (n: string) => {
 </template>
 
 <style scoped>
-.mock-editor { margin: 4px 0 16px; padding-top: 12px; border-top: 1px solid var(--line, #e4e7ec); }
+.mock-editor { margin: 4px 0 4px; }
 .tool-box { border: 1px solid var(--line, #e4e7ec); border-radius: 8px; padding: 12px 16px 8px; margin-bottom: 12px; background: var(--gray50, #f9fafb); }
 .grid2 { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .resp-head { display: flex; gap: 8px; align-items: baseline; margin: 4px 0 6px; }
