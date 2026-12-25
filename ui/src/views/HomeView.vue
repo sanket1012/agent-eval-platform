@@ -55,8 +55,7 @@ const glossary = [
   <h2 class="section">How to use</h2>
   <div class="steps">
     <div v-for="s in steps" :key="s.n" class="step card">
-      <div class="num">{{ s.n }}</div>
-      <h3>{{ s.title }}</h3>
+      <div class="step-head"><div class="num">{{ s.n }}</div><h3>{{ s.title }}</h3></div>
       <p>{{ s.body }}</p>
       <RouterLink class="btn small" :to="s.to">{{ s.cta }} →</RouterLink>
     </div>
@@ -90,6 +89,9 @@ const glossary = [
 </template>
 
 <style scoped>
+.step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.step-head .num { margin-bottom: 0; flex: none; }
+.step-head h3 { margin: 0; }
 .levels td { height: 52px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--line-input); }
 .dot.out { background: var(--primary); } .dot.traj { background: #7a5af8; } .dot.comp { background: var(--good); }
