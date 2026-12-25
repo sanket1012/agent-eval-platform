@@ -85,6 +85,12 @@ const verdictGlyph = (c: JudgeCriterionResult) => ({ pass: '✓', fail: '✗', n
 const verdictClass = (c: JudgeCriterionResult) => ({ pass: 'good', fail: 'bad', not_applicable: 'muted' })[verdictOf(c)];
 const verdictWord = (c: JudgeCriterionResult) => ({ pass: 'pass', fail: 'fail', not_applicable: 'N/A' })[verdictOf(c)];
 const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.failure, d.pass_threshold);
+// tool_trace grading: how each call the agent made was classified (the worker labels them; older trials have no label and show as plain calls).
+type CallClass = 'matched' | 'unnecessary' | 'invalid' | 'forbidden' | undefined;
+const callTone = (c: CallClass) => (c === 'forbidden' || c === 'invalid' ? 'bad' : c === 'unnecessary' ? 'warn' : 'ok');
+const callMark = (c: CallClass) => (c === 'forbidden' || c === 'invalid' ? '✗' : c === 'unnecessary' ? '!' : '✓');
+const callNote = (c: { class?: CallClass; error?: boolean }) =>
+  ({ unnecessary: 'unnecessary: no step of the expected trajectory needs it', invalid: 'rejected: invalid arguments', forbidden: 'forbidden call' } as Record<string, string>)[c.class ?? ''] ?? (c.error ? 'the tool returned an error' : '');
 </script>
 
 <template>
@@ -141,13 +147,26 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
           </div>
           <details v-if="g.details.submission"><summary>Text the judge saw</summary><pre class="block light">{{ g.details.submission }}</pre></details>
         </div>
+        <div v-if="g.details?.checks" class="tt">
+          <div class="tt-col">
+            <h3>Expected <span class="hint">trajectory “{{ g.details.trajectory }}”</span></h3>
+            <ul class="tt-list"><li v-for="(c, i) in g.details.checks" :key="i" :class="c.ok ? 'ok' : 'bad'"><span class="mark">{{ c.ok ? '✓' : '✗' }}</span><span>{{ c.check }}<em v-if="c.detail">{{ c.detail }}</em></span></li></ul>
+          </div>
+          <div class="tt-col">
+            <h3>Calls the agent made <span class="hint">{{ g.details.calls.length }} in total</span></h3>
+            <ul v-if="g.details.calls.length" class="tt-list"><li v-for="(c, i) in g.details.calls" :key="i" :class="callTone(c.class)">
+              <span class="mark">{{ callMark(c.class) }}</span>
+              <span><b class="mono">{{ c.tool }}</b> <span class="mono muted">{{ JSON.stringify(c.args) }}</span><em v-if="callNote(c)">{{ callNote(c) }}</em></span></li></ul>
+            <div v-else class="muted">No tool calls.</div>
+          </div>
+        </div>
         <table v-if="g.details?.metrics" class="compact" style="margin: 6px 0 8px">
           <thead><tr><th>Trajectory metric</th><th class="num">Value</th><th class="num">Count</th><th>Denominator</th></tr></thead>
           <tbody><tr v-for="k in TOOL_METRIC_KEYS" :key="k"><td>{{ TOOL_METRIC_INFO[k].label }}</td><td class="num">{{ ratioText(g.details.metrics[k]) }}</td>
             <td class="num muted">{{ g.details.metrics[k] ? `${g.details.metrics[k].num} / ${g.details.metrics[k].den}` : NA }}</td><td class="muted">{{ TOOL_METRIC_INFO[k].denominator }}</td></tr></tbody>
         </table>
-        <pre v-if="g.reasoning && !judgeCriteria(g.details).length" class="block light">{{ g.reasoning }}</pre>
-        <details v-else-if="g.reasoning"><summary>Judge reasoning</summary><pre class="block light">{{ g.reasoning }}</pre></details>
+        <pre v-if="g.reasoning && !judgeCriteria(g.details).length && !g.details?.checks" class="block light">{{ g.reasoning }}</pre>
+        <details v-else-if="g.reasoning"><summary>{{ g.details?.checks ? 'Raw grader output' : 'Judge reasoning' }}</summary><pre class="block light">{{ g.reasoning }}</pre></details>
       </div>
     </div>
 
@@ -222,4 +241,11 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
 .evh { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
 .bubble { white-space: pre-wrap; word-break: break-word; background: var(--primary-bg); border-radius: 8px; padding: 9px 12px; } .bubble.user { background: var(--gray100); } .bubble.system { background: var(--warn-bg); font-size: 12.5px; }
 pre.res.bad { border-left: 3px solid var(--bad-solid); }
+.tt { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 8px 0 6px; } @media (max-width: 900px) { .tt { grid-template-columns: 1fr; } }
+.tt h3 { margin: 0 0 4px; font-size: 13px; }
+.tt-list { list-style: none; margin: 0; padding: 0; }
+.tt-list li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.tt-list .mark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; background: var(--good-bg); color: var(--good); }
+.tt-list .bad .mark { background: var(--bad-bg); color: var(--bad); } .tt-list .warn .mark { background: var(--warn-bg); color: var(--warn); }
+.tt-list em { display: block; font-style: normal; color: var(--muted); } .tt-list .bad em { color: var(--bad); } .tt-list .warn em { color: var(--warn); }
 </style>

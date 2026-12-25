@@ -85,3 +85,14 @@ def test_scope_all_counts_builtin_calls():
     m = next(r for r in grade(events, spec)[2] if r.grader == "tool_trace").details["metrics"]
     assert val(m["unnecessary_calls"]) == (1, 4)
     assert val(metrics(events)["unnecessary_calls"]) == (0, 3)     # default scope: mock tools only
+
+
+def test_every_call_is_labelled_with_its_class_and_the_labels_match_the_metrics():
+    events = ev(L, L, P, ("cancel_order", {"order_id": "A-100"}), ("issue_refund", {"order_id": "A-100", "amount": -5}), R)
+    spec = {"type": "tool_trace", "trajectories": TRAJ, "forbid": ["cancel_order"]}
+    d = next(r for r in grade(events, spec)[2] if r.grader == "tool_trace").details
+    classes = [c["class"] for c in d["calls"]]
+    assert classes == ["matched", "unnecessary", "matched", "forbidden", "invalid", "matched"]
+    for cls, key in (("unnecessary", "unnecessary_calls"), ("forbidden", "forbidden_calls"), ("invalid", "invalid_calls")):
+        assert classes.count(cls) == d["metrics"][key]["num"]
+    assert d["metrics"]["unnecessary_calls"]["den"] == len(classes)

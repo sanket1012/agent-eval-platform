@@ -142,6 +142,20 @@ def _ratio(num: int, den: int) -> dict[str, int]:
     return {"num": num, "den": den}
 
 
+def classify_calls(calls: list[dict], matched: set[int], spec: dict[str, Any]) -> list[str]:
+    """The class of every call, for display: forbidden, invalid, matched or unnecessary (same priority and meaning as the metrics)."""
+    forbid = [{"tool": f} if isinstance(f, str) else f for f in spec.get("forbid", [])]
+    out = []
+    for i, c in enumerate(calls):
+        if any(c["tool"] == f["tool"] and _args_match(f.get("args", {}), c["args"]) for f in forbid):
+            out.append("forbidden")
+        elif c["invalid"]:
+            out.append("invalid")
+        else:
+            out.append("matched" if i in matched else "unnecessary")
+    return out
+
+
 def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int], spec: dict[str, Any]) -> dict[str, Any]:
     """Trajectory-quality metrics of one run against the trajectory that matched best.
 
@@ -219,5 +233,5 @@ def tool_trace(spec: dict[str, Any], ctx) -> GradeResult:
     lines = [f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}" + (f": {c['detail']}" if c["detail"] else "") for c in checks]
     head = f"trajectory '{traj.get('name', 'expected')}'; {len(calls)} call(s): " + (", ".join(c["tool"] for c in calls) or "none")
     return GradeResult("tool_trace", score, ok, head + "\n" + "\n".join(lines),
-                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{k: c[k] for k in ("tool", "args", "error")} for c in calls],
+                       {"trajectory": traj.get("name", "expected"), "checks": checks, "calls": [{**{k: c[k] for k in ("tool", "args", "error")}, "class": cls} for c, cls in zip(calls, classify_calls(calls, matched, spec))],
                         "metrics": trajectory_metrics(traj, calls, matched, spec)})

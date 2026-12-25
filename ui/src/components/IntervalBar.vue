@@ -7,9 +7,13 @@
  */
 import { computed } from 'vue';
 
-const props = defineProps<{ est: number; lo: number; hi: number; domain: number; neutral?: boolean; label?: string }>();
+const props = defineProps<{ est: number; lo: number; hi: number; domain: number; neutral?: boolean; flip?: boolean; label?: string }>();
 const at = (v: number) => `${((Math.min(Math.max(v, -props.domain), props.domain) + props.domain) / (2 * props.domain)) * 100}%`;
-const tone = computed(() => (props.neutral ? 'neu' : props.lo > 0 ? 'pos' : props.hi < 0 ? 'neg' : 'neu'));
+const tone = computed(() => {   // `flip`: lower is better, so a rise is red and a fall is green
+  if (props.neutral) return 'neu';
+  const up = props.lo > 0, down = props.hi < 0;
+  return !up && !down ? 'neu' : up !== !!props.flip ? 'pos' : 'neg';
+});
 const range = computed(() => ({ left: at(props.lo), width: `calc(${at(props.hi)} - ${at(props.lo)})` }));
 </script>
 
