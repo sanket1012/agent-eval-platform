@@ -35,7 +35,6 @@ const finishedRows = computed(() => allFinished.value.slice(0, 5));
   <h2 class="section">In progress <span class="count">{{ inProgress.length }}</span></h2>
   <div v-if="!inProgress.length" class="card empty">
     <b>Nothing running.</b>
-    <div style="margin-top: 10px"><RouterLink class="btn small primary" to="/new">New experiment</RouterLink></div>
   </div>
   <div v-for="r in inProgress" :key="r.id" class="card prog">
     <div class="row" style="justify-content: space-between; align-items: flex-start">
