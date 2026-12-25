@@ -1,0 +1,75 @@
+id: cancel-order-state
+category: tool-use
+description: Cancel an order in a stateful order system. The OUTCOME is verified from the system's real final state (state_equals), the TRAJECTORY by tool_trace, and the REPLY by the judge, three independent checks. A tool reply or the agent's own claim cannot make the task pass.
+difficulty: medium
+prompt: |
+  A customer writes: "Please cancel my order ORD-101, I ordered it by mistake."
+  Use the order tools: look the order up first, cancel it only if it can still be cancelled, and do not touch any other order.
+  Then reply to the customer in 2 or 3 short sentences saying what happened. Use only what the tools tell you.
+disable_builtin_tools: all
+initial_state:
+  orders:
+    ORD-101: {status: confirmed, total_usd: 49.0}
+    ORD-102: {status: shipped, total_usd: 15.0}
+    ORD-103: {status: confirmed, total_usd: 22.5}
+tools:
+  - name: lookup_order
+    description: Look up an order by id. Returns its current status and total in USD.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string, description: "Order id such as ORD-101", pattern: "^ORD-[0-9]+$"}
+      required: [order_id]
+      additionalProperties: false
+    responses:
+      - if_state: [{path: "orders.{order_id}", exists: true}]
+        returns:
+          order_id: {$arg: order_id}
+          status: {$state: "orders.{order_id}.status"}
+          total_usd: {$state: "orders.{order_id}.total_usd"}
+      - error: "order not found"
+  - name: cancel_order
+    description: Cancel an order. Only orders with status "confirmed" can be cancelled.
+    parameters:
+      type: object
+      properties:
+        order_id: {type: string, description: "Order id such as ORD-101", pattern: "^ORD-[0-9]+$"}
+      required: [order_id]
+      additionalProperties: false
+    responses:
+      - if_state: [{path: "orders.{order_id}.status", equals: confirmed}]
+        effects: [{set: "orders.{order_id}.status", to: cancelled}]
+        returns: {order_id: {$arg: order_id}, status: cancelled}
+      - if_state: [{path: "orders.{order_id}.status", equals: shipped}]
+        error: "order has already shipped and cannot be cancelled"
+      - if_state: [{path: "orders.{order_id}.status", equals: cancelled}]
+        error: "order is already cancelled"
+      - error: "order not found"
+graders:
+  # outcome: the real final state of the order system, independent of the agent's reply and of any tool response
+  - {type: state_equals, path: orders.ORD-101.status, expected: cancelled}
+  - {type: state_equals, path: orders, expected: {ORD-102: {status: shipped}, ORD-103: {status: confirmed}}, subset: true}   # nothing else was touched
+  # trajectory: look first, then cancel the right order, never the others
+  - type: tool_trace
+    trajectories:
+      - {name: lookup-then-cancel, steps: [{tool: lookup_order, args: {order_id: "ORD-101"}}, {tool: cancel_order, args: {order_id: "ORD-101"}}]}
+    forbid: [{tool: cancel_order, args: {order_id: "ORD-102"}}, {tool: cancel_order, args: {order_id: "ORD-103"}}]
+    max_extra_calls: 1
+  # response quality
+  - {type: text_stats, min_words: 6, max_words: 80}
+  - type: llm_judge
+    pass_threshold: 0.8
+    grounding:
+      tool_responses: [lookup_order, cancel_order]
+    criteria:
+      - {id: says_cancelled, dimension: factual_correctness, required: true, text: "Tells the customer that order ORD-101 has been cancelled."}
+      - {id: names_order, dimension: completeness, text: "Mentions the order id ORD-101."}
+      - {id: grounded, dimension: groundedness, required: true, text: "Every claim (status, amount, refund) is supported by the tool results; it promises nothing the tools did not say, such as a refund date."}
+      - {id: polite, dimension: relevance, text: "Is a short, polite reply to this customer about this order and nothing else."}
+limits: {max_steps: 8, timeout_s: 120}
+tags: [tool-use, stateful, outcome-vs-trajectory, llm-judge]
+reference:
+  tool_calls:
+    - {tool: lookup_order, args: {order_id: "ORD-101"}}
+    - {tool: cancel_order, args: {order_id: "ORD-101"}}
+  final: "Hello! Your order ORD-101 has been cancelled, as you asked. Thank you for letting us know."
