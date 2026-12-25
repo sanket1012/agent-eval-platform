@@ -53,8 +53,10 @@ export class ExperimentsController {
         (count(*) FILTER (WHERE t.status='running'))::int AS running,
         (count(*) FILTER (WHERE t.status='pending'))::int AS pending,
         count(DISTINCT t.task_id)::int AS n_tasks, count(DISTINCT t.config_hash)::int AS n_configs,
-        (coalesce(sum((t.usage->>'cost_usd')::float8), 0) + coalesce(sum((t.usage->>'judge_cost_usd')::float8), 0))::float8 AS cost_usd
-      FROM experiments e LEFT JOIN trials t ON t.experiment_id = e.id GROUP BY e.id ORDER BY e.seq DESC`);
+        (coalesce(sum((t.usage->>'cost_usd')::float8), 0) + coalesce(sum((t.usage->>'judge_cost_usd')::float8), 0))::float8 AS cost_usd,
+        coalesce(bool_or(jsonb_array_length(coalesce(tv.spec->'tools', '[]'::jsonb)) > 0), false) AS has_tools
+      FROM experiments e LEFT JOIN trials t ON t.experiment_id = e.id LEFT JOIN task_versions tv ON tv.hash = t.task_hash
+      GROUP BY e.id ORDER BY e.seq DESC`);
   }
 
   @Get(':id')

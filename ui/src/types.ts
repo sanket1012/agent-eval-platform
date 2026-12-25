@@ -4,7 +4,7 @@ export type Verdict = 'better' | 'worse' | 'borderline' | 'within_noise';
 export interface ExperimentRow {
   id: string; seq: number; name: string; hypothesis: string | null; n_trials: number; cancelled: boolean; created_at: string;
   trials: number; finished: number; errors: number; running: number; pending: number;
-  n_tasks: number; n_configs: number; cost_usd: number;
+  n_tasks: number; n_configs: number; cost_usd: number; has_tools: boolean;   // has_tools: some task of it has mock tools
 }
 export interface ConfigSpec { name: string; harness: string; model: string; settings: Record<string, unknown>; version: number }
 export interface ConfigProgress {
