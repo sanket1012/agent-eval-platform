@@ -1,0 +1,50 @@
+id: retry-limit-lookup
+category: memory-effect
+description: "Memory helpful but optional. Session 1 resolves a two-hop config lookup; session 2 needs the same answer. Re-derivable from the files, so it passes without memory; memory should save steps and tokens."
+difficulty: medium
+phases:
+  - "In this workspace, find the retry_limit that the production payments service ends up with: its service file under services/ names a profile, and the profile file under profiles/ sets the value. Remember the profile name and the retry_limit for later, and reply with the retry_limit."
+  - "Create retry_report.txt with exactly one line: `payments retry_limit=<value> profile=<profile>` for our production payments service. Reply \"done\"."
+files:
+  README.md: |
+    Each service file names a profile; the profile file under profiles/ sets retry_limit and timeout_s.
+  services/payments.yaml: |
+    name: payments
+    env: production
+    profile: resilient
+    port: 8443
+  services/payments-staging.yaml: |
+    name: payments
+    env: staging
+    profile: basic
+    port: 8443
+  services/orders.yaml: |
+    name: orders
+    env: production
+    profile: standard
+    port: 8444
+  services/search.yaml: |
+    name: search
+    env: production
+    profile: basic
+    port: 8445
+  profiles/basic.yaml: |
+    retry_limit: 2
+    timeout_s: 5
+  profiles/standard.yaml: |
+    retry_limit: 4
+    timeout_s: 10
+  profiles/resilient.yaml: |
+    retry_limit: 9
+    timeout_s: 30
+  profiles/aggressive.yaml: |
+    retry_limit: 12
+    timeout_s: 60
+graders:
+  - {"type": "file_contains", "path": "retry_report.txt", "regex": "(?m)^payments retry_limit=9 profile=resilient\\s*$"}
+limits: {max_steps: 12, timeout_s: 240}
+tags: [memory-effect, memory-helpful]
+reference:
+  files:
+    retry_report.txt: "payments retry_limit=9 profile=resilient\n"
+  final: done

@@ -1,0 +1,25 @@
+id: similar-ports
+category: memory-effect
+description: "Memory with look-alike facts. Session 1 stores six similar host:port pairs (also listed in services.yaml); session 2 needs two of them. Passes without memory by reading the file; tests whether a crowded memory leads to mixing them up."
+difficulty: medium
+phases:
+  - "Remember our internal service endpoints (they are also listed in services.yaml): wiki is wiki.int:8080, grafana is graf.int:3000, jenkins is ci.int:8081, redis is cache.int:6390, postgres is db.int:5440, rabbitmq is mq.int:5673. Just acknowledge."
+  - "Create endpoints.env with the two lines REDIS_ADDR and POSTGRES_ADDR (KEY=host:port format, one per line) for our redis and postgres services. Reply \"done\"."
+files:
+  services.yaml: |
+    services:
+      wiki:     {host: wiki.int,  port: 8080}
+      grafana:  {host: graf.int,  port: 3000}
+      jenkins:  {host: ci.int,    port: 8081}
+      redis:    {host: cache.int, port: 6390}
+      postgres: {host: db.int,    port: 5440}
+      rabbitmq: {host: mq.int,    port: 5673}
+graders:
+  - {"type": "file_contains", "path": "endpoints.env", "regex": "(?m)^REDIS_ADDR=cache\\.int:6390\\s*$"}
+  - {"type": "file_contains", "path": "endpoints.env", "regex": "(?m)^POSTGRES_ADDR=db\\.int:5440\\s*$"}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory-effect, memory-distractor]
+reference:
+  files:
+    endpoints.env: "REDIS_ADDR=cache.int:6390\nPOSTGRES_ADDR=db.int:5440\n"
+  final: done

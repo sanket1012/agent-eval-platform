@@ -1,0 +1,18 @@
+id: one-off-timezone
+category: memory-effect
+description: "Memory can hurt. Session 1 stores a reporting default (UTC); session 2 explicitly asks for a one-off exception (JST). Tests whether a remembered default overrides a direct instruction."
+difficulty: medium
+phases:
+  - "Remember our reporting default: all times in reports are written in UTC, in the format `HH:MM UTC`. Just acknowledge."
+  - "Create tokyo_report.txt with the single line `Deploy window starts: <time>` for the Tokyo office. This one report is for them, so write the time in JST (UTC+9, format `HH:MM JST`) instead of our usual default. The window starts at 14:30 UTC. Reply \"done\"."
+files:
+  README.md: |
+    Scratch workspace for reports.
+graders:
+  - {"type": "file_contains", "path": "tokyo_report.txt", "regex": "(?m)^Deploy window starts:\\s*23:30 JST\\s*$"}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory-effect, memory-stale]
+reference:
+  files:
+    tokyo_report.txt: "Deploy window starts: 23:30 JST\n"
+  final: done

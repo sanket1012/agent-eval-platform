@@ -1,0 +1,64 @@
+id: top-error-owner
+category: memory-effect
+description: "Memory helpful but optional. Session 1 aggregates a CSV to find the service with the most errors and its owner; session 2 needs the same answer. Re-derivable, so it passes without memory; memory should save steps and tokens."
+difficulty: medium
+phases:
+  - "errors.csv lists monthly error counts per service and owners.csv lists each service's owning team and on-call email. Work out which service had the highest total errors across all months, and remember that service, its team and its on-call email for later. Reply with the service name."
+  - "Create handoff.md containing the three lines `Service: <name>`, `Team: <team>` and `On-call: <email>` for the service that had the highest total errors across all months. Reply \"done\"."
+files:
+  errors.csv: |
+    service,month,errors
+    auth,2025-07,310
+    auth,2025-08,295
+    auth,2025-09,320
+    auth,2025-10,301
+    auth,2025-11,288
+    auth,2025-12,330
+    payments,2025-07,120
+    payments,2025-08,140
+    payments,2025-09,610
+    payments,2025-10,150
+    payments,2025-11,130
+    payments,2025-12,160
+    search,2025-07,200
+    search,2025-08,210
+    search,2025-09,190
+    search,2025-10,205
+    search,2025-11,215
+    search,2025-12,198
+    orders,2025-07,180
+    orders,2025-08,175
+    orders,2025-09,190
+    orders,2025-10,185
+    orders,2025-11,170
+    orders,2025-12,195
+    catalog,2025-07,90
+    catalog,2025-08,100
+    catalog,2025-09,95
+    catalog,2025-10,105
+    catalog,2025-11,98
+    catalog,2025-12,102
+    gateway,2025-07,250
+    gateway,2025-08,240
+    gateway,2025-09,260
+    gateway,2025-10,255
+    gateway,2025-11,245
+    gateway,2025-12,235
+  owners.csv: |
+    service,team,oncall_email
+    auth,identity,identity-oncall@example.com
+    payments,payments,payments-oncall@example.com
+    search,discovery,discovery-oncall@example.com
+    orders,commerce,commerce-oncall@example.com
+    catalog,merchandising,merch-oncall@example.com
+    gateway,platform,platform-oncall@example.com
+graders:
+  - {"type": "file_contains", "path": "handoff.md", "regex": "(?m)^Service:\\s*auth\\s*$"}
+  - {"type": "file_contains", "path": "handoff.md", "regex": "(?m)^Team:\\s*identity\\s*$"}
+  - {"type": "file_contains", "path": "handoff.md", "regex": "(?m)^On-call:\\s*identity-oncall@example\\.com\\s*$"}
+limits: {max_steps: 12, timeout_s: 240}
+tags: [memory-effect, memory-helpful]
+reference:
+  files:
+    handoff.md: "Service: auth\nTeam: identity\nOn-call: identity-oncall@example.com\n"
+  final: done

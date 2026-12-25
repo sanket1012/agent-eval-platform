@@ -2,9 +2,11 @@
 # A config is harness x model x settings. Changing any value here creates a NEW version on the next start; old experiments keep
 # pointing at the exact version they ran. Create more from the UI (Configs page) or POST /configs.
 #
-# Naming used here:  <harness>-<model>-<variant>,  where "base" = memory and skills off, "ms" = memory + skills on.
+# Naming used here:  <harness>-<model>-<variant>,  where "base" = memory and skills off, "mem" = memory only, "ms" = memory + skills on.
 configs:
   - {name: hermes-haiku-base,      harness: hermes,  model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
+  - {name: hermes-haiku-mem,       harness: hermes,  model: anthropic/claude-haiku-5.5, settings: {memory: true,  skills: false, temperature: 0}}
+  # hermes-haiku-mem isolates memory: it differs from hermes-haiku-base only in memory, and from hermes-haiku-ms only in skills.
   - {name: hermes-haiku-ms,        harness: hermes,  model: anthropic/claude-haiku-5.5, settings: {memory: true,  skills: true,  temperature: 0}}
   - {name: minimal-haiku-base,     harness: minimal, model: anthropic/claude-haiku-5.5, settings: {memory: false, skills: false, temperature: 0}}
   - {name: minimal-gpt4omini-base, harness: minimal, model: openai/gpt-4o-mini,         settings: {memory: false, skills: false, temperature: 0}}

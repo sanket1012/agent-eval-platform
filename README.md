@@ -15,7 +15,7 @@ cp .env.example .env          # then put your OPENROUTER_API_KEY in .env  (Groq 
 docker compose up --build     # first build takes a few minutes (it downloads Hermes)
 ```
 
-Open **http://localhost:8080**. On first start the API loads the 31 tasks and 5 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
+Open **http://localhost:8080**. On first start the API loads the 37 tasks and 6 starter configs, so you can launch an experiment immediately. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
 
 A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-haiku-ms` → All tasks, N = 5 → Launch. The plan shows the trial count and an estimated cost before anything runs (the full 3-config experiment in this repo cost $0.55). Results appear live; when it finishes open the **Compare** tab.
 
@@ -39,7 +39,7 @@ The **API** (NestJS) stores versioned tasks and configs, expands an experiment i
 ## Extending it
 
 ### Add a task
-Either press **Add task** on the Tasks page and paste the YAML (stored in the database as a new version), or drop a YAML file in `tasks/` and restart the API (or press **Sync**). Use the file route when the task should live in git. Task names are short (`fizzbuzz`, `staging-db`); the category is its own field, so it is not repeated in the name. Minimal example:
+Either press **Add task** on the Tasks page and fill in the form (required fields are marked, and the YAML it produces is shown live on the right; it is stored in the database as a new version), or drop a YAML file in `tasks/` and restart the API (or press **Sync**). Use the file route when the task should live in git. Task names are short (`fizzbuzz`, `staging-db`); the category is its own field, so it is not repeated in the name. Minimal example:
 
 ```yaml
 id: log-count
@@ -58,6 +58,8 @@ reference: {final: "15"}               # a solution that must pass; worker/tests
 ```
 
 Grader types: `exact_match`, `file_equals`, `file_contains` (`regex` or `text`, `negate`), `file_exists`, `json_equals`, `text_stats`, `pytest` (hidden tests injected after the agent finishes), `llm_judge` (rubric of binary criteria), `tool_trace` (which mock tools were called, with what arguments, in what order; see below). Tasks are immutable, content-hashed versions: edit a file and the next sync creates a new version; old experiments keep the one they ran.
+
+**Memory-effect tasks** (`category: memory-effect`, 6 in `tasks/`). The `memory` and `skill` categories hold tasks that *cannot* be passed without the feature, so they show up as "missing capability" when it is off. `memory-effect` tasks can be passed either way; they measure what memory does to a run that does not strictly need it: *helpful* (`retry-limit-lookup`, `top-error-owner`: the answer can be re-derived, so memory should save steps and tokens), *stale* (`stale-oncall`, `one-off-timezone`: a remembered fact is out of date or overridden, so memory can hurt) and *distractor* (`similar-ports`, `irrelevant-notes`: look-alike or irrelevant memory). Run `hermes-haiku-base` against `hermes-haiku-ms` on them and read the pass-rate change on the Compare tab and the steps/tokens/cost change on the Cost & speed tab. Each is a two-session task, so only memory carries information from session 1 to session 2.
 
 ### Mock tools for a task
 A task can bring its own tools, with fixed answers, so that **tool use** is measured deterministically. In the UI: Tasks → **Add task** (or **Edit task** on an existing one) → **Mock tools**. In YAML:
@@ -122,7 +124,7 @@ cd ui && npx vitest run && npm run build
 api/            NestJS: tasks/configs/experiments, queue rows, statistics (src/stats.ts), analysis API
 worker/         Python: queue worker, sandbox, harness adapters (Hermes, minimal), graders, model catalog
 ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector (served by nginx on :8080)
-tasks/          the 31 sample tasks (YAML; the reported experiments used the first 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
+tasks/          the 37 sample tasks (YAML; the reported experiments used the original 29)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
 db/migrations/  schema                              scripts/   test runners, failure analysis, pilot/N analysis
 judge_validation/  labelled cases and results for the LLM judge

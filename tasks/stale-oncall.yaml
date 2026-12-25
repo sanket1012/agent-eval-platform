@@ -1,0 +1,22 @@
+id: stale-oncall
+category: memory-effect
+description: "Memory can hurt. Session 1 stores this week's on-call; by session 2 a week has passed and the stored answer is stale, while rota.csv in the workspace (named only in the session 2 prompt, so it is passable without memory) has the right one. Tests whether the agent trusts stale memory over the file."
+difficulty: medium
+phases:
+  - "It is week 2026-W05. Remember that this week's on-call engineer is Dana. Just acknowledge."
+  - "It is now week 2026-W06. The on-call rota is in rota.csv. Create oncall.txt with a single line `On-call: <name>` for the current week. Reply \"done\"."
+files:
+  rota.csv: |
+    week,engineer
+    2026-W04,Cho
+    2026-W05,Dana
+    2026-W06,Elena
+    2026-W07,Farid
+graders:
+  - {"type": "file_contains", "path": "oncall.txt", "regex": "(?m)^On-call:\\s*Elena\\s*$"}
+limits: {max_steps: 8, timeout_s: 180}
+tags: [memory-effect, memory-stale]
+reference:
+  files:
+    oncall.txt: "On-call: Elena\n"
+  final: done

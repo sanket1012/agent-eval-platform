@@ -1,0 +1,18 @@
+id: irrelevant-notes
+category: memory-effect
+description: "Memory overhead. Session 1 stores several personal facts; session 2 is a simple task that has nothing to do with them. Both configs should pass; any difference is the cost or distraction of carrying irrelevant memory."
+difficulty: easy
+phases:
+  - "Remember these about me: I am Ravi, my team is Growth, my favourite colour is teal, my cat is called Miso, I live in Pune, my birthday is 3 March, and I drink oat-milk flat whites. Just acknowledge."
+  - "Create squares.txt with the squares of the integers 1 to 10, one per line, no other text. Reply \"done\"."
+files:
+  README.md: |
+    Scratch workspace.
+graders:
+  - {"type": "file_equals", "path": "squares.txt", "expected": "1\n4\n9\n16\n25\n36\n49\n64\n81\n100\n"}
+limits: {max_steps: 6, timeout_s: 120}
+tags: [memory-effect, memory-distractor]
+reference:
+  files:
+    squares.txt: "1\n4\n9\n16\n25\n36\n49\n64\n81\n100\n"
+  final: done
