@@ -8,6 +8,7 @@ import { usePager } from '../pager';
 import ComparePanel from '../components/ComparePanel.vue';
 import ToolUsePanel from '../components/ToolUsePanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
+import MiniBar from '../components/MiniBar.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
 import HypothesisCard from '../components/HypothesisCard.vue';
@@ -31,6 +32,12 @@ const openTask = ref<string | null>(null);
 const f = ref({ config: '', task: (route.query.task as string) ?? '', status: '', verdict: '' });
 let timer: ReturnType<typeof setInterval>;
 
+// Each bar column is scaled to its largest value, so configs read against each other.
+const costMax = computed(() => {
+  const ls = analysis.value?.leaderboard ?? [];
+  const top = (f: (l: (typeof ls)[number]) => number | null | undefined) => Math.max(0, ...ls.map((l) => f(l) ?? 0));
+  return { cost: top((l) => l.cost_per_trial), time: top((l) => l.latency_s?.mean), tokens: top((l) => l.tokens_per_trial), steps: top((l) => l.steps_per_trial) };
+});
 const count = (s: string) => exp.value?.progress.find((p) => p.status === s)?.n ?? 0;
 const total = computed(() => exp.value?.progress.reduce((a, p) => a + p.n, 0) ?? 0);
 const running = computed(() => !!exp.value && !exp.value.cancelled && count('pending') + count('running') > 0);
@@ -68,7 +75,6 @@ const shownTrials = computed(() => trials.value.filter((t) => !f.value.verdict |
 const trialPager = usePager(shownTrials);
 const forest = computed(() => (analysis.value?.leaderboard ?? []).filter((l) => l.pass_rate).map((l) => ({ label: l.label, ...l.pass_rate!, note: `${l.n_done} scored trials` })));
 const cancel = async () => { if (confirm('Cancel all pending trials of this experiment? Finished trials are kept.')) { await api.cancel(props.id); await refresh(); } };
-const resCols = [{ k: 'cost_usd', fmt: usd }, { k: 'latency_s', fmt: secs }, { k: 'tokens', fmt: compact }, { k: 'steps', fmt: (n: number) => n.toFixed(1) }] as const;
 const cfgLabel = (h: string) => diag.value?.configs.find((c) => c.config_hash === h)?.label ?? h.slice(0, 7);
 const diagTasks = computed(() => diag.value?.tasks ?? []);
 const diagPager = usePager(diagTasks);
@@ -148,36 +154,22 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       <div class="card flush">
         <div class="card-head"><h2>Cost, speed and effort per config</h2></div>
         <table>
-          <thead><tr><th>Config</th><th class="num">Agent cost (total)</th><th class="num">$ / trial</th><th class="num">$ / pass</th><th class="num">Latency mean</th><th class="num">p50</th><th class="num">p95</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num">Agent cost (total)</th><th>$ / trial</th><th class="num">$ / pass</th><th>Latency mean</th><th class="num">p50</th><th class="num">p95</th><th>Tokens / trial</th><th>Steps / trial</th></tr></thead>
           <tbody>
             <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.n_done }} scored trials</div></td>
-              <td class="num">{{ usd(l.cost_total) }}</td><td class="num">{{ usd(l.cost_per_trial) }}</td><td class="num">{{ l.cost_per_pass ? usd(l.cost_per_pass.est) : '–' }}</td>
-              <td class="num">{{ secs(l.latency_s?.mean) }}</td><td class="num">{{ secs(l.latency_s?.p50) }}</td><td class="num">{{ secs(l.latency_s?.p95) }}</td>
-              <td class="num">{{ compact(l.tokens_per_trial) }}</td><td class="num">{{ l.steps_per_trial == null ? '–' : l.steps_per_trial.toFixed(1) }}</td>
+              <td class="num">{{ usd(l.cost_total) }}</td>
+              <td><MiniBar :value="l.cost_per_trial" :max="costMax.cost">{{ usd(l.cost_per_trial) }}</MiniBar></td>
+              <td class="num">{{ l.cost_per_pass ? usd(l.cost_per_pass.est) : '–' }}</td>
+              <td><MiniBar :value="l.latency_s?.mean" :max="costMax.time">{{ secs(l.latency_s?.mean) }}</MiniBar></td>
+              <td class="num">{{ secs(l.latency_s?.p50) }}</td><td class="num">{{ secs(l.latency_s?.p95) }}</td>
+              <td><MiniBar :value="l.tokens_per_trial" :max="costMax.tokens">{{ compact(l.tokens_per_trial) }}</MiniBar></td>
+              <td><MiniBar :value="l.steps_per_trial" :max="costMax.steps">{{ l.steps_per_trial == null ? '–' : l.steps_per_trial.toFixed(1) }}</MiniBar></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="hint">Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
-
-      <div class="card flush" v-if="analysis.comparisons.length">
-        <div class="card-head"><h2>Change per trial vs</h2><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
-        <table>
-          <thead><tr><th>Config</th><th class="num">Cost / trial</th><th class="num">Latency / trial</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
-          <tbody>
-            <tr v-for="c in analysis.comparisons" :key="c.candidate.hash">
-              <td><b>{{ c.candidate.label }}</b></td>
-              <td v-for="m in resCols" :key="m.k" class="num">
-                <template v-if="c.resources[m.k]">
-                  <b :class="c.resources[m.k]!.delta.lo > 0 ? 'bad' : c.resources[m.k]!.delta.hi < 0 ? 'good' : ''">{{ c.resources[m.k]!.delta.est >= 0 ? '+' : '−' }}{{ m.fmt(Math.abs(c.resources[m.k]!.delta.est)) }}</b>
-                  <div class="hint">{{ m.fmt(c.resources[m.k]!.delta.lo) }} to {{ m.fmt(c.resources[m.k]!.delta.hi) }}</div>
-                </template><template v-else>–</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="hint">Bars are scaled to the largest config in each column. Agent spend only. The judge costs {{ usd(analysis.leaderboard.reduce((a, l) => a + l.judge_cost_total, 0)) }} in total and is not charged to any config.</div>
     </template>
 
     <template v-if="tab === 'tools' && analysis">
