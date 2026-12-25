@@ -11,6 +11,8 @@ import JudgePanel from '../components/JudgePanel.vue';
 import SuccessPanel from '../components/SuccessPanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import MiniBar from '../components/MiniBar.vue';
+import SortTh from '../components/SortTh.vue';
+import { useSort } from '../sort';
 import StackBar from '../components/StackBar.vue';
 import { CAUSE_COLOR } from '../causes';
 import ProgressBar from '../components/ProgressBar.vue';
@@ -86,12 +88,34 @@ const taskOptions = computed(() => {
   return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0]));
 });
 const shownTrials = computed(() => trials.value.filter((t) => !f.value.verdict || (f.value.verdict === 'pass' ? t.passed === true : f.value.verdict === 'fail' ? t.passed === false && t.status === 'done' : false)));
-const trialPager = usePager(shownTrials);
+const trialSort = useSort(() => shownTrials.value, {
+  task: (t) => t.task_id, config: (t) => t.config, trial: (t) => t.trial_index,
+  result: (t) => (t.status === 'done' ? (t.passed ? 'Passed' : 'Failed') : t.status), ended: (t) => (t.outcome ?? t.error_class ?? ''),
+});
+const trialPager = usePager(trialSort.sorted);
 const forest = computed(() => (analysis.value?.leaderboard ?? []).filter((l) => l.pass_rate).map((l) => ({ label: l.label, ...l.pass_rate!, note: `${l.n_done} scored trials` })));
 const cancel = async () => { if (confirm('Cancel all pending trials of this experiment? Finished trials are kept.')) { await api.cancel(props.id); await refresh(); } };
 const cfgLabel = (h: string) => diag.value?.configs.find((c) => c.config_hash === h)?.label ?? h.slice(0, 7);
 const diagTasks = computed(() => diag.value?.tasks ?? []);
-const diagPager = usePager(diagTasks);
+// Click-to-sort for the per-config tables (same rows, separate sort state per table).
+const leaderSort = useSort(() => analysis.value?.leaderboard ?? [], {
+  label: (l) => l.label, agent: (l) => l.pass_rate?.est, e2e: (l) => l.system_pass_rate?.est, passed: (l) => (l.n_done ? l.n_passed / l.n_done : null),
+  tasks: (l) => l.task_mix.always_pass, score: (l) => l.mean_score?.est, errors: (l) => l.n_error,
+});
+const costSort = useSort(() => analysis.value?.leaderboard ?? [], {
+  label: (l) => l.label, total: (l) => l.cost_total, trial: (l) => l.cost_per_trial, pass: (l) => l.cost_per_pass?.est, mean: (l) => l.latency_s?.mean,
+  p50: (l) => l.latency_s?.p50, p95: (l) => l.latency_s?.p95, tokens: (l) => l.tokens_per_trial, steps: (l) => l.steps_per_trial,
+});
+const resSort = useSort(() => analysis.value?.comparisons ?? [], (k) => (k === 'label' ? (c) => c.candidate.label : (c) => c.resources[k as 'cost_usd']?.delta.est));
+const diagConfigSort = useSort(() => diag.value?.configs ?? [], {
+  label: (c) => c.label, failed: (c) => (c.n_scored ? c.n_failed / c.n_scored : null),
+});
+const diagTaskSort = useSort(() => diagTasks.value, (k) => {
+  if (k === 'task') return (t) => t.task_id;
+  if (k === 'category') return (t) => t.category;
+  if (k.startsWith('cfg:')) return (t) => t.per_config.find((p) => p.config_hash === k.slice(4))?.failed;
+});
+const diagPager = usePager(diagTaskSort.sorted);
 const failedFor = (taskId: string) => (diag.value?.trials ?? []).filter((t) => t.task_id === taskId);
 const causeSegs = (by: Partial<Record<CauseKey, number>>) => causeChips(by).map(([k, n]) => ({ value: n, label: diag.value?.causes[k].label ?? k, color: CAUSE_COLOR[k] }));
 const causeChips = (by: Partial<Record<CauseKey, number>>) => Object.entries(by).sort((a, b) => b[1]! - a[1]!) as [CauseKey, number][];
@@ -110,12 +134,15 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </PageHeader>
     <div class="page-content">
     <div v-if="route.query.launched && running" class="alert info">Launched. Trials are queued; this page updates itself.</div>
-    <div class="card">
-      <div class="row"><b>{{ count('done') + count('error') + count('cancelled') }} / {{ total }}</b> trials finished
-        <span v-if="running" class="badge b-warn">running</span><span v-else-if="exp.cancelled" class="badge b-neutral">cancelled</span><span v-else class="badge b-good">finished</span>
-        <span class="spacer" /><span class="muted">{{ count('done') }} scored<template v-if="running"> · {{ count('running') }} running · {{ count('pending') }} queued</template> · <span :class="{ bad: count('error') }">{{ count('error') }} infra errors</span></span></div>
-      <template v-if="running"><ProgressBar :done="count('done')" :error="count('error')" :running="count('running')" :total="total" style="margin-top: 8px" />
-        <div class="hint">Provisional until all trials finish.</div></template>
+    <!-- Progress only matters while trials are running; once finished, only surface what is off. -->
+    <div v-if="running" class="card">
+      <div class="row"><b>{{ count('done') + count('error') + count('cancelled') }} / {{ total }}</b> trials finished <span class="badge b-warn">running</span>
+        <span class="spacer" /><span class="muted">{{ count('done') }} scored · {{ count('running') }} running · {{ count('pending') }} queued<template v-if="count('error')"> · <span class="bad">{{ count('error') }} infra errors</span></template></span></div>
+      <ProgressBar :done="count('done')" :error="count('error')" :running="count('running')" :total="total" style="margin-top: 8px" />
+      <div class="hint">Provisional until all trials finish.</div>
+    </div>
+    <div v-else-if="exp.cancelled || count('error') || count('done') < total" class="alert warn">
+      <template v-if="exp.cancelled">Cancelled. </template>{{ count('done') }} of {{ total }} trials scored<template v-if="count('error')"> · {{ count('error') }} infra errors</template>.
     </div>
 
     <div class="tabs"><button :class="{ on: tab === 'results' }" @click="tab = 'results'">Results</button><button :class="{ on: tab === 'compare' }" @click="tab = 'compare'">Compare</button><button :class="{ on: tab === 'cost' }" @click="tab = 'cost'">Cost &amp; speed</button><button v-if="analysis?.tool_use" :class="{ on: tab === 'tools' }" @click="tab = 'tools'">Tool use</button><button v-if="analysis?.judge" :class="{ on: tab === 'judge' }" @click="tab = 'judge'">Judge</button><button :class="{ on: tab === 'diagnosis' }" @click="tab = 'diagnosis'">Diagnosis</button><button :class="{ on: tab === 'trials' }" @click="tab = 'trials'">Trials</button><button :class="{ on: tab === 'setup' }" @click="tab = 'setup'">Setup</button></div>
@@ -130,29 +157,28 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <ForestPlot :rows="forest" :domain="[0, 1]" :format="(n: number) => (n * 100).toFixed(0)" :label-width="210" />
         <div class="hint" :title="String(analysis.method.ci)">Overlap here does not mean “no difference”: see the paired Compare tab.</div></div>
       <div class="card flush">
-        <table>
+        <table class="wrap-head">
           <thead><tr>
-            <th>Config</th>
-            <th class="num" title="Agent success: passed ÷ scored trials per task, averaged over tasks, with a 95% interval. Every task counts equally. Infrastructure failures are not in the denominator.">Agent success, % (95% interval)</th>
-            <th class="num" title="End-to-end success: passed ÷ all finalized trials per task, averaged over tasks. Infrastructure failures that survived every retry count as not successful.">End-to-end success, % (95% interval)</th>
-            <th title="Scored trials that passed, out of all scored trials">Trials passed</th>
-            <th title="Tasks the config passed in every trial (green) / in some trials (amber) / in none (red)">Tasks: always / sometimes / never</th>
-            <th class="num">Mean score</th><th class="num" title="Trials that infrastructure never let finish (after every retry). Excluded from agent success, counted as failures in end-to-end success.">Infra errors</th>
+            <SortTh :s="leaderSort.state" k="label">Config</SortTh>
+            <SortTh :s="leaderSort.state" k="agent" class="num" title="Agent success: passed ÷ scored trials per task, averaged over tasks, with a 95% interval. Every task counts equally. Infrastructure failures are not in the denominator.">Agent success, % (95% interval)</SortTh>
+            <SortTh :s="leaderSort.state" k="e2e" class="num" title="End-to-end success: passed ÷ all finalized trials per task, averaged over tasks. Infrastructure failures that survived every retry count as not successful.">End-to-end success, % (95% interval)</SortTh>
+            <SortTh :s="leaderSort.state" k="passed" title="Scored trials that passed, out of all scored trials">Trials passed</SortTh>
+            <SortTh :s="leaderSort.state" k="tasks" title="Tasks the config passed in every trial (green) / in some trials (amber) / in none (red). Sorts by tasks passed every time.">Tasks: always / sometimes / never</SortTh>
+            <SortTh :s="leaderSort.state" k="score" class="num">Mean score</SortTh><SortTh :s="leaderSort.state" k="errors" class="num" title="Trials that infrastructure never let finish (after every retry). Excluded from agent success, counted as failures in end-to-end success.">Infra errors</SortTh>
           </tr></thead>
           <tbody>
-            <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
+            <tr v-for="l in leaderSort.sorted.value" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.harness }} · {{ l.model }}</div></td>
               <td class="num">{{ ciText(l.pass_rate, pctv) }}<div class="hint">{{ l.success.agent.num }} / {{ l.success.agent.den }} scored</div></td>
               <td class="num">{{ ciText(l.system_pass_rate, pctv) }}<div class="hint">{{ l.success.system.num }} / {{ l.success.system.den }} finalized</div></td>
-              <td style="min-width: 150px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }}</MiniBar></td>
-              <td style="min-width: 190px"><StackBar :segments="[{ value: l.task_mix.always_pass, tone: 'good', label: 'always pass' }, { value: l.task_mix.mixed, tone: 'warn', label: 'sometimes' }, { value: l.task_mix.always_fail, tone: 'bad', label: 'never' }]" /><div class="hint" style="margin-top: 2px">of {{ l.n_tasks }} tasks</div></td>
+              <td style="min-width: 110px"><MiniBar :value="l.n_passed" :max="l.n_done"><b>{{ l.n_passed }}</b> / {{ l.n_done }}</MiniBar></td>
+              <td style="min-width: 150px"><StackBar :segments="[{ value: l.task_mix.always_pass, tone: 'good', label: 'always pass' }, { value: l.task_mix.mixed, tone: 'warn', label: 'sometimes' }, { value: l.task_mix.always_fail, tone: 'bad', label: 'never' }]" /><div class="hint" style="margin-top: 2px">of {{ l.n_tasks }} tasks</div></td>
               <td class="num">{{ l.mean_score ? l.mean_score.est.toFixed(3) : '–' }}</td>
               <td class="num" :class="{ bad: l.n_error > 0 }">{{ l.n_error }}<div v-if="l.n_error" class="hint">of {{ l.success.infra.den }} finalized</div><div v-if="l.success.attempts.retried_trials" class="hint">{{ l.success.attempts.retried_trials }} retried</div></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="hint">“Sometimes” tasks are the flaky ones: the same config passes on some trials and fails on others. Cost and speed are on their own tab.</div>
       <SuccessPanel :analysis="analysis" />
     </template>
 
@@ -171,9 +197,9 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     <template v-if="tab === 'cost' && analysis">
       <div class="card flush">
         <table>
-          <thead><tr><th>Config</th><th class="num">Agent cost (total)</th><th>$ / trial</th><th class="num">$ / pass</th><th>Latency mean</th><th class="num">p50</th><th class="num">p95</th><th>Tokens / trial</th><th>Steps / trial</th></tr></thead>
+          <thead><tr><SortTh :s="costSort.state" k="label">Config</SortTh><SortTh :s="costSort.state" k="total" class="num">Agent cost (total)</SortTh><SortTh :s="costSort.state" k="trial" class="num">$ / trial</SortTh><SortTh :s="costSort.state" k="pass" class="num">$ / pass</SortTh><SortTh :s="costSort.state" k="mean" class="num">Latency mean</SortTh><SortTh :s="costSort.state" k="p50" class="num">p50</SortTh><SortTh :s="costSort.state" k="p95" class="num">p95</SortTh><SortTh :s="costSort.state" k="tokens" class="num">Tokens / trial</SortTh><SortTh :s="costSort.state" k="steps" class="num">Steps / trial</SortTh></tr></thead>
           <tbody>
-            <tr v-for="l in analysis.leaderboard" :key="l.config_hash">
+            <tr v-for="l in costSort.sorted.value" :key="l.config_hash">
               <td><b>{{ l.label }}</b><div class="hint">{{ l.n_done }} scored trials</div></td>
               <td class="num">{{ usd(l.cost_total) }}</td>
               <td><MiniBar :value="l.cost_per_trial" :max="costCols.cost.max" :tone="tone(l.cost_per_trial, costCols.cost)">{{ usd(l.cost_per_trial) }}</MiniBar></td>
@@ -191,9 +217,9 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       <div class="card flush" v-if="analysis.comparisons.length">
         <div class="card-head"><select v-model="baseline" style="width: 260px"><option v-for="l in analysis.leaderboard" :key="l.config_hash" :value="l.config_hash">{{ l.label }}</option></select><span class="hint">Paired on the same tasks, with a 95% interval. Red = significantly more, green = significantly less.</span></div>
         <table>
-          <thead><tr><th>Config</th><th class="num">Cost / trial</th><th class="num">Latency / trial</th><th class="num">Tokens / trial</th><th class="num">Steps / trial</th></tr></thead>
+          <thead><tr><SortTh :s="resSort.state" k="label">Config</SortTh><SortTh :s="resSort.state" k="cost_usd" class="num" title="Sorts by the change versus the baseline">Cost / trial</SortTh><SortTh :s="resSort.state" k="latency_s" class="num">Latency / trial</SortTh><SortTh :s="resSort.state" k="tokens" class="num">Tokens / trial</SortTh><SortTh :s="resSort.state" k="steps" class="num">Steps / trial</SortTh></tr></thead>
           <tbody>
-            <tr v-for="c in analysis.comparisons" :key="c.candidate.hash">
+            <tr v-for="c in resSort.sorted.value" :key="c.candidate.hash">
               <td><b>{{ c.candidate.label }}</b></td>
               <td v-for="m in resCols" :key="m.k" class="num">
                 <template v-if="c.resources[m.k]">
@@ -228,9 +254,9 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="card flush">
           <div class="card-head"><h2>Failures by config</h2></div>
           <table>
-            <thead><tr><th>Config</th><th>Failed / scored</th><th>Causes</th></tr></thead>
+            <thead><tr><SortTh :s="diagConfigSort.state" k="label">Config</SortTh><SortTh :s="diagConfigSort.state" k="failed">Failed / scored</SortTh><th>Causes</th></tr></thead>
             <tbody>
-              <tr v-for="c in diag.configs" :key="c.config_hash">
+              <tr v-for="c in diagConfigSort.sorted.value" :key="c.config_hash">
                 <td><b>{{ c.label }}</b></td>
                 <td style="min-width: 150px"><MiniBar :value="c.n_failed" :max="c.n_scored" tone="bad"><b>{{ c.n_failed }}</b> / {{ c.n_scored }}</MiniBar></td>
                 <td style="min-width: 260px">
@@ -259,7 +285,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="card flush">
           <div class="card-head"><h2>Tasks with failures <span class="count">{{ diagTasks.length }}</span></h2><span class="hint">Click a task to see which trials failed and why.</span></div>
           <table>
-            <thead><tr><th>Task</th><th>Category</th><th v-for="c in diag.configs" :key="c.config_hash">{{ c.label }}</th></tr></thead>
+            <thead><tr><SortTh :s="diagTaskSort.state" k="task">Task</SortTh><SortTh :s="diagTaskSort.state" k="category">Category</SortTh><SortTh v-for="c in diag.configs" :key="c.config_hash" :s="diagTaskSort.state" :k="`cfg:${c.config_hash}`" title="Sorts by failed trials">{{ c.label }}</SortTh></tr></thead>
             <tbody>
               <template v-for="t in diagPager.slice.value" :key="t.task_id">
                 <tr class="click" @click="openTask = openTask === t.task_id ? null : t.task_id">
@@ -283,7 +309,6 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </template>
 
     <template v-if="tab === 'trials'">
-      <p class="lead">One row per run of one task by one config. Click a row to open the trial: what the agent did, step by step, and how it was graded.</p>
       <div class="card row">
         <label class="inline-select">Config<select v-model="f.config"><option value="">All</option><option v-for="c in exp.configs" :key="c.config_hash" :value="c.config_hash">{{ c.label }}</option></select></label>
         <label class="inline-select">Task<select v-model="f.task"><option value="">All</option><optgroup v-for="[cat, ids] in taskOptions" :key="cat" :label="cat"><option v-for="id in ids" :key="id" :value="id">{{ id }}</option></optgroup></select></label>
@@ -293,7 +318,7 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
       </div>
       <div class="card flush">
         <table>
-          <thead><tr><th>Task</th><th>Config</th><th class="num">Trial</th><th>Result</th><th>How it ended</th><th /></tr></thead>
+          <thead><tr><SortTh :s="trialSort.state" k="task">Task</SortTh><SortTh :s="trialSort.state" k="config">Config</SortTh><SortTh :s="trialSort.state" k="trial" class="num">Trial</SortTh><SortTh :s="trialSort.state" k="result">Result</SortTh><SortTh :s="trialSort.state" k="ended">How it ended</SortTh><th /></tr></thead>
           <tbody>
             <tr v-for="t in trialPager.slice.value" :key="t.id" class="click" @click="router.push(`/trials/${t.id}`)">
               <td class="nowrap"><b>{{ t.task_id }}</b></td><td>{{ t.config }}</td><td class="num">#{{ t.trial_index }}</td>

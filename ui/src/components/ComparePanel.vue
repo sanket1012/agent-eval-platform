@@ -11,6 +11,8 @@ import { usePager } from '../pager';
 import ForestPlot from './ForestPlot.vue';
 import IntervalBar from './IntervalBar.vue';
 import Pager from './Pager.vue';
+import SortTh from './SortTh.vue';
+import { useSort } from '../sort';
 import VerdictBadge from './VerdictBadge.vue';
 
 const props = defineProps<{ comparisons: Comparison[]; leaderboard: LeaderRow[]; reference: string; experimentId: string }>();
@@ -47,7 +49,22 @@ const matrix = computed<Row[]>(() => {
 });
 const rows = computed(() => matrix.value.filter((r) => !onlyDiff.value || r.differs));
 const nSame = computed(() => matrix.value.filter((r) => !r.differs).length);
-const pager = usePager(rows);
+// Click-to-sort. The reference row stays pinned on top of the two summary tables; only the compared configs reorder.
+const sumSort = useSort(() => summary.value, {
+  label: (r) => r.c.candidate.label, rate: (r) => r.s?.pass.b, change: (r) => r.s?.pass.delta.est, interval: (r) => (r.s ? r.s.pass.delta.hi - r.s.pass.delta.lo : null),
+  p: (r) => r.s?.pass.p_signflip, verdict: (r) => r.s?.pass.verdict, differ: (r) => r.s?.n_differing,
+});
+const sysSort = useSort(() => props.comparisons, {
+  label: (c) => c.candidate.label, rate: (c) => c.system?.b, change: (c) => c.system?.delta.est, interval: (c) => (c.system ? c.system.delta.hi - c.system.delta.lo : null),
+  p: (c) => c.system?.p_signflip, verdict: (c) => c.system?.verdict, differ: (c) => c.system?.n_differing,
+});
+const taskSort = useSort(() => rows.value, (k) => {
+  if (k === 'task') return (r) => r.task;
+  if (k === 'ref') return (r) => (r.ref.n ? r.ref.passes / r.ref.n : null);
+  if (k.startsWith('rate:')) return (r) => { const t = r.by[k.slice(5)]; return t && t.b.n ? t.b.passes / t.b.n : null; };
+  if (k.startsWith('delta:')) return (r) => r.by[k.slice(6)]?.delta;
+});
+const pager = usePager(taskSort.sorted);
 // Only a reliable per-task change (its own interval excludes 0) gets an arrow and a colour; anything else is a plain grey number.
 const reliable = (t: PerTask) => t.verdict === 'better' || t.verdict === 'worse';
 const changeText = (t: PerTask) => (t.verdict === 'better' ? '▲ ' : t.verdict === 'worse' ? '▼ ' : '') + (t.verdict === 'same' ? '0 pp' : pp(t.delta, 0));
@@ -74,12 +91,12 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
       </div>
       <div v-for="w in warnings" :key="w" class="alert warn">{{ w }}</div>
       <div style="overflow-x: auto"><table>
-        <thead><tr><th>Config</th><th class="num">Agent success, %</th><th class="num" title="Pass rate of this config minus the reference, in percentage points">Change, pp</th><th>95% interval, pp</th><th class="num" title="Paired sign-flip test">p</th><th>Verdict</th><th class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</th></tr></thead>
+        <thead><tr><SortTh :s="sumSort.state" k="label">Config</SortTh><SortTh :s="sumSort.state" k="rate" class="num">Agent success, %</SortTh><SortTh :s="sumSort.state" k="change" class="num" title="Pass rate of this config minus the reference, in percentage points">Change, pp</SortTh><SortTh :s="sumSort.state" k="interval" title="Sorts by interval width">95% interval, pp</SortTh><SortTh :s="sumSort.state" k="p" class="num" title="Paired sign-flip test">p</SortTh><SortTh :s="sumSort.state" k="verdict">Verdict</SortTh><SortTh :s="sumSort.state" k="differ" class="num" title="Tasks whose pass rate differs from the reference. Only these carry information about the difference.">Tasks differ</SortTh></tr></thead>
         <tbody>
           <tr>
             <td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pctv(refRate) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td>
           </tr>
-          <tr v-for="{ c, s } in summary" :key="c.candidate.hash">
+          <tr v-for="{ c, s } in sumSort.sorted.value" :key="c.candidate.hash">
             <td class="nowrap"><b>{{ c.candidate.label }}</b></td>
             <template v-if="s">
               <td class="num">{{ pctv(s.pass.b) }}</td>
@@ -100,10 +117,10 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
     <div class="card flush" v-if="comparisons.some((c) => c.system)">
       <div class="card-head"><h2>End-to-end success, every config against <span class="muted">{{ refLabel }}</span></h2><span class="hint">passed ÷ all finalized trials: an infrastructure failure that survived every retry counts as not successful. Same paired statistics as above, on the tasks both configs have a finalized trial for.</span></div>
       <div style="overflow-x: auto"><table>
-        <thead><tr><th>Config</th><th class="num">End-to-end success, %</th><th class="num">Change, pp</th><th>95% interval, pp</th><th class="num">p</th><th>Verdict</th><th class="num">Tasks that differ</th></tr></thead>
+        <thead><tr><SortTh :s="sysSort.state" k="label">Config</SortTh><SortTh :s="sysSort.state" k="rate" class="num">End-to-end success, %</SortTh><SortTh :s="sysSort.state" k="change" class="num">Change, pp</SortTh><SortTh :s="sysSort.state" k="interval" title="Sorts by interval width">95% interval, pp</SortTh><SortTh :s="sysSort.state" k="p" class="num">p</SortTh><SortTh :s="sysSort.state" k="verdict">Verdict</SortTh><SortTh :s="sysSort.state" k="differ" class="num">Tasks that differ</SortTh></tr></thead>
         <tbody>
           <tr><td class="nowrap"><b>{{ refLabel }}</b> <span class="chip">reference</span></td><td class="num">{{ pctv(comparisons.find((c) => c.system)?.system?.a ?? null) }}</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td><td class="muted">–</td><td class="num muted">–</td></tr>
-          <tr v-for="c in comparisons" :key="c.candidate.hash">
+          <tr v-for="c in sysSort.sorted.value" :key="c.candidate.hash">
             <td class="nowrap"><b>{{ c.candidate.label }}</b></td>
             <template v-if="c.system">
               <td class="num">{{ pctv(c.system.b) }}</td>
@@ -127,7 +144,7 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
       <div style="overflow-x: auto">
         <table>
           <thead>
-            <tr><th>Task</th><th class="num">{{ refLabel }}</th><template v-for="c in comparisons" :key="c.candidate.hash"><th class="num">{{ c.candidate.label }}</th><th class="num">Δ vs ref</th></template></tr>
+            <tr><SortTh :s="taskSort.state" k="task">Task</SortTh><SortTh :s="taskSort.state" k="ref" class="num">{{ refLabel }}</SortTh><template v-for="c in comparisons" :key="c.candidate.hash"><SortTh :s="taskSort.state" :k="`rate:${c.candidate.hash}`" class="num">{{ c.candidate.label }}</SortTh><SortTh :s="taskSort.state" :k="`delta:${c.candidate.hash}`" class="num">Δ vs ref</SortTh></template></tr>
           </thead>
           <tbody>
             <tr v-for="r in pager.slice.value" :key="r.task">

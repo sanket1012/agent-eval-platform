@@ -115,7 +115,7 @@ const judgeWhy = (d: Record<string, any>) => failureReason(judgeCriteria(d), d.f
         <div><span class="overline">Time</span><div class="v">{{ secs(u?.latency_s) }}</div></div>
         <div><span class="overline">Tokens in / out</span><div class="v">{{ compact(u?.input_tokens) }} / {{ compact(u?.output_tokens) }}</div></div>
         <div><span class="overline">Tool calls</span><div class="v">{{ nCalls }}<span v-if="nErr" class="bad"> ({{ nErr }} errors)</span></div></div>
-        <div><span class="overline">Task</span><div class="v" style="font-weight: 500">{{ t.task?.description || t.task_id }}</div></div>
+        <div class="task-row"><span class="overline">Task</span><div class="task-text">{{ t.task?.description || t.task_id }}</div></div>
       </div>
 
     <div class="card">

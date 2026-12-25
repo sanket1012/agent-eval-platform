@@ -4,6 +4,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import DesignFormula from '../components/DesignFormula.vue';
 import PageHeader from '../components/PageHeader.vue';
 import KpiTile from '../components/KpiTile.vue';
+import SortTh from '../components/SortTh.vue';
+import { useSort } from '../sort';
 import ProgressBar from '../components/ProgressBar.vue';
 import { dt, etaMinutes, expCode, expState, usd } from '../format';
 import { useExperiments } from '../live';
@@ -16,7 +18,10 @@ const eta = (r: ExperimentRow) => { const m = etaMinutes(r); return m == null ? 
 const stalled = (r: ExperimentRow) => expState(r).key === 'queued' && r.finished === 0 && Date.now() - new Date(r.created_at).getTime() > 60_000;
 const withErrors = computed(() => state.rows.filter((r) => r.errors > 0));
 const allFinished = computed(() => [...completed.value, ...cancelled.value].sort((a, b) => b.seq - a.seq));
-const finishedRows = computed(() => allFinished.value.slice(0, 10));
+const finSort = useSort(() => allFinished.value, {
+  id: (r) => r.seq, design: (r) => r.trials, errors: (r) => r.errors, spend: (r) => r.cost_usd, state: (r) => expState(r).label,
+});
+const finishedRows = computed(() => finSort.sorted.value.slice(0, 10));
 // Same tab pattern as the experiment page. Until the user picks one, open on In progress when something runs, else Finished.
 type Tab = 'progress' | 'finished' | 'attention';
 const route = useRoute();
@@ -71,7 +76,7 @@ watch(picked, (t) => { if (t) router.replace({ query: { ...route.query, tab: t }
   <template v-if="tab === 'finished'">
   <div class="card flush">
     <table>
-      <thead><tr><th>Experiment</th><th title="configs × tasks × trials">Design</th><th class="num">Infra errors</th><th class="num">Spend</th><th>State</th><th /></tr></thead>
+      <thead><tr><SortTh :s="finSort.state" k="id">Experiment</SortTh><SortTh :s="finSort.state" k="design" title="configs × tasks × trials; sorts by total trials">Design</SortTh><SortTh :s="finSort.state" k="errors" class="num">Infra errors</SortTh><SortTh :s="finSort.state" k="spend" class="num">Spend</SortTh><SortTh :s="finSort.state" k="state">State</SortTh><th /></tr></thead>
       <tbody>
         <tr v-for="r in finishedRows" :key="r.id">
           <td><RouterLink :to="`/experiments/${r.id}`"><b>{{ expCode(r.seq) }}</b></RouterLink> <span class="muted">{{ r.name }}</span><div class="hint">{{ dt(r.created_at) }}</div></td>

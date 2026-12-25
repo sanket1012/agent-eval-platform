@@ -20,9 +20,11 @@ const na = (m: unknown, why: string) => (m ? '' : why);
 
 // Bars: each row is scaled on its own (rates are 0..1; call shares are scaled to the largest config), and coloured green / blue / red
 // by where a config sits among the configs (all within 5 points of each other: nothing is called best or worst).
+// Exception: a lower-is-better rate of exactly 0% is always green.
 type Tone = 'good' | 'mid' | 'bad';
 const toneOf = (vals: (number | null | undefined)[], v: number | null | undefined, higherBetter: boolean): Tone => {
   const xs = vals.filter((x): x is number => x != null);
+  if (!higherBetter && v === 0) return 'good'; // nothing bad happened: green regardless of how the other configs did
   if (v == null || xs.length < 2) return 'mid';
   const min = Math.min(...xs), max = Math.max(...xs);
   if (max - min < 0.05) return 'mid';

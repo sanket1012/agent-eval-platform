@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue';
 import { api } from '../api';
 import DeleteBar from '../components/DeleteBar.vue';
 import PageHeader from '../components/PageHeader.vue';
+import SortTh from '../components/SortTh.vue';
+import { useSort } from '../sort';
 import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { RouterLink } from 'vue-router';
 import { dt, harnessName, modelParts, settingChips, shortHash } from '../format';
@@ -24,6 +26,11 @@ async function load() {
   if (!configs.value.length) creating.value = true;
 }
 onMounted(load);
+const sort = useSort(() => configs.value, {
+  name: (c) => c.name.toLowerCase(), version: (c) => c.version, created: (c) => c.created_at, harness: (c) => harnessName(c.spec.harness), model: (c) => c.spec.model,
+  memory: (c) => (settingChips(c.spec.settings).memory.tone === 'on' ? 1 : 0), skills: (c) => (settingChips(c.spec.settings).skills.tone === 'on' ? 1 : 0),
+  temp: (c) => Number(settingChips(c.spec.settings).temperature) || 0,
+});
 
 const settings = computed(() => {
   let extra: Record<string, unknown> = {};
@@ -86,9 +93,9 @@ async function create() {
     </div>
     <div class="card flush">
       <table class="compact">
-        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all" :checked="deletable.length > 0 && deletable.every(del.has)" :disabled="!deletable.length" @change="del.pickMany(deletable, ($event.target as HTMLInputElement).checked)" /></th><th>Config</th><th>Version</th><th>Created</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th></tr></thead>
+        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all" :checked="deletable.length > 0 && deletable.every(del.has)" :disabled="!deletable.length" @change="del.pickMany(deletable, ($event.target as HTMLInputElement).checked)" /></th><SortTh :s="sort.state" k="name">Config</SortTh><SortTh :s="sort.state" k="version">Version</SortTh><SortTh :s="sort.state" k="created">Created</SortTh><SortTh :s="sort.state" k="harness">Harness</SortTh><SortTh :s="sort.state" k="model">Model</SortTh><SortTh :s="sort.state" k="memory">Memory</SortTh><SortTh :s="sort.state" k="skills">Skills</SortTh><SortTh :s="sort.state" k="temp" class="num">Temp.</SortTh><th>Other</th></tr></thead>
         <tbody>
-          <tr v-for="c in configs" :key="c.hash">
+          <tr v-for="c in sort.sorted.value" :key="c.hash">
             <td v-if="del.selecting.value" class="nowrap"><input v-if="!c.used_by" type="checkbox" :checked="del.has(c.hash)" :aria-label="`Select ${c.name} v${c.version}`" @change="del.toggle(c.hash)" /><span v-else class="muted" :title="`Used by ${c.used_by} experiment${c.used_by === 1 ? '' : 's'}, so it cannot be deleted`">in use</span></td>
             <td class="nowrap"><b>{{ c.name }}</b><div class="hint mono" :title="c.hash">{{ shortHash(c.hash) }}</div></td>
             <td class="nowrap">v{{ c.version }}</td>

@@ -5,6 +5,8 @@ import { api } from '../api';
 import DeleteBar from '../components/DeleteBar.vue';
 import Pager from '../components/Pager.vue';
 import PageHeader from '../components/PageHeader.vue';
+import SortTh from '../components/SortTh.vue';
+import { useSort } from '../sort';
 import { deleteSummary, useDeleteMode } from '../deleteMode';
 import { dt, graderCounts } from '../format';
 import { usePager } from '../pager';
@@ -20,7 +22,10 @@ const { search, category, grader, shown, cats, graderTypes, countAll } = useTask
 
 const load = async () => { tasks.value = await api.tasks(); };
 onMounted(load);
-const pager = usePager(shown);
+const sort = useSort(() => shown.value, {
+  id: (t) => t.id, category: (t) => t.category, graders: (t) => t.graders.length, description: (t) => t.description, created: (t) => t.created_at,
+});
+const pager = usePager(sort.sorted);
 
 async function toggle(id: string) {
   if (open.value === id) { open.value = null; return; }
@@ -52,7 +57,7 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
 </script>
 
 <template>
-  <PageHeader title="Tasks" :caption="`${tasks.length} tasks`">
+  <PageHeader title="Tasks">
     <span v-if="msg" class="muted">{{ msg }}</span>
     <button class="btn" @click="sync">Sync from tasks/ folder</button>
     <button v-if="!del.selecting.value" class="btn danger" @click="del.start()">Delete</button>
@@ -64,11 +69,11 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
       <label class="inline-select">Search<input v-model="search" type="text" placeholder="task name or description" style="width: 260px" /></label>
       <label class="inline-select">Category<select v-model="category"><option value="">All ({{ countAll('category') }})</option><option v-for="[c, n] in cats" :key="c" :value="c">{{ c }} ({{ n }})</option></select></label>
       <label class="inline-select">Grader<select v-model="grader"><option value="">All ({{ countAll('grader') }})</option><option v-for="[g, n] in graderTypes" :key="g" :value="g">{{ g }} ({{ n }})</option></select></label>
-      <span class="spacer" /><span class="muted">{{ shown.length }} shown</span>
     </div>
     <div class="card flush">
+      <div class="task-scroll">
       <table>
-        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all on this page" :checked="pageKeys.length > 0 && pageKeys.every(del.has)" :disabled="!pageKeys.length" @change="del.pickMany(pageKeys, ($event.target as HTMLInputElement).checked)" /></th><th>Task</th><th>Category</th><th>Graders</th><th>Description</th><th>Created</th></tr></thead>
+        <thead><tr><th v-if="del.selecting.value" style="width: 44px"><input type="checkbox" aria-label="Select all on this page" :checked="pageKeys.length > 0 && pageKeys.every(del.has)" :disabled="!pageKeys.length" @change="del.pickMany(pageKeys, ($event.target as HTMLInputElement).checked)" /></th><SortTh :s="sort.state" k="id">Task</SortTh><SortTh :s="sort.state" k="category">Category</SortTh><SortTh :s="sort.state" k="graders" title="Number of graders">Graders</SortTh><SortTh :s="sort.state" k="description">Description</SortTh><SortTh :s="sort.state" k="created">Created</SortTh></tr></thead>
         <tbody>
           <template v-for="t in pager.slice.value" :key="t.id">
             <tr class="click" @click="toggle(t.id)">
@@ -94,7 +99,14 @@ const builtinText = (v: TaskRow['disable_builtin_tools']) => (v === 'all' ? 'all
           <tr v-if="!shown.length"><td :colspan="cols" class="muted" style="padding: 20px">No tasks match.</td></tr>
         </tbody>
       </table>
+      </div>
       <Pager v-model:page="pager.page.value" v-model:size="pager.size.value" :total="pager.total.value" />
     </div>
   </div>
 </template>
+
+<style scoped>
+/* The table scrolls inside the card, so the search row above and the pager below stay on screen. */
+.task-scroll { max-height: calc(100vh - 270px); min-height: 240px; overflow: auto; }
+.task-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel, #fff); }
+</style>

@@ -6,6 +6,8 @@ import PageHeader from '../components/PageHeader.vue';
 import Pager from '../components/Pager.vue';
 import { usePager } from '../pager';
 import ProgressBar from '../components/ProgressBar.vue';
+import SortTh from '../components/SortTh.vue';
+import { useSort } from '../sort';
 import { dt, expCode, expState, usd } from '../format';
 import { useExperiments } from '../live';
 
@@ -16,8 +18,11 @@ const filter = ref<F>('all');
 const kind = (r: (typeof state.rows)[number]): F => { const k = expState(r).key; return k === 'running' || k === 'queued' ? 'active' : k === 'completed' ? 'completed' : 'cancelled'; };
 const n = (f: F) => state.rows.filter((r) => f === 'all' || kind(r) === f).length;
 const rows = computed(() => state.rows.filter((r) => filter.value === 'all' || kind(r) === filter.value));
-const pager = usePager(rows);
-const LABEL: Record<F, string> = { all: 'All', active: 'In progress', completed: 'Completed', cancelled: 'Cancelled' };
+const sort = useSort(() => rows.value, {
+  id: (r) => r.seq, name: (r) => r.name.toLowerCase(), design: (r) => r.trials, progress: (r) => (r.trials ? r.finished / r.trials : 0),
+  state: (r) => expState(r).label, spend: (r) => r.cost_usd, created: (r) => r.created_at,
+});
+const pager = usePager(sort.sorted);
 </script>
 
 <template>
@@ -30,10 +35,9 @@ const LABEL: Record<F, string> = { all: 'All', active: 'In progress', completed:
     <MetricCard label="Completed" :value="n('completed')" icon="check" tone="success" :selected="filter === 'completed'" @select="filter = 'completed'" />
     <MetricCard label="Cancelled" :value="n('cancelled')" icon="x" tone="neutral" :selected="filter === 'cancelled'" @select="filter = 'cancelled'" />
   </div>
-  <div v-if="filter !== 'all'" class="row" style="margin-bottom: 16px"><span class="chip filter">Filtered: {{ LABEL[filter] }} ({{ rows.length }})<button aria-label="Clear filter" @click="filter = 'all'">×</button></span></div>
   <div class="card flush">
     <table>
-      <thead><tr><th>ID</th><th>Title</th><th title="configs × tasks × trials per task per config">Design</th><th style="width: 190px">Progress</th><th>State</th><th class="num">Spend</th><th>Created</th></tr></thead>
+      <thead><tr><SortTh :s="sort.state" k="id">ID</SortTh><SortTh :s="sort.state" k="name">Title</SortTh><SortTh :s="sort.state" k="design" title="configs × tasks × trials per task per config; sorts by total trials">Design</SortTh><SortTh :s="sort.state" k="progress" style="width: 190px">Progress</SortTh><SortTh :s="sort.state" k="state">State</SortTh><SortTh :s="sort.state" k="spend" class="num">Spend</SortTh><SortTh :s="sort.state" k="created">Created</SortTh></tr></thead>
       <tbody>
         <tr v-for="r in pager.slice.value" :key="r.id" class="click" @click="router.push(`/experiments/${r.id}`)">
           <td class="nowrap"><RouterLink :to="`/experiments/${r.id}`" @click.stop><b>{{ expCode(r.seq) }}</b></RouterLink></td>

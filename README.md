@@ -1,14 +1,40 @@
-# Agent Evals Platform
+<h1 align="center">Agent Evals Platform</h1>
 
-**Did changing an agent's harness, model or settings make it better, worse, or no different, and how sure are we?**
+<p align="center">
+  <b>Know whether a new harness, model or setting really made your agent better, worse, or no different, and how sure you can be.</b>
+</p>
+
+<p align="center">
+  <img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white" />
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="NestJS 10" src="https://img.shields.io/badge/NestJS-10-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
+  <img alt="Python" src="https://img.shields.io/badge/Python-workers-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker_Compose-one_command-2496ED?style=flat-square&logo=docker&logoColor=white" />
+  <img alt="750+ tests" src="https://img.shields.io/badge/tests-750%2B-2EA44F?style=flat-square" />
+  <br />
+  <img alt="Evaluates Hermes" src="https://img.shields.io/badge/Evaluates-Hermes_Agent-7C3AED?style=flat-square" />
+  <img alt="Evaluates OpenAI Agents SDK" src="https://img.shields.io/badge/Evaluates-OpenAI_Agents_SDK-111827?style=flat-square&logo=openai&logoColor=white" />
+  <img alt="Evaluates a minimal tool-calling loop" src="https://img.shields.io/badge/Evaluates-minimal_tool--calling_loop-6B7280?style=flat-square" />
+  <img alt="Models via OpenRouter and OpenAI-compatible APIs" src="https://img.shields.io/badge/Models-OpenRouter_%C2%B7_OpenAI--compatible-0EA5E9?style=flat-square" />
+</p>
+
+<p align="center">
+  <a href="#demo-video">Demo video</a> ·
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#what-it-evaluates">What it evaluates</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-ui">The UI</a> ·
+  <a href="#statistics-in-brief">Statistics</a> ·
+  <a href="#extending-it">Extending it</a> ·
+  <a href="#tests">Tests</a> ·
+  <a href="#documents">Documents</a>
+</p>
 
 This platform runs the same tasks under different *configs* (harness × model × settings), repeats every run because agents are not deterministic, grades each run with scripts, state checks, tool-trace checks or an LLM judge whose reliability was measured, and compares configs with confidence intervals and paired tests. Cost, latency and tokens are shown next to quality, never merged into it, and every trial's full trajectory can be opened and read.
 
 > **Headline result** (a real experiment, [docs/EXPERIMENT.md](docs/EXPERIMENT.md)): with the model held fixed (Claude Haiku 5.5), turning on Hermes memory + skills raised the pass rate from 72% to 99% (**+26.9 pp, 95% CI +10 to +44, p = 0.008**), entirely on the 8 tasks that need cross-session information, at +43% tokens and no significant dollar cost. Hermes against a plain tool-calling loop: identical on all 29 tasks, at 3× the tokens and about the same dollars. The first run was found to be contaminated (an agent read a skill file its config had disabled); it was fixed and rerun, and both runs are kept and described.
-
-## Contents
-
-[Demo video](#demo-video) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [What it evaluates](#what-it-evaluates) · [Quick start](#quick-start) · [The UI](#the-ui) · [Statistics in brief](#statistics-in-brief) · [Extending it](#extending-it) · [Tests](#tests) · [Repository map](#repository-map) · [Documents](#documents)
 
 ## Demo video
 
