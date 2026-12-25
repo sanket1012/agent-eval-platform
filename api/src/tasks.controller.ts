@@ -22,17 +22,19 @@ export class TasksController {
     return addTaskYaml(this.db, body.yaml, { tools: body.tools, disable_builtin_tools: body.disable_builtin_tools });
   }
 
-  /** Latest version of each task. */
+  /** Latest version of each task, newest first (a task just added or edited is at the top). */
   @Get('tasks')
   tasks() {
-    return this.db.q(`SELECT DISTINCT ON (task_id) task_id AS id, hash, spec->>'category' AS category, spec->>'description' AS description,
-                        spec->>'difficulty' AS difficulty, spec->'tags' AS tags,
-                        (SELECT coalesce(jsonb_agg(g->>'type'), '[]'::jsonb) FROM jsonb_array_elements(spec->'graders') g) AS graders,
-                        jsonb_array_length(coalesce(spec->'phases','[]'::jsonb)) AS n_phases,
-                        jsonb_array_length(coalesce(spec->'tools','[]'::jsonb)) AS n_tools,
-                        (SELECT coalesce(jsonb_agg(t->>'name'), '[]'::jsonb) FROM jsonb_array_elements(coalesce(spec->'tools','[]'::jsonb)) t) AS tool_names,
-                        spec->'disable_builtin_tools' AS disable_builtin_tools, created_at
-                      FROM task_versions ORDER BY task_id, created_at DESC`);
+    return this.db.q(`SELECT * FROM (
+                        SELECT DISTINCT ON (task_id) task_id AS id, hash, spec->>'category' AS category, spec->>'description' AS description,
+                          spec->>'difficulty' AS difficulty, spec->'tags' AS tags,
+                          (SELECT coalesce(jsonb_agg(g->>'type'), '[]'::jsonb) FROM jsonb_array_elements(spec->'graders') g) AS graders,
+                          jsonb_array_length(coalesce(spec->'phases','[]'::jsonb)) AS n_phases,
+                          jsonb_array_length(coalesce(spec->'tools','[]'::jsonb)) AS n_tools,
+                          (SELECT coalesce(jsonb_agg(t->>'name'), '[]'::jsonb) FROM jsonb_array_elements(coalesce(spec->'tools','[]'::jsonb)) t) AS tool_names,
+                          spec->'disable_builtin_tools' AS disable_builtin_tools, created_at
+                        FROM task_versions ORDER BY task_id, created_at DESC
+                      ) latest ORDER BY created_at DESC, id`);
   }
 
   /** The latest version split the way the edit form wants it: YAML for the plain fields, structured data for the mock tools. */

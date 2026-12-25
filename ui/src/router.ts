@@ -11,6 +11,8 @@ export const router = createRouter({
     { path: '/trials/:id', name: 'trial', component: () => import('./views/TrialView.vue'), props: true },
     { path: '/configs', name: 'configs', component: () => import('./views/ConfigsView.vue') },
     { path: '/tasks', name: 'tasks', component: () => import('./views/TasksView.vue') },
+    { path: '/tasks/new', name: 'task-new', component: () => import('./views/TaskEditorView.vue') },
+    { path: '/tasks/:id/edit', name: 'task-edit', component: () => import('./views/TaskEditorView.vue'), props: true },
   ],
   scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? { el: to.hash, top: 70 } : { top: 0 }),
 });

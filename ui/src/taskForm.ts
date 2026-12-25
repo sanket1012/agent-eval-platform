@@ -1,0 +1,217 @@
+/**
+ * The "Add task" form's state <-> the task spec (and its YAML). Kept free of Vue so it can be unit-tested.
+ * The form is the single source of truth: the YAML on the right is generated from it and is exactly what gets saved.
+ * The API validates again; this only gives quick, readable feedback and says which required keys are still missing.
+ */
+import { dump } from 'js-yaml';
+import { toolsFromSpec, toolsToSpec, builtinFromSpec, builtinToSpec, type BuiltinForm, type ToolForm } from './toolForm';
+
+export type FieldKind = 'text' | 'textarea' | 'number' | 'bool' | 'json' | 'list' | 'criteria' | 'files' | 'select';
+export interface FieldDef {
+  key: string; label: string; kind: FieldKind;
+  required?: boolean;           // must be filled
+  alwaysEmit?: boolean;         // the key is written even when empty (the worker reads it unconditionally)
+  default?: boolean | string;   // value the platform assumes when the key is left out (bools: only written when different)
+  hint?: string; placeholder?: string; options?: string[];
+}
+export interface GraderDef { type: string; label: string; blurb: string; fields: FieldDef[]; oneOf?: string[] }
+
+export interface Criterion { id: string; text: string }
+export interface FileRow { path: string; content: string }
+export type FieldValue = string | boolean | Criterion[] | FileRow[];
+
+const path = (hint = 'Relative to the agent workspace, for example answer.txt'): FieldDef => ({ key: 'path', label: 'File path', kind: 'text', required: true, placeholder: 'answer.txt', hint });
+const normalize: FieldDef = { key: 'normalize', label: 'Ignore case and extra whitespace', kind: 'bool', default: true };
+
+export const GRADER_DEFS: GraderDef[] = [
+  { type: 'exact_match', label: 'exact_match', blurb: 'The final reply equals an expected string.', fields: [
+    { key: 'expected', label: 'Expected reply', kind: 'text', required: true }, normalize,
+    { key: 'contains', label: 'Also accept a longer reply that contains the expected value as a whole word', kind: 'bool', default: false }] },
+  { type: 'file_equals', label: 'file_equals', blurb: 'A file in the workspace has exactly this content.', fields: [
+    path(), { key: 'expected', label: 'Expected content', kind: 'textarea', required: true }, normalize] },
+  { type: 'file_contains', label: 'file_contains', blurb: 'A file matches a regular expression or contains some text.', oneOf: ['regex', 'text'], fields: [
+    path(), { key: 'regex', label: 'Regular expression', kind: 'text', placeholder: '\\b42\\b', hint: 'Give a regex or a plain text, one of the two' },
+    { key: 'text', label: 'Plain text', kind: 'text' }, { key: 'negate', label: 'Must NOT contain it', kind: 'bool', default: false }] },
+  { type: 'file_exists', label: 'file_exists', blurb: 'A file exists (or must not exist).', fields: [
+    path(), { key: 'exists', label: 'File must exist', kind: 'bool', default: true }] },
+  { type: 'json_equals', label: 'json_equals', blurb: 'A JSON file equals the expected JSON.', fields: [
+    path('A JSON file, for example result.json'), { key: 'expected', label: 'Expected JSON', kind: 'json', required: true, placeholder: '{"total": 42}' },
+    { key: 'subset', label: 'Extra keys in the file are fine', kind: 'bool', default: false }] },
+  { type: 'text_stats', label: 'text_stats', blurb: 'Length limits on a file or on the final reply.', fields: [
+    { key: 'path', label: 'File path', kind: 'text', hint: 'Leave empty to check the final reply' },
+    { key: 'min_words', label: 'Min words', kind: 'number' }, { key: 'max_words', label: 'Max words', kind: 'number' }, { key: 'max_lines', label: 'Max lines', kind: 'number' }] },
+  { type: 'pytest', label: 'pytest', blurb: 'Hidden tests, added after the agent finishes and run on a copy of its workspace.', fields: [
+    { key: 'files', label: 'Hidden test files', kind: 'files', alwaysEmit: true, hint: 'The agent never sees these. Leave empty to run only the project\'s own tests (name them under pytest arguments)' },
+    { key: 'args', label: 'Extra pytest arguments', kind: 'list', hint: 'One per line, optional' },
+    { key: 'timeout_s', label: 'Timeout (s)', kind: 'number', placeholder: '60' }] },
+  { type: 'llm_judge', label: 'llm_judge', blurb: 'A second model checks a rubric of yes/no criteria.', fields: [
+    { key: 'source', label: 'What to judge', kind: 'text', default: 'final_response', placeholder: 'final_response', hint: 'final_response, or file:<path> for a workspace file' },
+    { key: 'criteria', label: 'Criteria', kind: 'criteria', required: true, hint: 'Each one is met or not met; write it so a stranger could check it' },
+    { key: 'material_files', label: 'Task files the judge may read', kind: 'list', hint: 'One file name per line, optional' },
+    { key: 'pass_threshold', label: 'Pass threshold (share of criteria met)', kind: 'number', placeholder: '1' }] },
+  { type: 'tool_trace', label: 'tool_trace', blurb: 'Checks which mock tools were called, with which arguments and in which order.', oneOf: ['steps', 'trajectories'], fields: [
+    { key: 'scope', label: 'Which calls count', kind: 'select', options: ['mock', 'all'], default: 'mock', hint: 'mock = only this task\'s mock tools' },
+    { key: 'steps', label: 'Expected steps (JSON list)', kind: 'json', placeholder: '[{"tool": "lookup_order", "args": {"order_id": "A-100"}}]', hint: 'One trajectory. Give steps or trajectories' },
+    { key: 'trajectories', label: 'Alternative trajectories (JSON list)', kind: 'json', placeholder: '[{"name": "a", "steps": [...]}, {"name": "b", "steps": [...]}]', hint: 'Several valid ways; the best match is used' },
+    { key: 'forbid', label: 'Forbidden tools (JSON list)', kind: 'json', placeholder: '["cancel_order"]' },
+    { key: 'max_extra_calls', label: 'Max unnecessary calls', kind: 'number' }, { key: 'max_invalid_calls', label: 'Max invalid calls', kind: 'number' }] },
+];
+export const CUSTOM = 'other';
+export const graderDef = (type: string) => GRADER_DEFS.find((d) => d.type === type);
+
+/** `explicit` = keys the loaded spec spelled out even though they equal the default; they are written back so an unchanged edit keeps its hash. */
+export interface GraderForm { type: string; customType: string; values: Record<string, FieldValue>; weight: string; required: boolean; extra: string; explicit: string[] }
+export interface TaskForm {
+  id: string; category: string; description: string; difficulty: '' | 'easy' | 'medium' | 'hard'; tags: string;
+  promptMode: 'prompt' | 'phases'; prompt: string; phases: string[];
+  files: FileRow[]; graders: GraderForm[]; maxSteps: string; timeoutS: string;
+  tools: ToolForm[]; builtin: BuiltinForm;
+}
+
+const emptyValue = (f: FieldDef): FieldValue =>
+  f.kind === 'bool' ? !!f.default : f.kind === 'criteria' ? [{ id: '', text: '' }] : f.kind === 'files' ? [{ path: '', content: '' }] : f.kind === 'select' ? String(f.default ?? '') : '';
+export function emptyGrader(type = 'exact_match'): GraderForm {
+  const d = graderDef(type);
+  return { type, customType: '', values: Object.fromEntries((d?.fields ?? []).map((f) => [f.key, emptyValue(f)])), weight: '', required: true, extra: '', explicit: [] };
+}
+export const emptyTask = (): TaskForm => ({
+  id: '', category: '', description: '', difficulty: '', tags: '', promptMode: 'prompt', prompt: '', phases: [''],
+  files: [], graders: [emptyGrader()], maxSteps: '', timeoutS: '', tools: [], builtin: { mode: 'keep', some: [] },
+});
+/** Switching the grader type keeps the shared scoring fields but starts the type's own fields from scratch. */
+export function changeGraderType(g: GraderForm, type: string) { Object.assign(g, emptyGrader(type), { weight: g.weight, required: g.required, explicit: [] }); }
+
+// ---------- form -> spec ----------
+const num = (s: string, what: string, errors: string[], { int = false, min = 0 } = {}): number | undefined => {
+  if (!s.trim()) return undefined;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < min || (int && !Number.isInteger(n))) { errors.push(`${what}: enter ${int ? 'a whole number' : 'a number'} of ${min} or more`); return undefined; }
+  return n;
+};
+function json(s: string, what: string, errors: string[]): unknown {
+  try { return JSON.parse(s); } catch { errors.push(`${what} is not valid JSON`); return undefined; }
+}
+const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+const filled = (v: FieldValue | undefined) => (typeof v === 'string' ? v.trim() !== '' : Array.isArray(v) ? v.some((r) => ('text' in r ? r.text.trim() : r.path.trim() || r.content.trim())) : !!v);
+
+function graderToSpec(g: GraderForm, n: number, errors: string[]): Record<string, unknown> {
+  const label = `Grader ${n}`;
+  const out: Record<string, unknown> = {};
+  const def = graderDef(g.type);
+  const type = g.type === CUSTOM ? g.customType.trim() : g.type;
+  if (!type) errors.push(`${label}: choose a type`);
+  out.type = type;
+  for (const f of def?.fields ?? []) {
+    const v = g.values[f.key];
+    const where = `${label} (${type}): ${f.label}`;
+    if (f.required && !filled(v)) { errors.push(`${where} is required`); continue; }
+    const keep = g.explicit.includes(f.key);        // defaults are left out unless the loaded spec had them
+    if (f.kind === 'bool') { if (v !== !!f.default || keep) out[f.key] = v; continue; }
+    if (!filled(v)) { if (f.alwaysEmit) out[f.key] = f.kind === 'files' ? {} : ''; continue; }
+    if (f.kind === 'number') { const x = num(v as string, where, errors); if (x !== undefined) out[f.key] = x; }
+    else if (f.kind === 'json') { const x = json(v as string, where, errors); if (x !== undefined) out[f.key] = x; }
+    else if (f.kind === 'list') out[f.key] = lines(v as string);
+    else if (f.kind === 'criteria') {
+      const rows = (v as Criterion[]).filter((c) => c.text.trim());
+      const ids = rows.map((c) => c.id.trim()).filter(Boolean);
+      if (new Set(ids).size !== ids.length) errors.push(`${where}: ids must be different`);
+      out[f.key] = rows.map((c) => (c.id.trim() ? { id: c.id.trim(), text: c.text.trim() } : c.text.trim()));
+    } else if (f.kind === 'files') {
+      const rows = (v as FileRow[]).filter((r) => r.path.trim() || r.content.trim());
+      if (rows.some((r) => !r.path.trim())) errors.push(`${where}: every file needs a name`);
+      out[f.key] = Object.fromEntries(rows.map((r) => [r.path.trim(), r.content]));
+    } else if (f.kind === 'select' || f.kind === 'text') { if (String(v).trim() !== String(f.default ?? '') || keep) out[f.key] = String(v); }
+    else out[f.key] = v;
+  }
+  if (def?.oneOf && !def.oneOf.some((k) => k in out)) errors.push(`${label} (${type}): give ${def.oneOf.join(' or ')}`);
+  if (g.weight.trim()) { const w = num(g.weight, `${label}: weight`, errors); if (w !== undefined && (w !== 1 || g.explicit.includes('weight'))) out.weight = w; }
+  if (!g.required || g.explicit.includes('required')) out.required = g.required;
+  if (g.extra.trim()) {
+    const x = json(g.extra, `${label}: other settings`, errors);
+    if (x && typeof x === 'object' && !Array.isArray(x)) Object.assign(out, x);
+    else if (x !== undefined) errors.push(`${label}: other settings must be a JSON object`);
+  }
+  return out;
+}
+
+/**
+ * Required keys are always present in the output (empty when not filled in yet) so the YAML shows where they go;
+ * `errors` lists everything that still blocks saving.
+ */
+export function taskToSpec(f: TaskForm): { spec: Record<string, unknown>; errors: string[] } {
+  const errors: string[] = [];
+  const spec: Record<string, unknown> = {};
+  const id = f.id.trim();
+  if (!id) errors.push('id is required'); else if (!/^[a-z0-9][a-z0-9._-]*$/i.test(id)) errors.push('id: use letters, digits, . _ - and start with a letter or digit');
+  spec.id = id;
+  if (f.category.trim()) spec.category = f.category.trim();
+  if (f.description.trim()) spec.description = f.description;
+  if (f.difficulty) spec.difficulty = f.difficulty;
+  const tags = f.tags.split(',').map((t) => t.trim()).filter(Boolean);
+  if (tags.length) spec.tags = tags;
+  if (f.promptMode === 'prompt') {
+    if (!f.prompt.trim()) errors.push('prompt is required (or switch to phases)');
+    spec.prompt = f.prompt;
+  } else {
+    const ph = f.phases.filter((p) => p.trim());
+    if (!ph.length) errors.push('phases: add at least one phase');
+    spec.phases = ph;
+  }
+  const files = f.files.filter((r) => r.path.trim() || r.content.trim());
+  if (files.some((r) => !r.path.trim())) errors.push('Workspace files: every file needs a name');
+  if (files.length) spec.files = Object.fromEntries(files.map((r) => [r.path.trim(), r.content]));
+  spec.graders = f.graders.map((g, i) => graderToSpec(g, i + 1, errors));
+  if (!f.graders.length) errors.push('graders: add at least one grader');
+  const limits: Record<string, number> = {};
+  const ms = num(f.maxSteps, 'Max steps', errors, { int: true, min: 1 }); if (ms !== undefined) limits.max_steps = ms;
+  const ts = num(f.timeoutS, 'Timeout', errors, { int: true, min: 1 }); if (ts !== undefined) limits.timeout_s = ts;
+  if (Object.keys(limits).length) spec.limits = limits;
+  const t = toolsToSpec(f.tools);
+  errors.push(...t.errors);
+  if (t.tools.length) spec.tools = t.tools;
+  const b = builtinToSpec(f.builtin);
+  if (b !== null && !(Array.isArray(b) && !b.length)) spec.disable_builtin_tools = b;
+  return { spec, errors };
+}
+
+export const specToYaml = (spec: Record<string, unknown>): string => dump(spec, { lineWidth: 100, noRefs: true, quotingType: '"' });
+
+// ---------- spec -> form (Edit) ----------
+const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
+function graderFromSpec(s: Record<string, any>): GraderForm {
+  const def = graderDef(s.type);
+  const g = emptyGrader(def ? s.type : CUSTOM);
+  if (!def) g.customType = String(s.type ?? '');
+  const used = new Set(['type', 'weight', 'required']);
+  for (const f of def?.fields ?? []) {
+    used.add(f.key);
+    const v = s[f.key];
+    if (v === undefined) continue;
+    if (v === f.default) g.explicit.push(f.key);
+    g.values[f.key] =
+      f.kind === 'bool' ? !!v
+      : f.kind === 'number' ? String(v)
+      : f.kind === 'json' ? JSON.stringify(v, null, 2)
+      : f.kind === 'list' ? (Array.isArray(v) ? v : [v]).join('\n')
+      : f.kind === 'criteria' ? (v as any[]).map((c) => (typeof c === 'string' ? { id: '', text: c } : { id: String(c.id ?? ''), text: String(c.text ?? '') }))
+      : f.kind === 'files' ? Object.entries(v as Record<string, string>).map(([path, content]) => ({ path, content }))
+      : asText(v);
+  }
+  if (s.weight !== undefined) { g.weight = String(s.weight); if (s.weight === 1) g.explicit.push('weight'); }
+  if (s.required !== undefined) { g.required = !!s.required; if (s.required === true) g.explicit.push('required'); }
+  const rest = Object.fromEntries(Object.entries(s).filter(([k]) => !used.has(k)));
+  if (Object.keys(rest).length) g.extra = JSON.stringify(rest, null, 2);
+  return g;
+}
+export function taskFromSpec(s: Record<string, any>): TaskForm {
+  const f = emptyTask();
+  f.id = s.id ?? ''; f.category = s.category ?? ''; f.description = s.description ?? ''; f.difficulty = s.difficulty ?? '';
+  f.tags = (s.tags ?? []).join(', ');
+  if (s.phases?.length) { f.promptMode = 'phases'; f.phases = [...s.phases]; } else f.prompt = s.prompt ?? '';
+  f.files = Object.entries((s.files ?? {}) as Record<string, string>).map(([path, content]) => ({ path, content }));
+  f.graders = (s.graders ?? []).map(graderFromSpec);
+  f.maxSteps = s.limits?.max_steps != null ? String(s.limits.max_steps) : '';
+  f.timeoutS = s.limits?.timeout_s != null ? String(s.limits.timeout_s) : '';
+  f.tools = toolsFromSpec(s.tools); f.builtin = builtinFromSpec(s.disable_builtin_tools);
+  return f;
+}

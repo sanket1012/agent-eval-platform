@@ -17,6 +17,7 @@ export class ConfigsController {
   @Post('configs')
   create(@Body() body: unknown) { return upsertConfig(this.db, this.catalog, body); }
 
+  /** Newest first, so a config just created is at the top. */
   @Get('configs')
-  list() { return this.db.q('SELECT hash, name, version, spec, created_at FROM config_versions ORDER BY name, version'); }
+  list() { return this.db.q('SELECT hash, name, version, spec, created_at FROM config_versions ORDER BY created_at DESC, name, version DESC'); }
 }

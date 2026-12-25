@@ -77,6 +77,10 @@ run('API (real Postgres)', () => {
     expect(c2.body.version).toBe(2);
     expect(c2.body.hash).not.toBe(c1.body.hash);
     await request(http).post('/configs').send({ name: 'x', harness: 'minimal', model: 'no/such' }).expect(400);
+    // The list is newest first, so what was just created is at the top (not alphabetical).
+    const listed = (await request(http).get('/configs').expect(200)).body as any[];
+    expect(listed.slice(0, 2).map((c) => [c.name, c.version])).toEqual([[name, 2], [name, 1]]);
+    expect(listed[0].created_at).toBeTruthy();
 
     const tasks = (await request(http).get('/tasks')).body.filter((t: any) => t.id.endsWith(`-${uniq}`));
     const e = await request(http).post('/experiments').send({ name: 'e2e', n_trials: 3, configs: [c1.body.hash, c2.body.hash], tasks: tasks.map((t: any) => t.id) }).expect(201);
@@ -151,7 +155,11 @@ run('API (real Postgres)', () => {
     const changed = await request(http).post('/tasks').send({ yaml: yaml.replace('write 7', 'write seven') }).expect(201);
     expect(changed.body.new).toBe(true);
     expect(changed.body.hash).not.toBe(first.body.hash);
-    expect((await request(http).get('/tasks')).body.some((t: any) => t.id === `ui-added-${uniq}`)).toBe(true);
+    const list = (await request(http).get('/tasks')).body as any[];
+    expect(list.some((t) => t.id === `ui-added-${uniq}`)).toBe(true);
+    expect(list[0].id).toBe(`ui-added-${uniq}`);      // newest first: the task just saved is at the top
+    const times = list.map((t) => +new Date(t.created_at));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
     const bad = await request(http).post('/tasks').send({ yaml: 'id: x\n' }).expect(400);
     expect(JSON.stringify(bad.body)).toMatch(/graders|prompt/);
     await request(http).post('/tasks').send({ yaml: 'a: [unclosed' }).expect(400);
