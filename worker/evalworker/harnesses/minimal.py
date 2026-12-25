@@ -68,7 +68,8 @@ class MinimalHarness(HarnessAdapter):
         box = ctx.toolbox()     # task-level mock tools (and their state), shared by every phase of the trial
         client = OpenAI(base_url=ctx.model.base_url, api_key=ctx.model.api_key or "none", max_retries=2, timeout=120)
         system = self._system_prompt(ctx, tools)
-        messages: list[dict[str, Any]] = [{"role": "system", "content": system}, {"role": "user", "content": ctx.prompt}]
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system}, *ctx.history, {"role": "user", "content": ctx.prompt}]
+        n_before = 1 + len(ctx.history)       # system message + the earlier phases of a shared session: not part of THIS phase's trace
         usage, timings = Usage(), {}
         token_budget = cfg.get("max_total_tokens")
         t_start, final, exit_reason = time.time(), "", "step_limit"
@@ -92,12 +93,12 @@ class MinimalHarness(HarnessAdapter):
                 if time.time() - t_start >= ctx.deadline_s - 2:
                     # The call ran into the wall-clock budget. Slowness counts against the agent+config
                     # (documented trade-off: a hung provider is indistinguishable from a slow model here).
-                    return HarnessResult(messages[1:], final, usage, "timeout", tool_timings=timings,
+                    return HarnessResult(messages[n_before:], final, usage, "timeout", tool_timings=timings,
                                          meta={"system_prompt": system, "tools": tools, "mock_tools": box.names})
                 infra = classify_exception(exc)
                 if infra:
                     raise infra from exc
-                return HarnessResult(messages[1:], final, usage, "agent_error", error=f"{type(exc).__name__}: {exc}", tool_timings=timings)
+                return HarnessResult(messages[n_before:], final, usage, "agent_error", error=f"{type(exc).__name__}: {exc}", tool_timings=timings)
             usage.api_calls += 1
             usage.latency_s += time.time() - t0
             if resp.usage:
@@ -122,7 +123,7 @@ class MinimalHarness(HarnessAdapter):
                 timings[tc.id]["end"] = time.time()
                 messages.append({"role": "tool", "tool_call_id": tc.id, "name": tc.function.name, "content": result})
 
-        return HarnessResult(messages[1:], final, usage, exit_reason, tool_timings=timings,
+        return HarnessResult(messages[n_before:], final, usage, exit_reason, tool_timings=timings,
                              meta={"system_prompt": system, "tools": tools, "mock_tools": box.names})
 
     # ---- helpers -------------------------------------------------------------------------------------------

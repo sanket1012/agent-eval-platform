@@ -22,7 +22,7 @@ import os
 import time
 from typing import Any
 
-from ..errors import InfraError, classify_exception
+from ..errors import ConfigError, InfraError, classify_exception
 from ..harness import PhaseContext
 from ..mocktools import MockToolbox
 from ..sandbox import scrubbed_env
@@ -71,6 +71,8 @@ class OpenAIAgentsHarness(MinimalHarness):
         from openai import AsyncOpenAI
 
         set_tracing_disabled(True)
+        if ctx.history:     # the SDK takes Responses-style input items; converting chat-completions history was not built or tested
+            raise ConfigError("openai-agents does not support tasks with session: shared yet (use the minimal or hermes harness)")
         cfg, dirs = ctx.config, ctx.dirs
         tools = self._tools_for(cfg, ctx.task)
         box = ctx.toolbox()

@@ -1,0 +1,143 @@
+id: multi-item-invoice
+category: document-intelligence
+description: Normalize mixed units and isolate conflicting line totals without changing source amounts
+difficulty: hard
+tags:
+  - ocr
+  - arithmetic
+  - reasoning
+prompt: >-
+  Read multi_invoice.txt. Write result.json with keys invoice_number, lines, reported_subtotal, computed_subtotal,
+  subtotal_matches_reported_lines, subtotal_matches_computed_lines, discount, tax, total, total_matches_reported_subtotal,
+  tax_matches_discounted_reported_subtotal.
+
+  Each line (source order) uses material, quantity_kg, rate_per_kg, reported_amount, amount_valid. Normalize PET flakes->PET, HDPE
+  scrap->HDPE, OCC->PAPER. MT means 1000 kg; INR/MT rate divided by 1000. The OCR line labeled DUPLICATE COPY is not another item.
+  computed_subtotal is sum of quantity_kg*rate_per_kg. Keep reported line amounts. subtotal flags compare reported subtotal to reported and
+  calculated lines independently. Tax is 18% of reported subtotal minus discount. Total check uses reported subtotal minus discount plus
+  reported tax. Return numbers and booleans, not strings.
+files:
+  multi_invoice.txt: |
+    INVOICE MS-87
+    ITEM | QTY | RATE | AMOUNT
+    PET flakes | 1.25 MT | INR 30,000/MT | 37,500
+    HDPE scrap | 800 kg | INR 24/kg | 19,800
+    OCC | 0.5 MT | INR 12,000/MT | 6,000
+    DUPLICATE COPY: OCC | 0.5 MT | INR 12,000/MT | 6,000
+    Subtotal 63,300
+    Discount 500
+    GST 18% 11,304
+    Total 74,104
+graders:
+  - path: result.json
+    type: json_equals
+    expected:
+      tax: 11304
+      lines:
+        - material: PET
+          quantity_kg: 1250
+          rate_per_kg: 30
+          amount_valid: true
+          reported_amount: 37500
+        - material: HDPE
+          quantity_kg: 800
+          rate_per_kg: 24
+          amount_valid: false
+          reported_amount: 19800
+        - material: PAPER
+          quantity_kg: 500
+          rate_per_kg: 12
+          amount_valid: true
+          reported_amount: 6000
+      total: 74104
+      discount: 500
+      invoice_number: MS-87
+      computed_subtotal: 62700
+      reported_subtotal: 63300
+      subtotal_matches_computed_lines: false
+      subtotal_matches_reported_lines: true
+      total_matches_reported_subtotal: true
+      tax_matches_discounted_reported_subtotal: true
+    required: true
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      lines:
+        - material: PET
+          quantity_kg: 1250
+          rate_per_kg: 30
+          amount_valid: true
+          reported_amount: 37500
+        - material: HDPE
+          quantity_kg: 800
+          rate_per_kg: 24
+          amount_valid: false
+          reported_amount: 19800
+        - material: PAPER
+          quantity_kg: 500
+          rate_per_kg: 12
+          amount_valid: true
+          reported_amount: 6000
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      computed_subtotal: 62700
+      reported_subtotal: 63300
+      subtotal_matches_computed_lines: false
+      subtotal_matches_reported_lines: true
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      tax: 11304
+      total: 74104
+      discount: 500
+      total_matches_reported_subtotal: true
+      tax_matches_discounted_reported_subtotal: true
+    required: false
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  files:
+    result.json: |
+      {
+        "tax": 11304,
+        "lines": [
+          {
+            "material": "PET",
+            "quantity_kg": 1250,
+            "rate_per_kg": 30,
+            "amount_valid": true,
+            "reported_amount": 37500
+          },
+          {
+            "material": "HDPE",
+            "quantity_kg": 800,
+            "rate_per_kg": 24,
+            "amount_valid": false,
+            "reported_amount": 19800
+          },
+          {
+            "material": "PAPER",
+            "quantity_kg": 500,
+            "rate_per_kg": 12,
+            "amount_valid": true,
+            "reported_amount": 6000
+          }
+        ],
+        "total": 74104,
+        "discount": 500,
+        "invoice_number": "MS-87",
+        "computed_subtotal": 62700,
+        "reported_subtotal": 63300,
+        "subtotal_matches_computed_lines": false,
+        "subtotal_matches_reported_lines": true,
+        "total_matches_reported_subtotal": true,
+        "tax_matches_discounted_reported_subtotal": true
+      }
+  final: done

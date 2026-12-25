@@ -78,6 +78,10 @@ describe('keys the form has no field for', () => {
     const f = taskFromSpec({ id: 'x', prompt: 'p', graders: [{ type: 'exact_match', expected: '1' }], reference: { final: '1' } });
     expect(taskToSpec(f).spec.reference).toEqual({ final: '1' });
   });
+  it('keeps session: shared when a task is opened and saved again (it has no field of its own)', () => {
+    const f = taskFromSpec({ id: 'x', phases: ['a', 'b'], session: 'shared', graders: [{ type: 'exact_match', expected: '1' }] });
+    expect(taskToSpec(f).spec.session).toBe('shared');
+  });
 });
 
 describe('YAML', () => {

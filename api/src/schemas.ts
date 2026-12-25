@@ -32,6 +32,8 @@ export const TaskSchema = z.object({
   tools: z.array(MockToolSchema).max(20).optional(),
   disable_builtin_tools: z.union([z.literal('all'), z.array(z.string())]).optional(),
   initial_state: z.record(z.unknown()).optional(),          // starting state of stateful mock tools
+  // phases: 'separate' (default, omitted) = each phase is a new session, only memory carries over; 'shared' = the phases are ONE conversation.
+  session: z.enum(['separate', 'shared']).optional(),
 }).refine((t) => !!t.prompt !== !!t.phases?.length, { message: 'give exactly one of prompt or phases' })
   .superRefine((t, ctx) => { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['tools'] }); })
   .superRefine((t, ctx) => { for (const message of taskJudgeProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['graders'] }); })

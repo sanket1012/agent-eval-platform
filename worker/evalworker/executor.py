@@ -86,6 +86,8 @@ def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: Mod
             if res.get("infra"):
                 return Outcome("retry" if res.get("retryable") else "error", error_class=res.get("kind", "infra"), error_message=res["error"],
                                retry_after_s=res.get("retry_after_s"))
+            if res.get("config"):
+                return Outcome("error", error_class="config", error_message=res["error"])
             return Outcome("retry", error_class="runner_exception", error_message=res["error"] + "\n" + res.get("traceback", ""))
 
         outcome = "agent_error" if res["exit_reason"] == "agent_error" else res["exit_reason"]
@@ -112,5 +114,5 @@ def _grade(task: TaskSpec, workspace: Path, *, uid: int | None, final: str, even
     if mock_state is not None:
         meta = {**meta, "mock_state": mock_state}       # the final state, for inspection next to the trace
     return Outcome("done", outcome=outcome, error_message=error, score=score, passed=passed,
-                   grader_results=[r.__dict__ for r in results], usage=usage, events=events,
-                   messages=json.loads(json.dumps(messages, default=str)), meta=meta)
+                   grader_results=redact([r.__dict__ for r in results], secrets), usage=usage, events=events,
+                   messages=redact(json.loads(json.dumps(messages, default=str)), secrets), meta=redact(meta, secrets))   # every stored trace part, not only events

@@ -23,7 +23,8 @@ class ConfigError(Exception):
 
 
 _RETRYABLE_MARKERS = ("429", "rate limit", "rate_limit", "timed out", "timeout", "connection", "502", "503", "504",
-                      "overloaded", "temporarily unavailable", "server error", "internal server error")
+                      "overloaded", "temporarily unavailable", "server error", "internal server error",
+                      "provider returned error")      # OpenRouter's wrapper for a failure at the upstream provider (it arrives as HTTP 400)
 _FATAL_MARKERS = ("401", "403", "invalid api key", "authentication", "insufficient credits", "payment required", "402")
 
 
@@ -56,6 +57,10 @@ def classify_exception(exc: BaseException) -> InfraError | None:
         return InfraError(f"{name}: {exc}", kind="provider_transient", retryable=True)
     if name in ("AuthenticationError", "PermissionDeniedError"):
         return InfraError(f"{name}: {exc}", kind="auth_or_billing", retryable=False)
+    if name == "BadRequestError" and "provider returned error" in str(exc).lower():
+        # NOT a malformed request from the agent: OpenRouter reports an upstream provider failure this way. Retried, and if it never
+        # clears the trial is 'error' (visible, excluded from agent success, counted in end-to-end success), not an agent failure.
+        return InfraError(f"{name}: {exc}", kind="provider_transient", retryable=True)
     if name == "APIStatusError":
         code = getattr(exc, "status_code", 0)
         if (thr := _throttled(str(exc))):

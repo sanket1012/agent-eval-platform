@@ -163,6 +163,13 @@ def test_hash_is_order_independent_and_error_text_classifier():
     assert classify_error_text("HTTP 429 rate limit").retryable
     assert not classify_error_text("401 invalid api key").retryable
     assert classify_error_text("the agent wrote bad code") is None
+    # an upstream provider failure wrapped by OpenRouter as HTTP 400 is infrastructure, not the agent's fault (seen in EXP-013, Llama arm)
+    wrapped = "Error code: 400 - {'error': {'message': 'Provider returned error', 'code': 400, 'metadata': {'provider_name': 'CoreWeave'}}}"
+    assert classify_error_text(wrapped).retryable
+    from evalworker.errors import classify_exception
+    class BadRequestError(Exception): ...
+    assert classify_exception(BadRequestError(wrapped)).kind == "provider_transient"
+    assert classify_exception(BadRequestError("Error code: 400 - context length exceeded")) is None     # a real client error stays the agent's
 
 
 def test_cost_prices_each_cache_bucket():

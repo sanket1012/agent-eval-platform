@@ -44,7 +44,7 @@ services:
       MODELS_YAML: /config/models.yaml
       TASKS_DIR: /tasks
       CONFIGS_YAML: /config/configs.yaml
-      SEED_ON_START: "1"              # first run: load the 29 tasks and the starter configs so the UI is usable immediately
+      SEED_ON_START: "1"              # first run: load the tasks in tasks/ and the starter configs so the UI is usable immediately
     volumes:
       - ./config:/config:ro
       - ./tasks:/tasks:ro

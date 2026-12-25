@@ -84,6 +84,17 @@ describe('stateful mock tools are validated when a task is saved', () => {
   });
 });
 
+describe('session: separate phases (default) or one shared conversation', () => {
+  it('accepts session: shared on a phased task and keeps it', () => {
+    const r = TaskSchema.parse(task({ prompt: undefined, phases: ['a', 'b'], session: 'shared' }));
+    expect(r.session).toBe('shared');
+  });
+  it('rejects any other value', () => { expect(issues(task({ prompt: undefined, phases: ['a', 'b'], session: 'sticky' })).join()).toContain("'shared'"); });
+  it('a task that does not set it gains no key, so its content hash is unchanged', () => {
+    expect(Object.keys(TaskSchema.parse(task({})))).not.toContain('session');
+  });
+});
+
 describe('the seeded tasks and the worker agree', () => {
   const dir = join(__dirname, '..', '..', 'tasks');
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)) : [];

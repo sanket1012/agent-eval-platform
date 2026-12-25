@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -37,6 +37,7 @@ class PhaseContext:
     max_steps: int
     deadline_s: float            # remaining wall-clock budget for this phase
     box: Any = None              # the trial's MockToolbox, shared by all phases (so mock state persists across them)
+    history: list = field(default_factory=list)   # task.session == 'shared': every message of the earlier phases (OpenAI-style, no system message); else empty
 
     def toolbox(self):
         """The mock tools (and their state) of THIS trial attempt. Every harness gets its toolbox here, never by building its own,

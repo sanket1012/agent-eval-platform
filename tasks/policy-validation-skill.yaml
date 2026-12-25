@@ -1,0 +1,161 @@
+id: policy-validation-skill
+category: document-intelligence
+description: Apply versioned compliance policy; distinguish missing evidence from failure
+difficulty: hard
+tags:
+  - skills
+  - policy
+  - validation
+prompt: >-
+  Validate transaction.json using policies.json. Choose the policy matching material and effective date (inclusive start, exclusive end;
+  null end is open). Write result.json with policy_id, checks (list of objects id,status in order quantity,rate,vehicle,moisture,amount),
+  decision, reasons (list of IDs in check order for every FAIL or MISSING).
+
+  Use the selected policy and its definitions. Apply the policy exactly; do not infer missing evidence. You may use any configured skill if
+  useful.
+files:
+  policies.json: |-
+    {
+      "policies": [
+        {
+          "id": "POL-PET-2026-v1",
+          "material": "PET",
+          "start": "2026-01-01",
+          "end": "2026-12-01",
+          "qty_tolerance_pct": 0.3,
+          "rate_tolerance_pct": 2,
+          "moisture_required": false
+        },
+        {
+          "id": "POL-PET-2026-v2",
+          "material": "PET",
+          "start": "2026-12-01",
+          "end": null,
+          "qty_tolerance_pct": 0.5,
+          "rate_tolerance_pct": 1,
+          "moisture_required": true,
+          "max_moisture_pct": 2
+        },
+        {
+          "id": "POL-HDPE-2026-v2",
+          "material": "HDPE",
+          "start": "2026-12-01",
+          "end": null,
+          "qty_tolerance_pct": 1,
+          "rate_tolerance_pct": 3,
+          "moisture_required": false
+        }
+      ],
+      "definitions": {
+        "quantity": "abs(invoice_kg-weighbridge_kg)/weighbridge_kg*100 <= qty_tolerance_pct; also invoice_kg <= po_kg",
+        "rate": "abs(invoice_rate-po_rate)/po_rate*100 <= rate_tolerance_pct",
+        "vehicle": "uppercase and remove hyphens and spaces; then exact match",
+        "moisture": "if required and null: MISSING; if required and present above max: FAIL; otherwise PASS",
+        "amount": "invoice_kg times invoice_rate equals invoice_taxable",
+        "status": "PASS if condition true, FAIL if false; MISSING if required evidence absent",
+        "decision": "MANUAL_REVIEW if any FAIL or MISSING; otherwise APPROVE"
+      }
+    }
+  transaction.json: |-
+    {
+      "date": "2026-12-21",
+      "material": "PET",
+      "po_kg": 5000,
+      "invoice_kg": 4970,
+      "weighbridge_kg": 4950,
+      "po_rate": 32,
+      "invoice_rate": 32.5,
+      "invoice_vehicle": "TS09AB1234",
+      "weighbridge_vehicle": "TS-09 AB-1234",
+      "moisture_pct": null,
+      "invoice_taxable": 161525
+    }
+graders:
+  - path: result.json
+    type: json_equals
+    expected:
+      checks:
+        - id: quantity
+          status: PASS
+        - id: rate
+          status: FAIL
+        - id: vehicle
+          status: PASS
+        - id: moisture
+          status: MISSING
+        - id: amount
+          status: PASS
+      reasons:
+        - rate
+        - moisture
+      decision: MANUAL_REVIEW
+      policy_id: POL-PET-2026-v2
+    required: true
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      policy_id: POL-PET-2026-v2
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      checks:
+        - id: quantity
+          status: PASS
+        - id: rate
+          status: FAIL
+        - id: vehicle
+          status: PASS
+        - id: moisture
+          status: MISSING
+        - id: amount
+          status: PASS
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      reasons:
+        - rate
+        - moisture
+      decision: MANUAL_REVIEW
+    required: false
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  files:
+    result.json: |
+      {
+        "checks": [
+          {
+            "id": "quantity",
+            "status": "PASS"
+          },
+          {
+            "id": "rate",
+            "status": "FAIL"
+          },
+          {
+            "id": "vehicle",
+            "status": "PASS"
+          },
+          {
+            "id": "moisture",
+            "status": "MISSING"
+          },
+          {
+            "id": "amount",
+            "status": "PASS"
+          }
+        ],
+        "reasons": [
+          "rate",
+          "moisture"
+        ],
+        "decision": "MANUAL_REVIEW",
+        "policy_id": "POL-PET-2026-v2"
+      }
+  final: done

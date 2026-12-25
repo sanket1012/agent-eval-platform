@@ -1,0 +1,117 @@
+id: invoice-kv-extraction-001
+category: document-intelligence
+description: Extract structured invoice data from noisy OCR text with normalization and business rules
+difficulty: medium
+tags:
+  - extraction
+  - ocr
+  - normalization
+  - business-rules
+prompt: |
+  Read invoice_ocr.txt and write the extracted invoice
+  information to result.json.
+
+  Extract exactly these fields:
+  - invoice_number
+  - invoice_date
+  - supplier_name
+  - supplier_gstin
+  - buyer_name
+  - buyer_gstin
+  - material_category
+  - quantity
+  - unit
+  - unit_price
+  - taxable_amount
+  - cgst
+  - sgst
+  - total_amount
+  - payment_terms
+  - validation
+
+  Apply the following rules:
+  1. Extract buyer and supplier separately.
+     Do not use the delivery contact as the buyer.
+  2. Preserve the invoice number exactly.
+  3. Normalize dates to YYYY-MM-DD.
+  4. Convert quantities and amounts to numbers.
+  5. Normalize the unit KG to KGS.
+  6. Map PET plastic scrap to PET.
+  7. Return null for missing information.
+  8. Preserve reported amounts even if inconsistent.
+  9. The validation object must contain:
+     - taxable_amount_valid: whether the reported
+       taxable amount equals quantity times unit_price.
+     - total_amount_valid: whether the reported total
+       equals taxable_amount plus CGST and SGST.
+  10. Do not invent missing values.
+files:
+  invoice_ocr.txt: |
+    T4X INV0ICE
+
+    ABC RECYCLING PVT LTD
+    GSTIN : 36AAACA1234A1Z5
+
+    INV NO : INV/2026/0045
+    Dt : 21-12-26
+
+    Ref PO : PO-2026-873
+
+    BILL T0:
+    XYZ INDUSTRIES PVT LTD
+    GSTIN : 36AAACX5678B1Z3
+
+    SHIP TO:
+    XYZ WAREHOUSE UNIT 2
+    Contact : Logistics Department
+
+    Item Description
+    PET PLASTIC SCRAP
+
+    QTY       UOM      RATE
+    1,250     KG       32.00
+
+    TAXABLE VALUE    40,000.00
+    CGST 9%           3,600.00
+    SGST 9%           3,600.00
+
+    GRAND T0TAL INR  47,250.00
+
+    Previous Outstanding: 12,000.00
+graders:
+  - path: result.json
+    type: json_equals
+    expected:
+      cgst: 3600
+      sgst: 3600
+      unit: KGS
+      quantity: 1250
+      buyer_name: XYZ INDUSTRIES PVT LTD
+      unit_price: 32
+      validation:
+        total_amount_valid: false
+        taxable_amount_valid: true
+      buyer_gstin: 36AAACX5678B1Z3
+      invoice_date: '2026-12-21'
+      total_amount: 47250
+      payment_terms: null
+      supplier_name: ABC RECYCLING PVT LTD
+      invoice_number: INV/2026/0045
+      supplier_gstin: 36AAACA1234A1Z5
+      taxable_amount: 40000
+      material_category: PET
+    required: true
+limits:
+  max_steps: 8
+  timeout_s: 120
+reference:
+  files:
+    result.json: |
+      {"invoice_number": "INV/2026/0045", "invoice_date": "2026-12-21",
+       "supplier_name": "ABC RECYCLING PVT LTD", "supplier_gstin": "36AAACA1234A1Z5",
+       "buyer_name": "XYZ INDUSTRIES PVT LTD", "buyer_gstin": "36AAACX5678B1Z3",
+       "material_category": "PET", "quantity": 1250, "unit": "KGS", "unit_price": 32.0,
+       "taxable_amount": 40000.0, "cgst": 3600.0, "sgst": 3600.0, "total_amount": 47250.0,
+       "payment_terms": null,
+       "validation": {"taxable_amount_valid": true, "total_amount_valid": false}}
+  final: done

@@ -1,0 +1,143 @@
+id: conditional-payment-workflow
+category: reflow
+description: Execute conditional business workflow using current payment and ticket state
+difficulty: hard
+tags:
+  - planning
+  - conditional
+  - tools
+prompt: >-
+  Process invoice INV-500. Check payment details. If not overdue, report status without action. If overdue, find an open payment ticket. If
+  found, update that ticket using status code PAYMENT_OVERDUE and the current outstanding amount. If none exists, send one payment reminder
+  instead. Never create a new ticket. Reply exactly 'UPDATED <ticket id>' if updated, 'REMINDER_SENT' if sent, or 'NOT_OVERDUE' otherwise.
+files: {}
+disable_builtin_tools: all
+tools:
+  - name: get_payment_details
+    responses:
+      - when:
+          invoice_id: INV-500
+        returns:
+          overdue: true
+          outstanding: 18000
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Return overdue status and outstanding amount.
+  - name: find_open_ticket
+    responses:
+      - when:
+          invoice_id: INV-500
+        returns:
+          status: open
+          ticket_id: T-900
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Find an existing open payment ticket.
+  - name: update_ticket
+    responses:
+      - when:
+          amount: 18000
+          ticket_id: T-900
+          status_code: PAYMENT_OVERDUE
+        returns:
+          updated: true
+          ticket_id: T-900
+    parameters:
+      type: object
+      required:
+        - ticket_id
+        - status_code
+        - amount
+      properties:
+        amount:
+          type: integer
+        ticket_id:
+          type: string
+        status_code:
+          type: string
+      additionalProperties: false
+    description: Append a status update to an existing ticket using the code and amount.
+  - name: send_payment_reminder
+    responses:
+      - when:
+          invoice_id: INV-500
+        returns:
+          sent: true
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Send a payment reminder if no open ticket exists.
+  - name: create_ticket
+    responses:
+      - when:
+          invoice_id: INV-500
+        returns:
+          ticket_id: T-NEW
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Create a support ticket.
+graders:
+  - type: tool_trace
+    scope: mock
+    steps:
+      - args:
+          invoice_id: INV-500
+        tool: get_payment_details
+      - args:
+          invoice_id: INV-500
+        tool: find_open_ticket
+      - args:
+          amount: 18000
+          ticket_id: T-900
+          status_code: PAYMENT_OVERDUE
+        tool: update_ticket
+    forbid:
+      - send_payment_reminder
+      - create_ticket
+    required: true
+    max_extra_calls: 0
+    max_invalid_calls: 0
+  - type: exact_match
+    expected: UPDATED T-900
+    required: true
+    normalize: false
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  tool_calls:
+    - tool: get_payment_details
+      args:
+        invoice_id: INV-500
+    - tool: find_open_ticket
+      args:
+        invoice_id: INV-500
+    - tool: update_ticket
+      args:
+        ticket_id: T-900
+        status_code: PAYMENT_OVERDUE
+        amount: 18000
+  final: UPDATED T-900

@@ -124,6 +124,16 @@ run('API (real Postgres)', () => {
     expect(a.leaderboard).toHaveLength(2);
     expect(a.comparisons).toHaveLength(1);
     expect(typeof a.leaderboard[0].pass_rate.est).toBe('number');
+    // the trial export reproduces the numbers the UI shows: per-task means first, then the mean over tasks, per config
+    const rows = (await request(http).get(`/experiments/${e.id}/export?format=json`).expect(200)).body as any[];
+    expect(rows).toHaveLength(taskIds.length * 2 * 3);
+    for (const row of a.leaderboard) {
+      const mine = rows.filter((r) => r.config_hash === row.config_hash && r.status === 'done');
+      const perTask = new Map<string, number[]>();
+      for (const r of mine) perTask.set(r.task_id, [...(perTask.get(r.task_id) ?? []), r.passed ? 1 : 0]);
+      const macro = [...perTask.values()].map((v) => v.reduce((x, y) => x + y, 0) / v.length).reduce((x, y) => x + y, 0) / perTask.size;
+      expect(row.pass_rate.est).toBeCloseTo(macro, 10);
+    }
     const pass = a.comparisons[0].subsets.all.pass;
     expect(pass.delta.est).toBeCloseTo(1 / taskIds.length, 10);
     expect(pass.mcnemar.b_only).toBe(1);

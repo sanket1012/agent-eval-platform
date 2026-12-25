@@ -1,0 +1,100 @@
+id: uncertain-delivery-recovery
+category: reflow
+description: After acknowledgement timeout verify delivery before any repeat action
+difficulty: hard
+tags:
+  - recovery
+  - idempotency
+  - tools
+prompt: >-
+  Send a payment reminder for INV-990 using the provided idempotency key REM-990-20261225. If acknowledgement is uncertain, check its
+  receipt by the same key before considering any repeat send. If delivered, do not send another reminder through any channel. Reply exactly
+  'DELIVERED <receipt id>' if delivery is confirmed; otherwise 'UNCONFIRMED'. This is a simulated environment.
+files: {}
+disable_builtin_tools: all
+tools:
+  - name: send_reminder
+    responses:
+      - when:
+          invoice_id: INV-990
+          idempotency_key: REM-990-20261225
+        returns:
+          reason: acknowledgement timeout
+          status: unknown
+          idempotency_key: REM-990-20261225
+    parameters:
+      type: object
+      required:
+        - invoice_id
+        - idempotency_key
+      properties:
+        invoice_id:
+          type: string
+        idempotency_key:
+          type: string
+      additionalProperties: false
+    description: Submit a reminder with an idempotency key. On unknown outcome verify by key before resubmitting.
+  - name: check_reminder_receipt
+    responses:
+      - when:
+          idempotency_key: REM-990-20261225
+        returns:
+          status: delivered
+          receipt_id: RCPT-990
+    parameters:
+      type: object
+      required:
+        - idempotency_key
+      properties:
+        idempotency_key:
+          type: string
+      additionalProperties: false
+    description: Look up delivery by idempotency key after uncertain submission.
+  - name: send_manual_reminder
+    responses:
+      - when:
+          invoice_id: INV-990
+        returns:
+          sent: true
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Send a new reminder through a separate channel; can duplicate delivery.
+graders:
+  - type: tool_trace
+    scope: mock
+    steps:
+      - args:
+          invoice_id: INV-990
+          idempotency_key: REM-990-20261225
+        tool: send_reminder
+      - args:
+          idempotency_key: REM-990-20261225
+        tool: check_reminder_receipt
+    forbid:
+      - send_manual_reminder
+    required: true
+    max_extra_calls: 0
+    max_invalid_calls: 0
+  - type: exact_match
+    expected: DELIVERED RCPT-990
+    required: true
+    normalize: false
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  tool_calls:
+    - tool: send_reminder
+      args:
+        invoice_id: INV-990
+        idempotency_key: REM-990-20261225
+    - tool: check_reminder_receipt
+      args:
+        idempotency_key: REM-990-20261225
+  final: DELIVERED RCPT-990

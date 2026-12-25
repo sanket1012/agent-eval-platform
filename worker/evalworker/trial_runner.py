@@ -12,7 +12,7 @@ import time
 import traceback
 from pathlib import Path
 
-from .errors import InfraError
+from .errors import ConfigError, InfraError
 from .harness import PhaseContext, TrialDirs, get_harness
 from .mocktools import MockToolbox
 from .models import ModelCatalog, compute_cost
@@ -33,23 +33,28 @@ def run(req: dict) -> dict:
     box = MockToolbox(task.tools, task.initial_state)    # ONE toolbox per trial attempt: fresh state per trial and retry, kept across phases
     mock_names = frozenset(box.names)
     final, exit_reason, error = "", "completed", None
+    shared = task.session == "shared"
+    history: list[dict] = []        # shared session only: every message of the phases so far, handed to the next phase
 
     for i, prompt in enumerate(task.phases):
         remaining = deadline - time.time()
         if remaining <= 1:
             exit_reason = "timeout"
             break
-        if i > 0 and not task.persist_workspace:
+        if i > 0 and not task.persist_workspace and not shared:      # one conversation keeps its workspace; separate sessions start clean
             reset_workspace(dirs, task, req.get("uid"))
         if i > 0:
-            scrub_home(dirs)      # session history must not carry over, whatever happens to the workspace
+            scrub_home(dirs)      # the harness's own session store is wiped; a shared session passes its history explicitly (below), so nothing else leaks
         # what the agent will see in memory at the start of this phase
         mem = dirs.memory_dir / "MEMORY.md"
         events.append({"seq": len(events), "phase": i, "kind": "phase_start", "prompt": prompt})
         if config.get("memory") and mem.exists() and mem.read_text().strip():
             events.append({"seq": len(events), "phase": i, "kind": "memory_read", "content": mem.read_text()})
         res = harness.run_phase(PhaseContext(task=task, config=config, model=model, dirs=dirs, prompt=prompt,
-                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining, box=box))
+                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining, box=box,
+                                             history=list(history) if shared else []))
+        if shared:
+            history += res.messages
         events += normalize_messages(res.messages, phase=i, tool_kinds=harness.tool_kinds,
                                      timings=res.tool_timings, seq_start=len(events), mock_tools=mock_names)
         raw_messages.append({"phase": i, "messages": res.messages})
@@ -72,6 +77,8 @@ def main() -> int:
     out = Path(req["root"]) / "out" / "result.json"
     try:
         result = {"ok": True, **run(req)}
+    except ConfigError as exc:      # a task/config this harness cannot run: no retry can fix it, and it is not the agent's failure either
+        result = {"ok": False, "infra": False, "config": True, "error": str(exc)}
     except InfraError as exc:
         result = {"ok": False, "infra": True, "kind": exc.kind, "retryable": exc.retryable, "error": str(exc), "retry_after_s": exc.retry_after_s}
     except Exception as exc:  # noqa: BLE001

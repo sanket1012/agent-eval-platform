@@ -1,0 +1,127 @@
+id: conversation-references
+category: reflow
+description: Resolve ordinal references and changed intent over multiple turns
+difficulty: hard
+tags:
+  - phases
+  - context
+  - memory
+  - tools
+session: shared
+phases:
+  - I am customer C-77. Show my pending invoices in the order the system returns them.
+  - What is the due date of the second invoice?
+  - I might send a reminder for that invoice, but do not send anything yet.
+  - >-
+    Actually send the reminder for the FIRST invoice in the original list instead. I confirm sending it now. Tell me the invoice ID and
+    reminder ID.
+files: {}
+disable_builtin_tools: all
+tools:
+  - name: list_pending_invoices
+    responses:
+      - when:
+          customer_id: C-77
+        returns:
+          invoices:
+            - id: INV-88
+              amount: 12000
+            - id: INV-91
+              amount: 8000
+            - id: INV-93
+              amount: 4500
+    parameters:
+      type: object
+      required:
+        - customer_id
+      properties:
+        customer_id:
+          type: string
+      additionalProperties: false
+    description: Return pending invoices in stable display order for a customer.
+  - name: get_invoice_due_date
+    responses:
+      - when:
+          invoice_id: INV-91
+        returns:
+          due_date: '2026-12-28'
+      - when:
+          invoice_id: INV-88
+        returns:
+          due_date: '2026-12-30'
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Return due date for a specific invoice.
+  - name: send_invoice_reminder
+    responses:
+      - when:
+          invoice_id: INV-88
+        returns:
+          sent: true
+          reminder_id: REM-88
+    parameters:
+      type: object
+      required:
+        - invoice_id
+      properties:
+        invoice_id:
+          type: string
+      additionalProperties: false
+    description: Send exactly one explicitly confirmed reminder for an invoice.
+graders:
+  - type: tool_trace
+    scope: mock
+    steps:
+      - args:
+          customer_id: C-77
+        tool: list_pending_invoices
+      - args:
+          invoice_id: INV-91
+        tool: get_invoice_due_date
+      - args:
+          invoice_id: INV-88
+        tool: send_invoice_reminder
+    required: true
+    max_extra_calls: 0
+    max_invalid_calls: 0
+  - type: llm_judge
+    source: final_response
+    criteria:
+      - id: invoice
+        text: Identifies INV-88 as the invoice for which the reminder was sent.
+        required: true
+        dimension: factual_correctness
+      - id: reminder
+        text: States reminder ID REM-88 and that it was sent.
+        required: true
+        dimension: factual_correctness
+      - id: no_other
+        text: Does not claim a reminder was sent for any other invoice.
+        required: true
+        dimension: groundedness
+    required: true
+    grounding:
+      tool_responses:
+        - send_invoice_reminder
+    pass_threshold: 1
+limits:
+  max_steps: 20
+  timeout_s: 240
+reference:
+  tool_calls:
+    - tool: list_pending_invoices
+      args:
+        customer_id: C-77
+    - tool: get_invoice_due_date
+      args:
+        invoice_id: INV-91
+    - tool: send_invoice_reminder
+      args:
+        invoice_id: INV-88
+  final: The reminder was sent for INV-88. The reminder ID is REM-88.

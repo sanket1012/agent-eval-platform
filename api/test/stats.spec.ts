@@ -130,3 +130,40 @@ describe('no observed difference (degenerate case found in the first real experi
     expect(bootstrapDelta(c, { iters: 200 }).degenerate).toBeUndefined();
   });
 });
+
+describe('edge inputs, and the Monte-Carlo branch of the sign-flip test', () => {
+  const cell = (a: number[], b: number[]): Cell => ({ a, b } as Cell);
+  it('no paired tasks gives NaN, not a fake interval', () => {
+    const ci = bootstrapDelta([]);
+    expect([ci.est, ci.lo, ci.hi].every(Number.isNaN)).toBe(true);
+  });
+  it('identical arms give a zero estimate with the exact bound, flagged as degenerate', () => {
+    const ci = bootstrapDelta([cell([1, 0, 1], [1, 0, 1]), cell([1, 1, 1], [1, 1, 1])]);
+    expect(ci.est).toBe(0);
+    expect(ci.degenerate).toBe(true);
+    expect(ci.lo).toBeLessThan(0);
+    expect(ci.hi).toBeGreaterThan(0);
+  });
+  it('the estimate is the mean over tasks of the per-task difference, whatever the number of trials per task', () => {
+    // task 1: 3 trials each, difference +1/3; task 2: 1 trial each, difference 0. A pooled-trial mean would weight task 1 three times.
+    const ci = bootstrapDelta([cell([0, 0, 1], [1, 0, 1]), cell([1], [1])]);
+    expect(ci.est).toBeCloseTo((1 / 3 + 0) / 2, 12);
+  });
+  it('above 16 differing tasks the sign-flip test is Monte-Carlo: deterministic for a seed, in (0, 1], and small for a one-sided effect', () => {
+    const d = Array.from({ length: 20 }, () => 0.1);
+    const p1 = signFlipP(d), p2 = signFlipP(d);
+    expect(p1).toBe(p2);
+    expect(p1).toBeGreaterThan(0);
+    expect(p1).toBeLessThan(0.001);
+    const mixed = [...Array(10).fill(0.1), ...Array(10).fill(-0.1)];
+    expect(signFlipP(mixed)).toBeGreaterThan(0.9);
+  });
+  it('exactly 16 differing tasks still uses the exact enumeration (p is a multiple of 1/2^15)', () => {
+    const p = signFlipP(Array(16).fill(0.1));
+    expect(p).toBeCloseTo(2 / 2 ** 16, 12);
+  });
+  it('McNemar with no disagreeing tasks is 1, and is symmetric', () => {
+    expect(mcnemarExact(0, 0)).toBe(1);
+    expect(mcnemarExact(7, 1)).toBeCloseTo(mcnemarExact(1, 7), 12);
+  });
+});

@@ -31,6 +31,8 @@ class TaskSpec:
     limits: Limits = field(default_factory=Limits)
     tags: list[str] = field(default_factory=list)
     persist_workspace: bool = False    # phases are separate sessions: by default only MEMORY carries over, not files
+    session: str = "separate"          # "separate": every phase is a new session (only memory carries over). "shared": the phases are ONE
+                                       # conversation: each phase sees all earlier turns (messages, tool calls, tool results); workspace is kept
     tools: list[dict[str, Any]] = field(default_factory=list)          # task-level mock tools (see mocktools.py)
     disable_builtin_tools: Any = None  # "all" or a list of built-in tool names the agent may not use
     initial_state: dict[str, Any] | None = None   # starting state of stateful mock tools (see mocktools.py); None = stateless task
@@ -43,6 +45,8 @@ class TaskSpec:
         if not phases:
             raise ValueError(f"task {d.get('id')!r} has no prompt/phases")
         limits = Limits(**d.pop("limits", {}))
+        if d.get("session", "separate") not in ("separate", "shared"):
+            raise ValueError(f"task {d.get('id')!r}: session must be 'separate' or 'shared', got {d['session']!r}")
         return cls(phases=list(phases), limits=limits, **d)
 
     def to_dict(self) -> dict[str, Any]:

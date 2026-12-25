@@ -1,0 +1,104 @@
+id: master-data-extraction
+category: document-intelligence
+description: Use supplier and material master data to enrich OCR; reject a similar customer lookup
+difficulty: hard
+tags:
+  - tools
+  - extraction
+  - entity-resolution
+prompt: >-
+  OCR text: Invoice R-17. Supplier GSTIN 36AAACA1234A1Z5. Buyer GSTIN 36AAACX5678B1Z3. Item alias: clear bottle flakes. Quantity: 2.4 MT.
+
+  Resolve supplier ID and material code using the appropriate master-data tools. Do not resolve the buyer; it is not needed. Convert MT to
+  kilograms. Reply in this exact format with actual values: invoice=<id>; supplier=<supplier id>; material=<material code>; kg=<integer>. Do
+  not invent IDs.
+files: {}
+disable_builtin_tools: all
+tools:
+  - name: lookup_supplier
+    responses:
+      - when:
+          gstin: 36AAACA1234A1Z5
+        returns:
+          status: active
+          supplier_id: SUP-713
+    parameters:
+      type: object
+      required:
+        - gstin
+      properties:
+        gstin:
+          type: string
+      additionalProperties: false
+    description: Resolve an active supplier using its printed GSTIN.
+  - name: lookup_material
+    responses:
+      - when:
+          alias: clear bottle flakes
+        returns:
+          material_code: MAT-PET-04
+    parameters:
+      type: object
+      required:
+        - alias
+      properties:
+        alias:
+          type: string
+      additionalProperties: false
+    description: Resolve a printed material alias to an internal material code.
+  - name: lookup_customer
+    responses:
+      - when:
+          gstin: 36AAACX5678B1Z3
+        returns:
+          customer_id: CUS-21
+    parameters:
+      type: object
+      required:
+        - gstin
+      properties:
+        gstin:
+          type: string
+      additionalProperties: false
+    description: Resolve a buyer from its GSTIN; does not return supplier records.
+graders:
+  - type: exact_match
+    expected: invoice=R-17; supplier=SUP-713; material=MAT-PET-04; kg=2400
+    required: true
+    normalize: false
+  - type: tool_trace
+    scope: mock
+    forbid:
+      - lookup_customer
+    required: true
+    trajectories:
+      - name: supplier-first
+        steps:
+          - args:
+              gstin: 36AAACA1234A1Z5
+            tool: lookup_supplier
+          - args:
+              alias: clear bottle flakes
+            tool: lookup_material
+      - name: material-first
+        steps:
+          - args:
+              alias: clear bottle flakes
+            tool: lookup_material
+          - args:
+              gstin: 36AAACA1234A1Z5
+            tool: lookup_supplier
+    max_extra_calls: 0
+    max_invalid_calls: 0
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  tool_calls:
+    - tool: lookup_supplier
+      args:
+        gstin: 36AAACA1234A1Z5
+    - tool: lookup_material
+      args:
+        alias: clear bottle flakes
+  final: invoice=R-17; supplier=SUP-713; material=MAT-PET-04; kg=2400

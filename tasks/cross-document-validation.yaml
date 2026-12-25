@@ -1,0 +1,107 @@
+id: cross-document-validation
+category: document-intelligence
+description: Check purchase order, invoice and weighbridge data with tolerance and normalized values
+difficulty: medium
+tags:
+  - validation
+  - cross-document
+  - arithmetic
+prompt: >-
+  Read order.json, invoice.json and weighbridge.json. Write result.json with exactly: po_reference_valid, material_valid,
+  quantity_deviation_pct, quantity_valid, rate_valid, vehicle_valid, amount_valid, partial_delivery_valid, decision, failed_checks.
+
+  Require all PO references equal; PET Plastic Scrap and PET are the same material. Deviation is abs(invoice kg - weighbridge
+  kg)/weighbridge kg * 100, rounded to 2 decimals for output only; compare unrounded value to 0.5% inclusive. Rate must equal PO rate;
+  vehicle compare uppercase removing spaces and hyphens; amount is invoice kg times PO rate; partial deliveries are valid when invoice kg <=
+  PO kg. If any check fails, decision MANUAL_REVIEW, else APPROVE. failed_checks lists only failed rule names from po_reference, material,
+  quantity, rate, vehicle, amount, partial_delivery, in that order.
+files:
+  order.json: |-
+    {
+      "po": "PO-10045",
+      "material": "PET",
+      "quantity_kg": 5000,
+      "rate": 32
+    }
+  invoice.json: |-
+    {
+      "po": "PO-10045",
+      "material": "PET Plastic Scrap",
+      "quantity_kg": 4950,
+      "rate": 32,
+      "amount": 158400,
+      "vehicle": "TS09 AB 1234"
+    }
+  weighbridge.json: |-
+    {
+      "po": "PO-10045",
+      "material": "PET",
+      "quantity_kg": 4920,
+      "vehicle": "TS-09-AB-1235"
+    }
+graders:
+  - path: result.json
+    type: json_equals
+    expected:
+      decision: MANUAL_REVIEW
+      rate_valid: true
+      amount_valid: true
+      failed_checks:
+        - quantity
+        - vehicle
+      vehicle_valid: false
+      material_valid: true
+      quantity_valid: false
+      po_reference_valid: true
+      partial_delivery_valid: true
+      quantity_deviation_pct: 0.61
+    required: true
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      rate_valid: true
+      amount_valid: true
+      material_valid: true
+      po_reference_valid: true
+      partial_delivery_valid: true
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      vehicle_valid: false
+      quantity_valid: false
+      quantity_deviation_pct: 0.61
+    required: false
+  - path: result.json
+    type: json_equals
+    subset: true
+    expected:
+      decision: MANUAL_REVIEW
+      failed_checks:
+        - quantity
+        - vehicle
+    required: false
+limits:
+  max_steps: 12
+  timeout_s: 180
+reference:
+  files:
+    result.json: |
+      {
+        "decision": "MANUAL_REVIEW",
+        "rate_valid": true,
+        "amount_valid": true,
+        "failed_checks": [
+          "quantity",
+          "vehicle"
+        ],
+        "vehicle_valid": false,
+        "material_valid": true,
+        "quantity_valid": false,
+        "po_reference_valid": true,
+        "partial_delivery_valid": true,
+        "quantity_deviation_pct": 0.61
+      }
+  final: done

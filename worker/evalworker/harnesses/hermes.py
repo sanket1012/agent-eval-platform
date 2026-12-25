@@ -25,6 +25,17 @@ _HERMES_CONFIG = "agent:\n  api_max_retries: 3\n  auto_recovery_cycles: 0\n  off
 _NO_TOOL_SEARCH = "tools:\n  tool_search:\n    enabled: \"off\"\n"
 
 
+def this_phase(messages: list[dict[str, Any]], prompt: str) -> list[dict[str, Any]]:
+    """Hermes returns the whole conversation (the history it was given, then this phase). The trace and the next phase's history must hold
+    this phase's messages once: everything from the last user message carrying this phase's prompt. If none is found (a different Hermes
+    version that returns only the new messages) everything is kept."""
+    for i in range(len(messages) - 1, -1, -1):
+        m = messages[i]
+        if m.get("role") == "user" and str(m.get("content", "")).strip() == prompt.strip():
+            return messages[i:]
+    return messages
+
+
 class HermesHarness(HarnessAdapter):
     name = "hermes"
     tool_kinds = {"memory": "memory_write", "skill_view": "skill_invoked", "skills_list": "skill_list"}
@@ -99,7 +110,8 @@ class HermesHarness(HarnessAdapter):
         )
         t0 = time.time()
         try:
-            res: dict[str, Any] = agent.run_conversation(ctx.prompt, task_id=f"{ctx.task.id}-p{ctx.phase_index}")
+            # task.session == 'shared': the earlier phases of this one conversation are handed over as history (otherwise a new session)
+            res: dict[str, Any] = agent.run_conversation(ctx.prompt, conversation_history=ctx.history or None, task_id=f"{ctx.task.id}-p{ctx.phase_index}")
         except Exception as exc:  # noqa: BLE001
             infra = classify_exception(exc) or classify_error_text(f"{type(exc).__name__}: {exc}")
             if infra:
@@ -108,11 +120,12 @@ class HermesHarness(HarnessAdapter):
 
         # Hermes reports UNCACHED input in input_tokens and cache traffic separately (observed: 8 uncached + 18,511
         # cache-read on a 3-call trial). Normalize to total prompt tokens so cost/token comparisons are fair.
+        msgs = this_phase(res["messages"], ctx.prompt) if ctx.history else res["messages"]
         cr, cw = res.get("cache_read_tokens", 0) or 0, res.get("cache_write_tokens", 0) or 0
         usage = Usage(input_tokens=(res.get("input_tokens", 0) or 0) + cr + cw, output_tokens=res.get("output_tokens", 0),
                       cache_read_tokens=cr, cache_write_tokens=cw, reasoning_tokens=res.get("reasoning_tokens", 0),
                       api_calls=res.get("api_calls", 0), latency_s=time.time() - t0,
-                      steps=sum(1 for m in res["messages"] if m.get("role") == "assistant" and m.get("tool_calls")))
+                      steps=sum(1 for m in msgs if m.get("role") == "assistant" and m.get("tool_calls")))
         meta = {"hermes_exit": res.get("turn_exit_reason"), "hermes_reported_cost_usd": res.get("estimated_cost_usd"),
                 "session_id": res.get("session_id"), "toolsets": self.toolsets_for(cfg, ctx.task), "mock_tools": box.names}
         if res.get("failed") or (not res.get("completed") and res.get("error")):
@@ -120,11 +133,11 @@ class HermesHarness(HarnessAdapter):
             infra = classify_error_text(err)
             if infra:
                 raise infra
-            return HarnessResult(res["messages"], res.get("final_response") or "", usage, "agent_error", error=err, tool_timings=timings, meta=meta)
+            return HarnessResult(msgs, res.get("final_response") or "", usage, "agent_error", error=err, tool_timings=timings, meta=meta)
         if res.get("completed"):
             exit_reason = "completed"
         elif time.time() - t0 >= ctx.deadline_s - 2:
             exit_reason = "timeout"
         else:
             exit_reason = "step_limit"
-        return HarnessResult(res["messages"], res.get("final_response") or "", usage, exit_reason, tool_timings=timings, meta=meta)
+        return HarnessResult(msgs, res.get("final_response") or "", usage, exit_reason, tool_timings=timings, meta=meta)

@@ -84,7 +84,7 @@ export async function seedFromFiles(db: Db, catalog: Catalog, tasksDir: string, 
 
 /**
  * First-run convenience: with SEED_ON_START=1 (set in docker-compose) the API loads tasks/ and config/configs.yaml at start,
- * so a fresh `docker compose up` shows 29 tasks and the starter configs immediately. Off by default (tests, scripts).
+ * so a fresh `docker compose up` shows the tasks in tasks/ and the starter configs immediately. Off by default (tests, scripts).
  */
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
