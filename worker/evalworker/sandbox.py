@@ -57,6 +57,19 @@ def seed_workspace(dirs: TrialDirs, task: TaskSpec) -> None:
         target.write_text(content)
 
 
+# What may survive in the harness home between phases. Everything else (Hermes' logs/agent.log, which records each prompt, and
+# its state.db session history) would let an agent read an earlier session with memory OFF, so it is deleted.
+HOME_KEEP = frozenset({"memories", "skills", "config.yaml"})
+
+
+def scrub_home(dirs: TrialDirs) -> None:
+    """Between phases, drop session history from the harness home so that ONLY memory (and installed skills) carries over."""
+    for p in dirs.home.iterdir():
+        if p.name in HOME_KEEP:
+            continue
+        shutil.rmtree(p, ignore_errors=True) if p.is_dir() and not p.is_symlink() else p.unlink(missing_ok=True)
+
+
 def reset_workspace(dirs: TrialDirs, task: TaskSpec, uid: int | None = None) -> None:
     """Fresh workspace for the next phase. Keeps harness home (memory, skills) so ONLY memory carries over;
     otherwise an agent can 'remember' by leaving notes in the workspace and a memory ablation silently leaks."""

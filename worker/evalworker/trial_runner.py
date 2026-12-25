@@ -16,7 +16,7 @@ from .errors import InfraError
 from .harness import PhaseContext, TrialDirs, get_harness
 from .mocktools import MockToolbox
 from .models import ModelCatalog, compute_cost
-from .sandbox import reset_workspace
+from .sandbox import reset_workspace, scrub_home
 from .trace import normalize_messages
 from .types import ConfigSpec, ResolvedModel, TaskSpec, Usage
 
@@ -40,6 +40,8 @@ def run(req: dict) -> dict:
             break
         if i > 0 and not task.persist_workspace:
             reset_workspace(dirs, task, req.get("uid"))
+        if i > 0:
+            scrub_home(dirs)      # session history must not carry over, whatever happens to the workspace
         # what the agent will see in memory at the start of this phase
         mem = dirs.memory_dir / "MEMORY.md"
         events.append({"seq": len(events), "phase": i, "kind": "phase_start", "prompt": prompt})

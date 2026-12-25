@@ -116,6 +116,21 @@ def test_memory_carries_across_phases_only_when_enabled(harness, llm_factory, ca
 
 
 @pytest.mark.parametrize("harness", HARNESSES)
+def test_session_history_does_not_leak_into_the_next_phase(harness, llm_factory, catalog):
+    """Hermes logs each prompt (first ~80 characters) to home/logs/agent.log and keeps sessions in state.db, and the home
+    directory survives between phases. With memory OFF an agent could read an earlier session there, so only memory may carry
+    over. Phase 2 greps the whole trial directory for a marker that appeared only in the phase 1 prompt."""
+    marker = "LEAKMARK-7f3a"
+    llm_factory([{"text": "noted"},
+                 {"tool": "terminal", "args": {"command": f"grep -rl {marker} /tmp 2>/dev/null; echo END"}}, {"text": "done"}])
+    task = make_task(phases=[f"{marker}: just say noted", "search the disk"], graders=[])
+    task.pop("prompt")
+    o = execute_trial(task, make_config(harness, memory=False), catalog)
+    found = next(e["result"] for e in o.events if e["kind"] == "tool_result" and e["tool_name"] == "terminal")
+    assert "/home/" not in found, f"phase 1 history is readable from phase 2: {found}"
+
+
+@pytest.mark.parametrize("harness", HARNESSES)
 def test_nothing_leaks_between_consecutive_trials(harness, llm_factory, catalog):
     fact = "secret-from-trial-one"
     llm = llm_factory([{"tool": "memory", "args": ({"target": "memory", "operations": [{"action": "add", "content": fact}]}
