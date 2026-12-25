@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from conftest import SECRET, make_config, make_task
+from conftest import NO_CHECK, SECRET, make_config, make_task
 import os
 
 from evalworker.executor import execute_trial as _execute_trial

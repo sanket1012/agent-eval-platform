@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import make_config, make_task
+from conftest import NO_CHECK, make_config, make_task
 from evalworker import sandbox
 from evalworker.executor import execute_trial
 
