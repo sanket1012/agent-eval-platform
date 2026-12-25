@@ -11,6 +11,7 @@ import JudgePanel from '../components/JudgePanel.vue';
 import ForestPlot from '../components/ForestPlot.vue';
 import MiniBar from '../components/MiniBar.vue';
 import StackBar from '../components/StackBar.vue';
+import { CAUSE_COLOR } from '../causes';
 import ProgressBar from '../components/ProgressBar.vue';
 import DesignMatrix from '../components/DesignMatrix.vue';
 import HypothesisCard from '../components/HypothesisCard.vue';
@@ -91,6 +92,7 @@ const cfgLabel = (h: string) => diag.value?.configs.find((c) => c.config_hash ==
 const diagTasks = computed(() => diag.value?.tasks ?? []);
 const diagPager = usePager(diagTasks);
 const failedFor = (taskId: string) => (diag.value?.trials ?? []).filter((t) => t.task_id === taskId);
+const causeSegs = (by: Partial<Record<CauseKey, number>>) => causeChips(by).map(([k, n]) => ({ value: n, label: diag.value?.causes[k].label ?? k, color: CAUSE_COLOR[k] }));
 const causeChips = (by: Partial<Record<CauseKey, number>>) => Object.entries(by).sort((a, b) => b[1]! - a[1]!) as [CauseKey, number][];
 const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; tab.value = 'trials'; };
 </script>
@@ -223,12 +225,15 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="card flush">
           <div class="card-head"><h2>Failures by config</h2></div>
           <table>
-            <thead><tr><th>Config</th><th class="num">Failed / scored</th><th>Causes</th></tr></thead>
+            <thead><tr><th>Config</th><th>Failed / scored</th><th>Causes</th></tr></thead>
             <tbody>
               <tr v-for="c in diag.configs" :key="c.config_hash">
                 <td><b>{{ c.label }}</b></td>
-                <td class="num" :class="c.n_failed ? 'cell-fail' : 'cell-ok'">{{ c.n_failed }} / {{ c.n_scored }}</td>
-                <td><span v-for="[k, n] in causeChips(c.by_cause)" :key="k" class="chip cause" :title="diag.causes[k].hint">{{ diag.causes[k].label }} × {{ n }}</span><span v-if="!c.n_failed" class="muted">No failures</span></td>
+                <td style="min-width: 150px"><MiniBar :value="c.n_failed" :max="c.n_scored" tone="bad"><b>{{ c.n_failed }}</b> / {{ c.n_scored }}</MiniBar></td>
+                <td style="min-width: 260px">
+                  <StackBar v-if="c.n_failed" :segments="causeSegs(c.by_cause)" />
+                  <div v-if="c.n_failed" class="causes"><span v-for="[k, n] in causeChips(c.by_cause)" :key="k" class="cause-key" :title="diag.causes[k].hint"><i :style="{ background: CAUSE_COLOR[k] }" />{{ diag.causes[k].label }} × {{ n }}</span></div>
+                  <span v-else class="muted">No failures</span></td>
               </tr>
             </tbody>
           </table>
@@ -240,17 +245,17 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
         <div class="card flush">
           <div class="card-head"><h2>Tasks with failures <span class="count">{{ diagTasks.length }}</span></h2><span class="hint">Click a task to see which trials failed and why.</span></div>
           <table>
-            <thead><tr><th>Task</th><th>Category</th><th v-for="c in diag.configs" :key="c.config_hash" class="num">{{ c.label }}</th></tr></thead>
+            <thead><tr><th>Task</th><th>Category</th><th v-for="c in diag.configs" :key="c.config_hash">{{ c.label }}</th></tr></thead>
             <tbody>
               <template v-for="t in diagPager.slice.value" :key="t.task_id">
                 <tr class="click" @click="openTask = openTask === t.task_id ? null : t.task_id">
                   <td class="nowrap"><b>{{ t.task_id }}</b></td><td>{{ t.category }}</td>
-                  <td v-for="p in t.per_config" :key="p.config_hash" class="num" :class="p.failed ? 'cell-fail' : 'cell-ok'">{{ p.failed }} / {{ p.n }} failed</td>
+                  <td v-for="p in t.per_config" :key="p.config_hash" style="min-width: 130px"><MiniBar :value="p.failed" :max="p.n" tone="bad"><span :class="{ muted: !p.failed }">{{ p.failed }} / {{ p.n }} failed</span></MiniBar></td>
                 </tr>
                 <tr v-if="openTask === t.task_id"><td :colspan="2 + diag.configs.length" style="background: var(--gray50); height: auto">
                   <table class="plain compact"><thead><tr><th>Config</th><th class="num">Trial</th><th>Cause</th><th>Detail</th><th /></tr></thead>
                     <tbody><tr v-for="x in failedFor(t.task_id)" :key="x.id"><td>{{ cfgLabel(x.config_hash) }}</td><td class="num">#{{ x.trial_index }}</td>
-                      <td><span class="chip cause" :title="diag.causes[x.cause].hint">{{ diag.causes[x.cause].label }}</span></td><td class="muted">{{ x.detail }}</td>
+                      <td><span class="cause-key" :title="diag.causes[x.cause].hint"><i :style="{ background: CAUSE_COLOR[x.cause] }" />{{ diag.causes[x.cause].label }}</span></td><td class="muted">{{ x.detail }}</td>
                       <td class="num"><RouterLink class="btn small" :to="`/trials/${x.id}`">Open trial</RouterLink></td></tr></tbody></table>
                   <div style="padding: 8px 10px"><a href="#" @click.prevent="goTrials(t.task_id)">See all trials of this task →</a></div>
                 </td></tr>
@@ -291,3 +296,9 @@ const goTrials = (task: string) => { f.value.task = task; f.value.status = ''; t
     </div>
   </template>
 </template>
+
+<style scoped>
+.causes { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 5px; font-size: 12px; color: var(--ink2); }
+.cause-key { display: inline-flex; align-items: center; gap: 5px; cursor: help; white-space: nowrap; }
+.cause-key i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+</style>

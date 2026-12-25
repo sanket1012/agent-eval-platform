@@ -4,6 +4,8 @@ import type { LevelKey } from '../levels';
 import IntervalBar from './IntervalBar.vue';
 import MiniBar from './MiniBar.vue';
 import StackBar from './StackBar.vue';
+import { CAUSE_COLOR } from '../causes';
+import type { CauseKey } from '../types';
 
 /** A sample of how one evaluation level's result looks. The numbers are fixed examples (or, for the judge, the frozen validation run):
  *  they never change when experiments do, which is the point of showing them here. */
@@ -37,11 +39,12 @@ const tm = [
 ];
 
 // ---- component ----
-const causes = {
-  A: [['Needed memory/skills (off)', 8], ['Output did not match', 3], ['Hidden tests failed', 2]] as [string, number][],
-  B: [['Output did not match', 3], ['Hidden tests failed', 2], ['Used memory/skills, still wrong', 1]] as [string, number][],
+const CAUSE_LABEL: Partial<Record<CauseKey, string>> = { missing_feature: 'Needed memory/skills (off)', wrong_output: 'Output did not match', wrong_code: 'Hidden tests failed', feature_misused: 'Used memory/skills, still wrong' };
+const causes: Record<'A' | 'B', [CauseKey, number][]> = {
+  A: [['missing_feature', 8], ['wrong_output', 3], ['wrong_code', 2]],
+  B: [['wrong_output', 3], ['wrong_code', 2], ['feature_misused', 1]],
 };
-const maxCause = 8;
+const segs = (l: [CauseKey, number][]) => l.map(([k, n]) => ({ value: n, label: CAUSE_LABEL[k] ?? k, color: CAUSE_COLOR[k] }));
 
 // ---- efficiency ----
 const eff = [
@@ -112,7 +115,8 @@ const judge = computed(() => ({
       <h3>Why the failures happened</h3>
       <div class="two">
         <div v-for="(list, k) in causes" :key="k"><b>Config {{ k }}</b>
-          <div v-for="c in list" :key="c[0]" class="cause"><span>{{ c[0] }}</span><span class="track"><i :style="{ width: (c[1] / maxCause) * 100 + '%' }" /></span><b>{{ c[1] }}</b></div></div>
+          <StackBar :segments="segs(list)" style="margin-top: 6px" />
+          <div class="keys"><span v-for="[c, n] in list" :key="c"><i :style="{ background: CAUSE_COLOR[c] }" />{{ CAUSE_LABEL[c] }} × {{ n }}</span></div></div>
       </div>
     </template>
 
@@ -166,11 +170,10 @@ const judge = computed(() => ({
 .calls .mark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 11px; font-weight: 700; background: var(--good-bg); color: var(--good); }
 .calls .bad .mark { background: var(--bad-bg); color: var(--bad); } .calls .warn .mark { background: var(--warn-bg); color: var(--warn); }
 .calls em { display: block; font-style: normal; color: var(--bad); } .calls .warn em { color: var(--warn); }
-.cause { display: grid; grid-template-columns: 1.4fr 1fr 18px; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; }
-.track { background: var(--gray100); height: 8px; border-radius: 4px; overflow: hidden; } .track i { display: block; height: 100%; background: var(--primary); }
 .relrow { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 12px; margin-bottom: 10px; }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
 .cm { border-collapse: collapse; width: 100%; } .cm th { background: none; height: 40px; font-size: 12px; } .cm td { text-align: center; font-size: 18px; font-weight: 600; border: 1px solid var(--line); }
 .cm td.g { background: var(--good-bg); color: var(--good); } .cm td.r { background: var(--bad-bg); color: var(--bad); }
 .s-always { background: var(--good-line, #abefc6); } .s-some { background: #fedf89; } .s-never { background: var(--bad-line, #fecdca); }
+.keys { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 12px; color: var(--ink2); } .keys i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 </style>
