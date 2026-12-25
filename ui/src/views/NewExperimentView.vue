@@ -37,6 +37,10 @@ const problems = computed(() => {
 onMounted(async () => {
   [configs.value, tasks.value] = await Promise.all([api.configs(), api.tasks()]);
 });
+const allPicked = computed(() => configs.value.length > 0 && picked.value.length === configs.value.length);
+const somePicked = computed(() => picked.value.length > 0);
+const toggleAll = (on: boolean) => { picked.value = on ? configs.value.map((c) => c.hash) : []; };
+const toggle = (h: string) => { picked.value = picked.value.includes(h) ? picked.value.filter((x) => x !== h) : [...picked.value, h]; };
 function toggleCategory(c: string, on: boolean) {
   const ids = tasksIn(c).map((t) => t.id);
   pickedTasks.value = on ? [...new Set([...pickedTasks.value, ...ids])] : pickedTasks.value.filter((i) => !ids.includes(i));
@@ -70,7 +74,7 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
 <template>
   <PageHeader title="New experiment" caption="Cost updates as you choose." />
   <div class="page-content">
-  <div class="grid2" style="align-items: start">
+  <div class="grid2" style="grid-template-columns: minmax(0, 3fr) minmax(300px, 1fr); align-items: start">
     <div>
       <div class="card">
         <label class="field"><span>Title</span><input v-model="name" type="text" placeholder="Short and specific, e.g. Memory on vs off (Hermes, Haiku)" /></label>
@@ -84,19 +88,30 @@ const canLaunch = computed(() => name.value.trim() && picked.value.length >= 1 &
             <div class="hint">Infra errors only.</div></label>
         </div>
       </div>
-      <div class="card">
-        <h2>1 · Configs <span class="muted" style="font-weight: 400">({{ picked.length }} selected, pick at least two)</span></h2>
-        <label v-for="c in configs" :key="c.hash" style="display: flex; gap: 8px; padding: 5px 0; align-items: flex-start">
-          <input v-model="picked" type="checkbox" :value="c.hash" style="margin-top: 4px" />
-          <span><b>{{ c.name }}</b><span class="muted"> @v{{ c.version }}</span><br />
-            <span class="chip">{{ harnessName(c.spec.harness) }}</span><span class="chip">{{ modelParts(c.spec.model).name }}</span>
-            <span class="chip" :class="`t-${settingChips(c.spec.settings).memory.tone}`">memory {{ settingChips(c.spec.settings).memory.text.toLowerCase() }}</span>
-            <span class="chip" :class="`t-${settingChips(c.spec.settings).skills.tone}`">skills {{ settingChips(c.spec.settings).skills.text.toLowerCase() }}</span>
-            <span class="chip">temp {{ settingChips(c.spec.settings).temperature }}</span>
-            <span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span></span>
-        </label>
-        <div v-if="!configs.length" class="muted">No configs yet.</div>
-        <div class="hint" style="margin-top: 8px"><RouterLink to="/configs">New config</RouterLink></div>
+      <div class="card flush">
+        <div class="card-head"><h2>1 · Configs <span class="muted" style="font-weight: 400">({{ picked.length }} selected, pick at least two)</span></h2>
+          <RouterLink to="/configs">New config</RouterLink></div>
+        <div>
+          <table class="compact">
+            <thead><tr>
+              <th style="width: 32px"><input type="checkbox" :checked="allPicked" :indeterminate.prop="somePicked && !allPicked" :disabled="!configs.length" aria-label="Select all configs" @change="toggleAll(($event.target as HTMLInputElement).checked)" /></th>
+              <th>Config</th><th>Harness</th><th>Model</th><th>Memory</th><th>Skills</th><th class="num">Temp.</th><th>Other</th>
+            </tr></thead>
+            <tbody>
+              <tr v-for="c in configs" :key="c.hash" class="click" :class="{ picked: picked.includes(c.hash) }" @click="toggle(c.hash)">
+                <td @click.stop><input v-model="picked" type="checkbox" :value="c.hash" :aria-label="`Select ${c.name}`" /></td>
+                <td class="nowrap"><b>{{ c.name }}</b> <span class="muted">v{{ c.version }}</span></td>
+                <td class="nowrap">{{ harnessName(c.spec.harness) }}</td>
+                <td><span class="mono nowrap">{{ modelParts(c.spec.model).name }}</span><div class="hint">{{ modelParts(c.spec.model).provider }}</div></td>
+                <td><span class="chip" :class="`t-${settingChips(c.spec.settings).memory.tone}`">{{ settingChips(c.spec.settings).memory.text }}</span></td>
+                <td><span class="chip" :class="`t-${settingChips(c.spec.settings).skills.tone}`">{{ settingChips(c.spec.settings).skills.text }}</span></td>
+                <td class="num">{{ settingChips(c.spec.settings).temperature }}</td>
+                <td><span v-for="o in settingChips(c.spec.settings).other" :key="o.key" class="chip">{{ o.text }}</span><span v-if="!settingChips(c.spec.settings).other.length" class="muted">–</span></td>
+              </tr>
+              <tr v-if="!configs.length"><td colspan="8" class="muted" style="padding: 20px">No configs yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <div class="card">
         <h2>2 · Tasks</h2>

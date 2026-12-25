@@ -82,6 +82,7 @@ tr.click:hover, tbody tr:hover td { background: var(--row-hover); } tr.click { c
 .card:not(.flush) table td { height: 48px; } .card:not(.flush) table th { height: 36px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.plain tbody tr:hover td { background: none; }
+tr.picked td { background: var(--primary-bg); }
 
 /* ---- buttons, inputs ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; height: 44px; padding: 0 18px; border: 1px solid var(--line-input); background: #fff; color: var(--ink2); border-radius: var(--radius); font: inherit; font-weight: 600; cursor: pointer; box-shadow: none; }
