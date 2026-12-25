@@ -164,7 +164,7 @@ class OpenAIAgentsHarness(MinimalHarness):
             return result("step_limit", last_text())
         except (asyncio.TimeoutError, TimeoutError):
             return result("timeout", last_text())      # the wall clock ran out: counts against the agent+config, as in the minimal loop
-        except ModelBehaviorError as exc:              # e.g. a call to a tool that was not offered: the agent's own failure
+        except ModelBehaviorError as exc:              # output the SDK cannot act on (an unknown tool name is handled above, via RunConfig): the agent's own failure
             return result("agent_error", last_text(), f"{type(exc).__name__}: {exc}")
         except Exception as exc:  # noqa: BLE001 - classified below
             if time.time() - t_start >= ctx.deadline_s - 2:
