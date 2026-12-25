@@ -139,7 +139,7 @@ export interface Estimate {
 }
 
 // ---- diagnosis (mirrors api/src/diagnosis.ts) ----
-export type CauseKey = 'limit' | 'missing_feature' | 'feature_misused' | 'feature_unused' | 'judge_unmet' | 'wrong_code' | 'wrong_output';
+export type CauseKey = 'loop' | 'limit' | 'missing_feature' | 'feature_misused' | 'feature_unused' | 'gave_up' | 'bad_args' | 'wrong_tool' | 'grader_disagreement' | 'judge_unmet' | 'wrong_code' | 'wrong_output';
 export interface Diagnosis {
   causes: Record<CauseKey, { label: string; hint: string }>;
   configs: { config_hash: string; label: string; n_scored: number; n_failed: number; by_cause: Partial<Record<CauseKey, number>> }[];

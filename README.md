@@ -226,6 +226,7 @@ docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judg
 - [docs/success-and-state.md](docs/success-and-state.md): what "success" means, success rates, failure classes, grader validation, stateful mock tools
 - [docs/llm-judge.md](docs/llm-judge.md): judge dimensions, criteria, grounding and how a judge grader decides
 - [docs/extending.md](docs/extending.md): adding tasks, mock tools, harnesses, models and graders
+- [docs/failure-causes.md](docs/failure-causes.md): the Diagnosis tab's failure causes (wrong tool, wrong arguments, gave up, loop or budget, grader disagreement, …), their rules, order and limits
 - [docs/tool-metrics.md](docs/tool-metrics.md): tool-use (trajectory) metrics: definitions, denominators, N/A rules, aggregation
 - [docs/judge-validation.md](docs/judge-validation.md) · [docs/stats-validation.md](docs/stats-validation.md): the evidence behind the judge and the statistics
 - [docs/decisions.md](docs/decisions.md): chronological engineering log; each finding records what running the system revealed

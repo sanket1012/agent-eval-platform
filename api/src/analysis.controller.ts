@@ -65,7 +65,7 @@ export class AnalysisController {
 
   /**
    * Why trials failed, per config and per task, plus the contamination check (a pass on a memory/skill task under a config with
-   * that feature OFF). Computed from stored trials and traces on request; rules live in diagnosis.ts.
+   * that feature OFF). Computed from stored trials and traces on request; rules live in diagnosis.ts (scripts/failure_analysis.py is the older stand-alone version with fewer categories).
    */
   @Get(':id/diagnosis')
   async diagnosis(@Param('id') id: string) {
@@ -84,9 +84,11 @@ export class AnalysisController {
       `SELECT tr.trial_id AS id,
               (SELECT coalesce(jsonb_object_agg(x.k, x.n), '{}'::jsonb) FROM (SELECT e->>'kind' AS k, count(*) AS n FROM jsonb_array_elements(tr.events) e GROUP BY 1) x) AS kinds,
               (SELECT e->>'content' FROM jsonb_array_elements(tr.events) e WHERE e->>'kind'='assistant_message' ORDER BY (e->>'seq')::int DESC LIMIT 1) AS final,
+              (SELECT coalesce(max(x.n), 0)::int FROM (SELECT count(*) AS n FROM jsonb_array_elements(tr.events) e WHERE e->>'kind'='tool_call' GROUP BY e->>'tool_name', e->'arguments') x) AS max_repeat,
+              (SELECT count(*)::int FROM jsonb_array_elements(tr.events) e WHERE e->>'kind'='tool_call' AND e->'arguments'->>'_unparseable' IS NOT NULL) AS malformed_calls,
               tr.events::text ~ '/skills/[a-z-]+/SKILL\\.md|/skills/(commit-style|report-format|changelog-entry|release-procedure)' AS touched
        FROM trial_traces tr WHERE tr.trial_id = ANY($1)`, [need])).map((r) => [r.id, r]));
-    const trials: DiagTrial[] = failing.map((r) => ({ ...r, kinds: extra.get(r.id)?.kinds ?? {}, final: extra.get(r.id)?.final ?? '' }));
+    const trials: DiagTrial[] = failing.map((r) => ({ ...r, kinds: extra.get(r.id)?.kinds ?? {}, final: extra.get(r.id)?.final ?? '', max_repeat: extra.get(r.id)?.max_repeat ?? 0, malformed_calls: extra.get(r.id)?.malformed_calls ?? 0 }));
     const suspects: Suspect[] = suspectRows.map((r) => ({ id: r.id, task_id: r.task_id, config_hash: r.config_hash, touched_library: !!extra.get(r.id)?.touched }));
     const nScored = new Map<string, number>(); const totals = new Map<string, Map<string, number>>();
     for (const r of light) {
