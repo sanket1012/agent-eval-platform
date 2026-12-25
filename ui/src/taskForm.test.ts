@@ -179,3 +179,18 @@ describe('judge result helpers', () => {
     expect(scoreText(0)).toBe('0%');
   });
 });
+
+import { gradersFromPaste } from './taskForm';
+describe('gradersFromPaste', () => {
+  it('reads a list, a graders block or a single grader; resolves aliases; ignores anything else', () => {
+    const list = gradersFromPaste('- type: json_equals\n  path: a.json\n  expected: &x {a: 1}\n- type: json_equals\n  path: a.json\n  expected: *x\n');
+    expect(list).toHaveLength(2);
+    expect((list![1] as any).expected).toEqual({ a: 1 });
+    expect(gradersFromPaste('graders:\n- type: file_exists\n  path: a\n')).toHaveLength(1);
+    expect(gradersFromPaste('type: pytest\ntests: {}\n')).toHaveLength(1);
+    expect(gradersFromPaste('{"type": "x", "n": 1}')).toBeNull();               // not a known grader type
+    expect(gradersFromPaste('- type: json_equals\n- 5\n')).toBeNull();          // every item must be a grader
+    expect(gradersFromPaste('some words')).toBeNull();
+    expect(gradersFromPaste('a: [unclosed')).toBeNull();
+  });
+});

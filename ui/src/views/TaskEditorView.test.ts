@@ -122,4 +122,63 @@ graders:
     await w.find('textarea.yaml-edit').setValue('id: a\nid: b\n');
     expect(w.text()).toContain('select all');
   });
+
+  const FOUR = `- type: json_equals
+  path: result.json
+  expected:
+    lines: &id001
+    - material: PET
+      quantity_kg: 1250
+    reported_subtotal: 63300
+  required: true
+- type: json_equals
+  path: result.json
+  expected:
+    lines: *id001
+  required: false
+  subset: true
+- type: json_equals
+  path: result.json
+  expected:
+    discount: 500
+    tax: 11304
+  required: false
+  subset: true
+- type: json_equals
+  path: result.json
+  expected:
+    total: 74104
+  required: false
+  subset: true
+`;
+  const pasteInto = (el: Element, text: string) => { const ev = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData: { getData: () => text } }); el.dispatchEvent(ev); return ev; };
+
+  it('Add a grader, then paste a list of four graders into its box: all four are added, nothing is left blank, required/subset are kept', async () => {
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    await w.find('input[placeholder="fix-off-by-one"]').setValue('four');
+    await w.find('textarea[placeholder^="Write a file"]').setValue('Do it.');
+    await w.findAll('button').find((b) => b.text() === 'Add a grader')!.trigger('click');
+    expect(w.findAll('.grader-box')).toHaveLength(2);                          // the starting card and the one just added
+    const ev = pasteInto(w.findAll('.grader-box')[1].find('input[type=text]').element, FOUR);
+    await nextTick(); await nextTick();
+    expect(ev.defaultPrevented).toBe(true);
+    expect(w.findAll('.grader-box')).toHaveLength(4);                          // both empty cards were replaced, not kept
+    expect(w.text()).toContain('Added 4 graders');
+    await w.findAll('.seg button').find((b) => b.text() === 'Edit YAML')!.trigger('click');
+    const yaml = (w.find('textarea.yaml-edit').element as HTMLTextAreaElement).value;
+    expect((yaml.match(/- type: json_equals/g) ?? []).length).toBe(4);
+    expect((yaml.match(/required: false/g) ?? []).length).toBe(3);
+    expect((yaml.match(/subset: true/g) ?? []).length).toBe(3);
+    expect(w.text()).not.toContain('Not valid YAML');
+  });
+  it('a card the user already filled in is kept; a pasted JSON value or plain text is not mistaken for graders', async () => {
+    const w = mount(TaskEditorView, { global: { stubs: { MockToolsEditor: true } } });
+    const box = () => w.findAll('.grader-box')[0].find('input[type=text]');
+    await box().setValue('mine');                                               // touch the first card
+    expect(pasteInto(box().element, '{"type": "x", "n": 1}').defaultPrevented).toBe(false);
+    expect(pasteInto(box().element, 'just text').defaultPrevented).toBe(false);
+    pasteInto(box().element, FOUR);
+    await nextTick(); await nextTick();
+    expect(w.findAll('.grader-box')).toHaveLength(5);                          // 1 edited + 4 pasted
+  });
 });

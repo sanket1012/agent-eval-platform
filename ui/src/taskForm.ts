@@ -3,7 +3,7 @@
  * The form is the single source of truth: the YAML on the right is generated from it and is exactly what gets saved.
  * The API validates again; this only gives quick, readable feedback and says which required keys are still missing.
  */
-import { dump } from 'js-yaml';
+import { dump, load } from 'js-yaml';
 import { toolsFromSpec, toolsToSpec, builtinFromSpec, builtinToSpec, type BuiltinForm, type ToolForm } from './toolForm';
 
 export type FieldKind = 'text' | 'textarea' | 'number' | 'bool' | 'json' | 'list' | 'criteria' | 'files' | 'select' | 'source';
@@ -223,7 +223,7 @@ function criterionFromSpec(c: any): Criterion {
   return { id: String(id ?? ''), text: String(text ?? ''), dimension: dimension === undefined ? 'custom' : String(dimension), required: required === true, ...(explicit.length ? { explicit } : {}), ...(Object.keys(rest).length ? { rest } : {}) };
 }
 const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : JSON.stringify(v));
-function graderFromSpec(s: Record<string, any>): GraderForm {
+export function graderFromSpec(s: Record<string, any>): GraderForm {
   const def = graderDef(s.type);
   const g = emptyGrader(def ? s.type : CUSTOM);
   if (!def) g.customType = String(s.type ?? '');
@@ -270,4 +270,19 @@ export function taskFromSpec(s: Record<string, any>): TaskForm {
   f.tools = toolsFromSpec(s.tools); f.builtin = builtinFromSpec(s.disable_builtin_tools);
   f.extra = Object.fromEntries(Object.entries(s).filter(([k]) => !KNOWN_KEYS.includes(k)));
   return f;
+}
+
+/**
+ * Pasted text that is a list of graders (or one grader, or a `graders:` block): the specs it contains, otherwise null.
+ * Only known grader types count, so an expected-JSON value that happens to have a "type" key is never mistaken for a grader.
+ * YAML anchors and aliases (`&id001` / `*id001`) are resolved, which is how a generator that reuses one list writes it.
+ */
+export function gradersFromPaste(text: string): Record<string, unknown>[] | null {
+  let doc: unknown;
+  try { doc = load(text); } catch { return null; }
+  const known = new Set(GRADER_DEFS.map((d) => d.type));
+  const isGrader = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x) && known.has((x as { type?: string }).type as string);
+  const d = doc as { graders?: unknown } | null;
+  const list = Array.isArray(doc) ? doc : d && typeof d === 'object' && Array.isArray(d.graders) ? d.graders : isGrader(doc) ? [doc] : null;
+  return list && list.length && list.every(isGrader) ? list : null;
 }

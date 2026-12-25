@@ -8,7 +8,7 @@ import FilesEditor from '../components/FilesEditor.vue';
 import GraderEditor from '../components/GraderEditor.vue';
 import MockToolsEditor from '../components/MockToolsEditor.vue';
 import PageHeader from '../components/PageHeader.vue';
-import { emptyGrader, emptyTask, specToYaml, taskFromSpec, taskToSpec, type TaskForm } from '../taskForm';
+import { emptyGrader, emptyTask, graderFromSpec, gradersFromPaste, specToYaml, taskFromSpec, taskToSpec, type TaskForm } from '../taskForm';
 
 /** Add or edit a task: the form on the left, the YAML it produces on the right. The YAML shown is exactly what gets saved. */
 const props = defineProps<{ id?: string }>();
@@ -48,6 +48,19 @@ function onPaste(e: ClipboardEvent) {
   try { doc = load(text); } catch { return; }
   const d = doc as Record<string, unknown> | null;
   if (d && typeof d === 'object' && !Array.isArray(d) && 'id' in d && 'graders' in d && ('prompt' in d || 'phases' in d)) { e.preventDefault(); onYaml(text); }
+}
+/**
+ * Pasting a list of graders into any box of the Graders section adds every one of them as its own grader card. An untouched
+ * empty card (the starting one, or one just added with "Add a grader") is replaced rather than left behind.
+ */
+const graderNote = ref('');
+function onGraderPaste(e: ClipboardEvent) {
+  const specs = gradersFromPaste(e.clipboardData?.getData('text') ?? '');
+  if (!specs) return;
+  e.preventDefault(); e.stopPropagation();
+  const blank = JSON.stringify(emptyGrader());
+  form.value.graders = [...form.value.graders.filter((g) => JSON.stringify(g) !== blank), ...specs.map(graderFromSpec)];
+  graderNote.value = `Added ${specs.length} grader${specs.length === 1 ? '' : 's'} from the pasted YAML.`;
 }
 async function onYaml(text: string) {
   yaml.value = text;
@@ -142,8 +155,12 @@ const addPhase = () => form.value.phases.push('');
 
         <CollapseCard v-model:open="open.graders" title="Graders" required :summary="gradersSummary">
           <p class="lead">How a trial is scored. Several graders can be combined; the task passes when every grader marked required passes.</p>
-          <GraderEditor v-for="(g, i) in form.graders" :key="i" :g="g" :n="i + 1" :can-remove="form.graders.length > 1" @remove="form.graders.splice(i, 1)" />
-          <button class="btn" @click="form.graders.push(emptyGrader())">Add a grader</button>
+          <div @paste.capture="onGraderPaste">
+            <GraderEditor v-for="(g, i) in form.graders" :key="i" :g="g" :n="i + 1" :can-remove="form.graders.length > 1" @remove="form.graders.splice(i, 1)" />
+          </div>
+          <button class="btn" @click="graderNote = ''; form.graders.push(emptyGrader())">Add a grader</button>
+          <span v-if="graderNote" class="hint" style="margin-left: 10px">{{ graderNote }}</span>
+          <span v-else class="hint" style="margin-left: 10px">Paste a list of graders (YAML) into any box above to add them all.</span>
         </CollapseCard>
 
         <CollapseCard v-model:open="open.limits" title="Limits" optional :summary="limitsSummary">
