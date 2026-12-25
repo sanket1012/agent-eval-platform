@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { LevelKey } from '../levels';
+import IntervalBar from './IntervalBar.vue';
 
 /** A sample of how one evaluation level's result looks. The numbers are fixed examples (or, for the judge, the frozen validation run):
  *  they never change when experiments do, which is the point of showing them here. */
@@ -18,8 +19,6 @@ const perTask = [
   { task: 'summarise-log', a: '3/5', b: '4/5', d: 20, v: 'unclear' },
   { task: 'rename-symbol', a: '5/5', b: '1/5', d: -80, v: 'worse' },
 ];
-const R = 60;                                              // interval bars span -60..+60 pp
-const pos = (x: number) => `${Math.min(100, Math.max(0, ((x + R) / (2 * R)) * 100))}%`;
 const sign = (x: number) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + ' pp';
 const sign0 = (x: number) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x) + ' pp';
 
@@ -73,7 +72,7 @@ const judge = computed(() => ({
         <tbody><tr v-for="r in rows" :key="r.name">
           <td><b>{{ r.name }}</b> <span class="muted">{{ r.note }}</span></td><td class="num">{{ r.rate }}%</td>
           <td class="num">{{ r.delta === null ? '–' : sign(r.delta) }}</td>
-          <td style="width: 200px"><div v-if="r.delta !== null" class="ibar"><i class="zero" /><span class="rng" :style="{ left: pos(r.lo), width: `calc(${pos(r.hi)} - ${pos(r.lo)})` }" /><b class="est" :style="{ left: pos(r.delta) }" /></div></td>
+          <td style="width: 200px"><IntervalBar v-if="r.delta !== null" :est="r.delta" :lo="r.lo" :hi="r.hi" :domain="60" /></td>
           <td><span v-if="r.verdict === 'better'" class="badge b-good">▲ Better</span><span v-else-if="r.verdict === 'same'" class="badge">No difference shown</span></td>
         </tr></tbody></table>
       <p class="hint">Better or worse only when the interval stays on one side of 0 and the paired test agrees.</p>
@@ -160,11 +159,6 @@ const judge = computed(() => ({
 .sample .hint { margin: 10px 0 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 .sample table th, .sample table td { height: 38px; }
-.ibar { position: relative; height: 14px; }
-.ibar::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); }
-.ibar .zero { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--ink3); }
-.ibar .rng { position: absolute; top: 4px; height: 6px; background: var(--primary-line); border-radius: 3px; }
-.ibar .est { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--primary); }
 .badge.b-bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
 .calls { list-style: none; margin: 0; padding: 0; }
 .calls li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12px; }

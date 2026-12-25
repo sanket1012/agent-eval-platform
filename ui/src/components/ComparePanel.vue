@@ -9,6 +9,8 @@ import { pct, pp, signed } from '../format';
 import type { Comparison, LeaderRow, PerTask } from '../types';
 import { usePager } from '../pager';
 import ForestPlot from './ForestPlot.vue';
+import IntervalBar from './IntervalBar.vue';
+import TrialDots from './TrialDots.vue';
 import Pager from './Pager.vue';
 import VerdictBadge from './VerdictBadge.vue';
 
@@ -22,7 +24,11 @@ const refLabel = computed(() => props.leaderboard.find((l) => l.config_hash === 
 const sub = (c: Comparison) => c.subsets[subset.value];
 const summary = computed(() => props.comparisons.map((c) => ({ c, s: sub(c) })));
 const refRate = computed(() => summary.value.find((r) => r.s)?.s?.pass.a ?? null);
-const forest = computed(() => summary.value.flatMap(({ c, s }) => (s ? [{ label: c.candidate.label, ...s.pass.delta }] : [])));
+// One symmetric scale for all interval bars of the table, rounded up to a tidy number, so the bars are comparable.
+const scale = computed(() => {
+  const m = Math.max(0, ...summary.value.flatMap(({ s }) => (s ? [Math.abs(s.pass.delta.lo), Math.abs(s.pass.delta.hi)] : [])));
+  return [0.1, 0.2, 0.3, 0.5, 0.75, 1].find((x) => x >= m * 1.1) ?? 1;
+});
 const warnings = computed(() => summary.value.flatMap(({ c, s }) => [
   ...(s?.warning ? [`${c.candidate.label}: ${s.warning}`] : []),
   ...(c.tasks_excluded.length ? [`${c.candidate.label}: ${c.tasks_excluded.length} task(s) not paired (no scored trial): ${c.tasks_excluded.join(', ')}`] : []),
@@ -79,7 +85,8 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
             <template v-if="s">
               <td class="num">{{ pct(s.pass.b) }}</td>
               <td class="num"><b :class="s.pass.delta.lo > 0 ? 'good' : s.pass.delta.hi < 0 ? 'bad' : ''">{{ pp(s.pass.delta.est) }}</b></td>
-              <td class="muted nowrap">{{ s.pass.delta.degenerate ? 'bound ' : '' }}{{ pp(s.pass.delta.lo) }} to {{ pp(s.pass.delta.hi) }}</td>
+              <td style="min-width: 190px"><IntervalBar :est="s.pass.delta.est" :lo="s.pass.delta.lo" :hi="s.pass.delta.hi" :domain="scale" :neutral="s.pass.delta.degenerate" />
+                <div class="hint nowrap" style="margin-top: 2px">{{ s.pass.delta.degenerate ? 'bound ' : '' }}{{ pp(s.pass.delta.lo) }} to {{ pp(s.pass.delta.hi) }}</div></td>
               <td class="num">{{ s.pass.p_signflip.toFixed(4) }}</td>
               <td><VerdictBadge :verdict="s.pass.verdict" /></td>
               <td class="num">{{ s.n_differing }} of {{ s.n_tasks }}</td>
@@ -88,8 +95,7 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
           </tr>
         </tbody>
       </table></div>
-      <ForestPlot v-if="forest.length" :rows="forest" :domain="[-1, 1]" zero :format="(n: number) => (n * 100).toFixed(0) + 'pp'" :label-width="210" />
-      <div class="hint">Each change is measured on the same tasks as the reference (paired). A config is “better” or “worse” only when its interval excludes 0 and the paired test agrees.</div>
+      <div class="hint">Each change is measured on the same tasks as the reference (paired). Bars run from −{{ Math.round(scale * 100) }} to +{{ Math.round(scale * 100) }} pp; the dashed line is no change. A config is “better” or “worse” only when its interval excludes 0 and the paired test agrees.</div>
     </div>
 
     <div class="card">
@@ -105,10 +111,10 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
           <tbody>
             <tr v-for="r in pager.slice.value" :key="r.task">
               <td class="nowrap"><RouterLink :to="{ name: 'experiment', params: { id: experimentId }, query: { tab: 'trials', task: r.task } }">{{ r.task }}</RouterLink> <span v-if="r.judge" class="chip b-warn">judge</span><div class="hint">{{ r.category }}</div></td>
-              <td class="num">{{ r.ref.passes }}/{{ r.ref.n }}</td>
+              <td class="num"><TrialDots :passes="r.ref.passes" :n="r.ref.n" /> <span class="cnt">{{ r.ref.passes }}/{{ r.ref.n }}</span></td>
               <template v-for="c in comparisons" :key="c.candidate.hash">
                 <template v-if="r.by[c.candidate.hash]">
-                  <td class="num">{{ r.by[c.candidate.hash].b.passes }}/{{ r.by[c.candidate.hash].b.n }}</td>
+                  <td class="num"><TrialDots :passes="r.by[c.candidate.hash].b.passes" :n="r.by[c.candidate.hash].b.n" /> <span class="cnt">{{ r.by[c.candidate.hash].b.passes }}/{{ r.by[c.candidate.hash].b.n }}</span></td>
                   <td class="num"><span v-if="reliable(r.by[c.candidate.hash])" class="badge" :class="r.by[c.candidate.hash].verdict === 'better' ? 'b-good' : 'b-bad'" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span><span v-else class="muted" :title="changeHint(r.by[c.candidate.hash])">{{ changeText(r.by[c.candidate.hash]) }}</span></td>
                 </template>
                 <td v-else colspan="2" class="muted num">not paired</td>
@@ -163,3 +169,7 @@ const catRows = computed(() => (dc.value?.by_category ?? []).map((c) => ({ label
     </div>
   </template>
 </template>
+
+<style scoped>
+.cnt { display: inline-block; min-width: 2.2em; }
+</style>
