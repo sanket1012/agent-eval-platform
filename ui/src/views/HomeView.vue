@@ -46,7 +46,7 @@ const glossary = [
 </script>
 
 <template>
-  <PageHeader title="Did the agent get better, worse, or stay the same?" caption="Run the same tasks under different agent setups. See whether a change is real or luck.">
+  <PageHeader title="Evaluate an agent: outcome, trajectory, components" caption="Run the same tasks under different setups. See what changed, why, and whether it is real or luck.">
     <RouterLink class="btn primary" to="/new">Start an experiment</RouterLink>
   </PageHeader>
   <div class="page-content">
