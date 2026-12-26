@@ -67,9 +67,12 @@ Hermes was about 3.5 s (56%) slower per trial in this run, likely its larger pro
 | EXP-015 primary | 200 | $0.1621 | $0.0084 | this study |
 | EXP-014 smoke | 20 | $0.0172 | $0.0009 | engineering check, excluded from analysis |
 | EXP-013 | 200 | $0.0838 | $0.0077 | Hermes + Haiku vs minimal + Llama 3.1 8B; confounded and superseded for conclusions |
+| EXP-018 model study (Hermes + Haiku vs Hermes + Llama 3.1 8B) | 200 | $0.1219 (Haiku $0.0655, Llama $0.0564) | $0.0081 | secondary, exploratory |
+| EXP-019 memory study (Hermes + Haiku, memory off vs on) | 200 | $0.1923 (off $0.0950, on $0.0974) | $0 | secondary, exploratory; no judged tasks |
+| EXP-016 / EXP-017 | 3 / 200 (4 run, cancelled) | $0.0003 / $0.0015 | $0.0001 / $0.0002 | Llama compatibility check; cancelled first launch of the model study, not analysed |
 | EXP-004 (earlier) | 435 | $0.530 | $0.015 | memory and skills comparison, see DESIGN §9 |
 
-Whole-project OpenRouter spend before this study was about $2.04 of a $10 credit (DESIGN §9); the three experiments above add about $0.28.
+Whole-project OpenRouter spend before this study was about $2.04 of a $10 credit (DESIGN §9); the experiments above add about $0.28 (before the secondary studies) and the secondary studies and their checks about $0.33 more.
 
 ## 5. Not captured, and what would change the numbers
 
@@ -92,3 +95,12 @@ Whole-project OpenRouter spend before this study was about $2.04 of a $10 credit
 At the recorded $0.00081 per trial (mean of the arms), 1,000 trials of this suite cost about $0.81 plus judge $0.02. The platform's cost is therefore dominated by
 engineering and review time, not by model spend, at this model price and task size. A larger model at 10 to 50 times the price would change that, which is why
 cost per trial and per passed trial are shown next to success in every comparison.
+
+## 8. Secondary studies
+
+- **Model study (EXP-018).** Haiku cost $0.00068 per trial and $0.00073 per passed trial; Llama 3.1 8B cost $0.00056 per trial but **$0.0033 per passed trial** (17 passes of 100), about 4.5 times more per pass,
+  because the cheaper model fails most tasks. Tokens per trial were 15,403 against 27,018. Mean latency was equal (19.1 s); p95 was higher for Llama (35.9 s against 31.3 s).
+- **Memory study (EXP-019).** Memory on cost $0.00097 per trial against $0.00095 off (+2%), with about 18% more tokens per trial, and passed 96 trials against 60; cost per passed
+  trial fell from $0.00158 to $0.00101.
+- **Latency is comparable within a study only.** Hermes + Haiku showed 9.7 s mean in EXP-015, 19.1 s in EXP-018 and 25.5 s in EXP-019 (a different task mix in EXP-019), so absolute latencies across experiments
+  reflect provider speed at the time and task content.

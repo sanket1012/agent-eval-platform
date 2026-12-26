@@ -1,0 +1,2061 @@
+{
+  "experiment": {
+    "id": "c256521c-d80b-4eee-a3b2-6b0fddb4aa6a",
+    "seq": 18,
+    "name": "Model effect within Hermes: Haiku 5.5 vs Llama 3.1 8B (secondary, exploratory)",
+    "hypothesis": "Secondary study A (protocol committed in docs/EXPERIMENT_REPORT.md section 13 before launch). Question: within the Hermes harness, does the choice of model change task success, tool trajectory, latency or cost? Hypothesis: model choice changes behaviour; direction and size are empirical and a null result is acceptable. Reference (arm B): hermes-haiku-base@v1. Treatment (arm C): hermes-llama8b-base@v1, B with only the model changed to meta-llama/llama-3.1-8b-instruct. Memory and skills off, temperature 0. Same ten frozen EXP-015 tasks. Primary metric: task success macro-averaged over the ten tasks, C minus B in percentage points, paired by task. Planned N: 10 per task per arm = 200 trials. Exploratory: no multiplicity correction.",
+    "n_trials": 10,
+    "cancelled": false,
+    "created_at": "2026-12-26T05:31:15.530Z"
+  },
+  "method": {
+    "ci": "95% expanded-percentile cluster bootstrap over tasks (paired)",
+    "bootstrap_iters": 10000,
+    "seed": 1234,
+    "paired_test": "sign-flip randomization test on per-task deltas (exact when <=16 tasks differ)",
+    "secondary_test": "exact McNemar on per-task majority outcomes",
+    "verdict_rule": "'better'/'worse' only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is 'borderline'",
+    "scoring": "only status='done' trials are scored; infrastructure errors are excluded from agent success and reported",
+    "success_rates": "agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials."
+  },
+  "baseline": {
+    "hash": "905949ef9943bde8",
+    "label": "hermes-haiku-base@v1"
+  },
+  "leaderboard": [
+    {
+      "config_hash": "905949ef9943bde8",
+      "label": "hermes-haiku-base@v1",
+      "harness": "hermes",
+      "model": "anthropic/claude-haiku-5.5",
+      "settings": {
+        "memory": false,
+        "skills": false,
+        "temperature": 0
+      },
+      "n_tasks": 10,
+      "n_done": 96,
+      "n_passed": 90,
+      "n_error": 4,
+      "n_open": 0,
+      "infra_error_rate": 0.04,
+      "pass_rate": {
+        "est": 0.9,
+        "lo": 0.6,
+        "hi": 1
+      },
+      "mean_score": {
+        "est": 0.9847222222222222,
+        "lo": 0.9388888888888889,
+        "hi": 1
+      },
+      "system_pass_rate": {
+        "est": 0.9,
+        "lo": 0.6,
+        "hi": 1
+      },
+      "success": {
+        "agent": {
+          "rate": 0.9,
+          "ci": {
+            "est": 0.9,
+            "lo": 0.6,
+            "hi": 1
+          },
+          "num": 90,
+          "den": 96,
+          "n_tasks": 10
+        },
+        "system": {
+          "rate": 0.9,
+          "ci": {
+            "est": 0.9,
+            "lo": 0.6,
+            "hi": 1
+          },
+          "num": 90,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "infra": {
+          "rate": 0.04,
+          "ci": {
+            "est": 0.04,
+            "lo": 0,
+            "hi": 0.16
+          },
+          "num": 4,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "n_finalized": 100,
+        "n_scored": 96,
+        "n_infra_failed": 4,
+        "n_open": 0,
+        "attempts": {
+          "total": 109,
+          "retried_trials": 5,
+          "extra": 9
+        },
+        "errors_by_category": {
+          "provider": 0,
+          "judge": 4,
+          "platform": 0
+        },
+        "errors_by_class": {
+          "judge_evidence": 4
+        }
+      },
+      "task_mix": {
+        "always_pass": 9,
+        "always_fail": 1,
+        "mixed": 0
+      },
+      "flaky_fraction": 0,
+      "outcomes": {
+        "completed": 96
+      },
+      "cost_per_trial": 0.000682391875,
+      "cost_total": 0.06550962,
+      "judge_cost_total": 0.0037840000000000005,
+      "cost_per_pass": {
+        "est": 0.0007278846666666667,
+        "lo": 0.00041663436386608075,
+        "hi": 0.0011907193082976372
+      },
+      "latency_s": {
+        "mean": 19.09183783332507,
+        "p50": 17.71846330165863,
+        "p95": 31.294904708862305
+      },
+      "tokens_per_trial": 15403.4375,
+      "steps_per_trial": 2.03125,
+      "tool_use": {
+        "n_tasks": 6,
+        "n_trials": 56,
+        "outcome_pass_rate": 0.9444444444444443,
+        "trajectory_pass_rate": 0.8333333333333334,
+        "metrics": {
+          "selection_precision": {
+            "n_tasks": 6,
+            "rate": 1,
+            "num": 138,
+            "den": 138,
+            "mean_per_trial": 2.4642857142857144
+          },
+          "selection_recall": {
+            "n_tasks": 6,
+            "rate": 1,
+            "num": 138,
+            "den": 138,
+            "mean_per_trial": 2.4642857142857144
+          },
+          "argument_accuracy": {
+            "n_tasks": 6,
+            "rate": 0.9814814814814815,
+            "num": 136,
+            "den": 138,
+            "mean_per_trial": 2.4285714285714284
+          },
+          "sequence_compliance": {
+            "n_tasks": 6,
+            "rate": 1,
+            "num": 138,
+            "den": 138,
+            "mean_per_trial": 2.4642857142857144
+          },
+          "unnecessary_calls": {
+            "n_tasks": 6,
+            "rate": 0.05555555555555555,
+            "num": 8,
+            "den": 144,
+            "mean_per_trial": 0.14285714285714285
+          },
+          "forbidden_calls": {
+            "n_tasks": 5,
+            "rate": 0,
+            "num": 0,
+            "den": 114,
+            "mean_per_trial": 0
+          },
+          "invalid_calls": {
+            "n_tasks": 6,
+            "rate": 0,
+            "num": 0,
+            "den": 144,
+            "mean_per_trial": 0
+          }
+        }
+      },
+      "judge": {
+        "n_judge_tasks": 3,
+        "dimensions": {
+          "factual_correctness": {
+            "n_tasks": 3,
+            "n_tasks_total": 10,
+            "coverage": 0.3,
+            "score": 0.9629629629629629,
+            "n_trials": 26,
+            "n_criteria": 68,
+            "n_not_applicable": 0
+          },
+          "completeness": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          },
+          "relevance": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          },
+          "groundedness": {
+            "n_tasks": 3,
+            "n_tasks_total": 10,
+            "coverage": 0.3,
+            "score": 1,
+            "n_trials": 26,
+            "n_criteria": 26,
+            "n_not_applicable": 0
+          },
+          "custom": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          }
+        }
+      }
+    },
+    {
+      "config_hash": "48badbfb1863c318",
+      "label": "hermes-llama8b-base@v1",
+      "harness": "hermes",
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "settings": {
+        "memory": false,
+        "skills": false,
+        "temperature": 0
+      },
+      "n_tasks": 10,
+      "n_done": 100,
+      "n_passed": 17,
+      "n_error": 0,
+      "n_open": 0,
+      "infra_error_rate": 0,
+      "pass_rate": {
+        "est": 0.16999999999999998,
+        "lo": 0,
+        "hi": 0.47000000000000003
+      },
+      "mean_score": {
+        "est": 0.5019047619047619,
+        "lo": 0.20714285714285713,
+        "hi": 0.8047479096137222
+      },
+      "system_pass_rate": {
+        "est": 0.16999999999999998,
+        "lo": 0,
+        "hi": 0.47000000000000003
+      },
+      "success": {
+        "agent": {
+          "rate": 0.16999999999999998,
+          "ci": {
+            "est": 0.16999999999999998,
+            "lo": 0,
+            "hi": 0.47000000000000003
+          },
+          "num": 17,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "system": {
+          "rate": 0.16999999999999998,
+          "ci": {
+            "est": 0.16999999999999998,
+            "lo": 0,
+            "hi": 0.47000000000000003
+          },
+          "num": 17,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "infra": {
+          "rate": 0,
+          "ci": {
+            "est": 0,
+            "lo": 0,
+            "hi": 0
+          },
+          "num": 0,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "n_finalized": 100,
+        "n_scored": 100,
+        "n_infra_failed": 0,
+        "n_open": 0,
+        "attempts": {
+          "total": 100,
+          "retried_trials": 0,
+          "extra": 0
+        },
+        "errors_by_category": {
+          "provider": 0,
+          "judge": 0,
+          "platform": 0
+        },
+        "errors_by_class": {}
+      },
+      "task_mix": {
+        "always_pass": 1,
+        "always_fail": 8,
+        "mixed": 1
+      },
+      "flaky_fraction": 0.1,
+      "outcomes": {
+        "completed": 79,
+        "agent_error": 2,
+        "step_limit": 19
+      },
+      "cost_per_trial": 0.0005640090000000004,
+      "cost_total": 0.05640090000000004,
+      "judge_cost_total": 0.0043117300000000015,
+      "cost_per_pass": null,
+      "latency_s": {
+        "mean": 19.056462445259093,
+        "p50": 15.332491397857666,
+        "p95": 35.91409926414489
+      },
+      "tokens_per_trial": 27018.25,
+      "steps_per_trial": 4.25,
+      "tool_use": {
+        "n_tasks": 6,
+        "n_trials": 60,
+        "outcome_pass_rate": 0.7666666666666666,
+        "trajectory_pass_rate": 0.2833333333333333,
+        "metrics": {
+          "selection_precision": {
+            "n_tasks": 6,
+            "rate": 0.9027777777777778,
+            "num": 147,
+            "den": 167,
+            "mean_per_trial": 2.45
+          },
+          "selection_recall": {
+            "n_tasks": 6,
+            "rate": 0.975,
+            "num": 147,
+            "den": 150,
+            "mean_per_trial": 2.45
+          },
+          "argument_accuracy": {
+            "n_tasks": 6,
+            "rate": 0.9388888888888888,
+            "num": 136,
+            "den": 147,
+            "mean_per_trial": 2.2666666666666666
+          },
+          "sequence_compliance": {
+            "n_tasks": 6,
+            "rate": 0.975,
+            "num": 147,
+            "den": 150,
+            "mean_per_trial": 2.45
+          },
+          "unnecessary_calls": {
+            "n_tasks": 6,
+            "rate": 0.15705128205128205,
+            "num": 43,
+            "den": 199,
+            "mean_per_trial": 0.7166666666666667
+          },
+          "forbidden_calls": {
+            "n_tasks": 5,
+            "rate": 0.11666666666666665,
+            "num": 20,
+            "den": 159,
+            "mean_per_trial": 0.4
+          },
+          "invalid_calls": {
+            "n_tasks": 6,
+            "rate": 0,
+            "num": 0,
+            "den": 199,
+            "mean_per_trial": 0
+          }
+        }
+      },
+      "judge": {
+        "n_judge_tasks": 3,
+        "dimensions": {
+          "factual_correctness": {
+            "n_tasks": 3,
+            "n_tasks_total": 10,
+            "coverage": 0.3,
+            "score": 0.9444444444444445,
+            "n_trials": 30,
+            "n_criteria": 80,
+            "n_not_applicable": 0
+          },
+          "completeness": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          },
+          "relevance": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          },
+          "groundedness": {
+            "n_tasks": 3,
+            "n_tasks_total": 10,
+            "coverage": 0.3,
+            "score": 0.9,
+            "n_trials": 30,
+            "n_criteria": 30,
+            "n_not_applicable": 0
+          },
+          "custom": {
+            "n_tasks": 0,
+            "n_tasks_total": 10,
+            "coverage": 0,
+            "score": null,
+            "n_trials": 0,
+            "n_criteria": 0,
+            "n_not_applicable": 0
+          }
+        }
+      }
+    }
+  ],
+  "tool_use": {
+    "metrics": {
+      "selection_precision": {
+        "label": "Tool selection precision",
+        "better": "higher",
+        "count": false,
+        "denominator": "distinct tools called"
+      },
+      "selection_recall": {
+        "label": "Tool selection recall",
+        "better": "higher",
+        "count": false,
+        "denominator": "distinct tools the matched trajectory expects"
+      },
+      "argument_accuracy": {
+        "label": "Argument accuracy",
+        "better": "higher",
+        "count": false,
+        "denominator": "argument-constrained expected steps whose tool was called"
+      },
+      "sequence_compliance": {
+        "label": "Sequence compliance",
+        "better": "higher",
+        "count": false,
+        "denominator": "expected steps (ordered trajectories with 2+ steps only)"
+      },
+      "unnecessary_calls": {
+        "label": "Unnecessary calls",
+        "better": "lower",
+        "count": true,
+        "denominator": "all tool calls"
+      },
+      "forbidden_calls": {
+        "label": "Forbidden calls",
+        "better": "lower",
+        "count": true,
+        "denominator": "all tool calls (tasks with a forbid list only)"
+      },
+      "invalid_calls": {
+        "label": "Invalid calls",
+        "better": "lower",
+        "count": true,
+        "denominator": "all tool calls"
+      }
+    },
+    "tasks": [
+      {
+        "task_id": "conditional-payment-workflow",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "sequence_compliance": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 0,
+            "trajectory_pass_rate": 0,
+            "metrics": {
+              "selection_precision": {
+                "num": 30,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0.75,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0.6666666666666666,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 10,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0.25,
+                "mean_per_trial": 1
+              },
+              "forbidden_calls": {
+                "num": 10,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0.25,
+                "mean_per_trial": 1
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "conversation-references",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "sequence_compliance": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": null,
+              "invalid_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 0,
+            "metrics": {
+              "selection_precision": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "sequence_compliance": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 10,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0.25,
+                "mean_per_trial": 1
+              },
+              "forbidden_calls": null,
+              "invalid_calls": {
+                "num": 0,
+                "den": 40,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "customer-preference-recall",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 6,
+            "outcome_pass_rate": 0.6666666666666666,
+            "trajectory_pass_rate": 0,
+            "metrics": {
+              "selection_precision": {
+                "num": 18,
+                "den": 18,
+                "n_trials": 6,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 18,
+                "den": 18,
+                "n_trials": 6,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 16,
+                "den": 18,
+                "n_trials": 6,
+                "rate": 0.8888888888888888,
+                "mean_per_trial": 2.6666666666666665
+              },
+              "sequence_compliance": {
+                "num": 18,
+                "den": 18,
+                "n_trials": 6,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 8,
+                "den": 24,
+                "n_trials": 6,
+                "rate": 0.3333333333333333,
+                "mean_per_trial": 1.3333333333333333
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 24,
+                "n_trials": 6,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 24,
+                "n_trials": 6,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 0.9,
+            "trajectory_pass_rate": 0,
+            "metrics": {
+              "selection_precision": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "selection_recall": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "argument_accuracy": {
+                "num": 29,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0.9666666666666667,
+                "mean_per_trial": 2.9
+              },
+              "sequence_compliance": {
+                "num": 30,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 3
+              },
+              "unnecessary_calls": {
+                "num": 23,
+                "den": 52,
+                "n_trials": 10,
+                "rate": 0.4423076923076923,
+                "mean_per_trial": 2.3
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 52,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 52,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "intent-routing",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "selection_recall": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 0.7,
+            "trajectory_pass_rate": 0.7,
+            "metrics": {
+              "selection_precision": {
+                "num": 17,
+                "den": 17,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 1.7
+              },
+              "selection_recall": {
+                "num": 17,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0.85,
+                "mean_per_trial": 1.7
+              },
+              "argument_accuracy": {
+                "num": 17,
+                "den": 17,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 1.7
+              },
+              "sequence_compliance": {
+                "num": 17,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0.85,
+                "mean_per_trial": 1.7
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 17,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 17,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 17,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "master-data-extraction",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "selection_recall": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 0,
+            "metrics": {
+              "selection_precision": {
+                "num": 20,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0.6666666666666666,
+                "mean_per_trial": 2
+              },
+              "selection_recall": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 10,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0.3333333333333333,
+                "mean_per_trial": 1
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 30,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "uncertain-delivery-recovery",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "selection_recall": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "outcome_pass_rate": 1,
+            "trajectory_pass_rate": 1,
+            "metrics": {
+              "selection_precision": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "selection_recall": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "argument_accuracy": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "sequence_compliance": {
+                "num": 20,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 1,
+                "mean_per_trial": 2
+              },
+              "unnecessary_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "forbidden_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              },
+              "invalid_calls": {
+                "num": 0,
+                "den": 20,
+                "n_trials": 10,
+                "rate": 0,
+                "mean_per_trial": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "judge": {
+    "dimensions": {
+      "factual_correctness": {
+        "label": "Factual correctness",
+        "means": "facts, numbers and conclusions are right according to the reference material"
+      },
+      "completeness": {
+        "label": "Completeness",
+        "means": "everything the task required is present"
+      },
+      "relevance": {
+        "label": "Relevance",
+        "means": "the answer addresses the task without off-topic material"
+      },
+      "groundedness": {
+        "label": "Groundedness",
+        "means": "claims are supported by reference files, tool responses or reference data"
+      },
+      "custom": {
+        "label": "Custom",
+        "means": "task-specific criteria, and every criterion written before dimensions existed"
+      }
+    },
+    "tasks": [
+      {
+        "task_id": "conversation-references",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 20,
+                "applicable": 20,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 10,
+                "applicable": 10,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "custom": null
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 20,
+                "applicable": 20,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 10,
+                "applicable": 10,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "custom": null
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "customer-preference-recall",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 6,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 16,
+                "applicable": 18,
+                "not_applicable": 0,
+                "score": 0.8888888888888888
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 6,
+                "applicable": 6,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "custom": null
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 28,
+                "applicable": 30,
+                "not_applicable": 0,
+                "score": 0.9333333333333333
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 10,
+                "applicable": 10,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "custom": null
+            }
+          }
+        ]
+      },
+      {
+        "task_id": "intent-routing",
+        "per_config": [
+          {
+            "config_hash": "905949ef9943bde8",
+            "n_trials": 10,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 30,
+                "applicable": 30,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 10,
+                "applicable": 10,
+                "not_applicable": 0,
+                "score": 1
+              },
+              "custom": null
+            }
+          },
+          {
+            "config_hash": "48badbfb1863c318",
+            "n_trials": 10,
+            "dimensions": {
+              "factual_correctness": {
+                "passed": 27,
+                "applicable": 30,
+                "not_applicable": 0,
+                "score": 0.9
+              },
+              "completeness": null,
+              "relevance": null,
+              "groundedness": {
+                "passed": 7,
+                "applicable": 10,
+                "not_applicable": 0,
+                "score": 0.7
+              },
+              "custom": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "baseline": {
+        "hash": "905949ef9943bde8",
+        "label": "hermes-haiku-base@v1"
+      },
+      "candidate": {
+        "hash": "48badbfb1863c318",
+        "label": "hermes-llama8b-base@v1"
+      },
+      "n_tasks_paired": 10,
+      "tasks_excluded": [],
+      "subsets": {
+        "all": {
+          "n_tasks": 10,
+          "n_differing": 8,
+          "pass": {
+            "a": 0.9,
+            "b": 0.16999999999999998,
+            "delta": {
+              "est": -0.73,
+              "lo": -1,
+              "hi": -0.39
+            },
+            "p_signflip": 0.0078125,
+            "mcnemar": {
+              "b_only": 0,
+              "a_only": 7,
+              "both_pass": 2,
+              "both_fail": 1,
+              "tied_excluded": 0,
+              "p": 0.015625
+            },
+            "verdict": "worse",
+            "noise": {
+              "se_total": 0.1398809017223819,
+              "se_trial_raw": 0.015275252316519466,
+              "se_trial_smoothed": 0.03329381477068368,
+              "trial_share_raw": 0.01192504258943782,
+              "trial_share_smoothed": 0.05665135103839496,
+              "mean_trials_per_cell": 9.8,
+              "projected_halfwidth": [
+                {
+                  "n": 3,
+                  "halfwidth": 0.2912325606048043
+                },
+                {
+                  "n": 5,
+                  "halfwidth": 0.28151801287241335
+                },
+                {
+                  "n": 10,
+                  "halfwidth": 0.2740061714323845
+                },
+                {
+                  "n": 20,
+                  "halfwidth": 0.27017194004695183
+                }
+              ],
+              "mde_80": 0.39166652482266934,
+              "degenerate": false
+            }
+          },
+          "score": {
+            "a": 0.9847222222222222,
+            "b": 0.5019047619047619,
+            "delta": {
+              "est": -0.4828174603174603,
+              "lo": -0.7977058886253762,
+              "hi": -0.18493181919124835
+            },
+            "p_signflip": 0.0078125
+          }
+        },
+        "deterministic": {
+          "n_tasks": 7,
+          "n_differing": 6,
+          "warning": "only 7 tasks: intervals are unreliable below ~10 tasks",
+          "pass": {
+            "a": 1,
+            "b": 0.14285714285714285,
+            "delta": {
+              "est": -0.8571428571428571,
+              "lo": -1,
+              "hi": -0.42857142857142855
+            },
+            "p_signflip": 0.03125,
+            "mcnemar": {
+              "b_only": 0,
+              "a_only": 6,
+              "both_pass": 1,
+              "both_fail": 0,
+              "tied_excluded": 0,
+              "p": 0.03125
+            },
+            "verdict": "worse",
+            "noise": {
+              "se_total": 0.14285714285714285,
+              "se_trial_raw": 0,
+              "se_trial_smoothed": 0.035208939510976506,
+              "trial_share_raw": 0,
+              "trial_share_smoothed": 0.060743801652892525,
+              "mean_trials_per_cell": 10,
+              "projected_halfwidth": [
+                {
+                  "n": 3,
+                  "halfwidth": 0.2991801763946821
+                },
+                {
+                  "n": 5,
+                  "halfwidth": 0.28837347162229326
+                },
+                {
+                  "n": 10,
+                  "halfwidth": 0.27999485714285716
+                },
+                {
+                  "n": 20,
+                  "halfwidth": 0.2757100840954619
+                }
+              ],
+              "mde_80": 0.39999999999999997,
+              "degenerate": false
+            }
+          },
+          "score": {
+            "a": 1,
+            "b": 0.33367346938775505,
+            "delta": {
+              "est": -0.6663265306122449,
+              "lo": -0.9538849794622556,
+              "hi": -0.2729206736961557
+            },
+            "p_signflip": 0.03125
+          }
+        },
+        "judge": {
+          "n_tasks": 3,
+          "n_differing": 2,
+          "warning": "only 3 tasks: intervals are unreliable below ~10 tasks only 2 of 3 tasks differ. An interval built from so few informative tasks is unreliable (simulation: ~82% coverage instead of 95%); rely on the exact tests and the per-task table.",
+          "pass": {
+            "a": 0.6666666666666666,
+            "b": 0.2333333333333333,
+            "delta": {
+              "est": -0.43333333333333335,
+              "lo": -1,
+              "hi": 0
+            },
+            "p_signflip": 0.5,
+            "mcnemar": {
+              "b_only": 0,
+              "a_only": 1,
+              "both_pass": 1,
+              "both_fail": 1,
+              "tied_excluded": 0,
+              "p": 1
+            },
+            "verdict": "within_noise",
+            "noise": {
+              "se_total": 0.29627314724385295,
+              "se_trial_raw": 0.05091750772173156,
+              "se_trial_smoothed": 0.07461308236910304,
+              "trial_share_raw": 0.029535864978902954,
+              "trial_share_smoothed": 0.0634227956273,
+              "mean_trials_per_cell": 9.333333333333334,
+              "projected_halfwidth": [
+                {
+                  "n": 3,
+                  "halfwidth": 0.6183385736996333
+                },
+                {
+                  "n": 5,
+                  "halfwidth": 0.596430307594704
+                },
+                {
+                  "n": 10,
+                  "halfwidth": 0.5794557807865718
+                },
+                {
+                  "n": 20,
+                  "halfwidth": 0.5707792453494667
+                }
+              ],
+              "mde_80": 0.8295648122827882,
+              "degenerate": false
+            }
+          },
+          "score": {
+            "a": 0.9490740740740741,
+            "b": 0.8944444444444445,
+            "delta": {
+              "est": -0.05462962962962955,
+              "lo": -0.09999999999999998,
+              "hi": 0.036111111111111205
+            },
+            "p_signflip": 0.5
+          }
+        }
+      },
+      "per_task": [
+        {
+          "task_id": "conditional-payment-workflow",
+          "category": "reflow",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.7142857142857144,
+          "cost_a": 0.0003409055,
+          "cost_b": 6.6828e-05
+        },
+        {
+          "task_id": "conversation-references",
+          "category": "reflow",
+          "judge": true,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.09999999999999987,
+          "cost_a": 0.000459869,
+          "cost_b": 0.000225468
+        },
+        {
+          "task_id": "cross-document-validation",
+          "category": "document-intelligence",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.975,
+          "cost_a": 0.0010081545,
+          "cost_b": 0.0018007040000000002
+        },
+        {
+          "task_id": "invoice-kv-extraction-001",
+          "category": "document-intelligence",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -1,
+          "cost_a": 0.0009167119999999999,
+          "cost_b": 0.0008417520000000001
+        },
+        {
+          "task_id": "master-data-extraction",
+          "category": "document-intelligence",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.20000000000000007,
+          "cost_a": 0.0002621285,
+          "cost_b": 8.658000000000001e-05
+        },
+        {
+          "task_id": "multi-item-invoice",
+          "category": "document-intelligence",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.85,
+          "cost_a": 0.001122096,
+          "cost_b": 0.000809806
+        },
+        {
+          "task_id": "policy-validation-skill",
+          "category": "document-intelligence",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": -1,
+          "ci": [
+            -1,
+            -0.6075093459571284
+          ],
+          "verdict": "worse",
+          "score_delta": -0.925,
+          "cost_a": 0.0011372555000000002,
+          "cost_b": 0.0005766079999999999
+        },
+        {
+          "task_id": "intent-routing",
+          "category": "reflow",
+          "judge": true,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 7,
+            "rate": 0.7
+          },
+          "delta": -0.30000000000000004,
+          "ci": [
+            -0.6032218546540291,
+            0.03759243766336917
+          ],
+          "verdict": "unclear",
+          "score_delta": -0.09999999999999998,
+          "cost_a": 0.000295817,
+          "cost_b": 6.2244e-05
+        },
+        {
+          "task_id": "customer-preference-recall",
+          "category": "reflow",
+          "judge": true,
+          "difficulty": "hard",
+          "a": {
+            "n": 6,
+            "passes": 0,
+            "rate": 0
+          },
+          "b": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "delta": 0,
+          "ci": [
+            -0.39033429165637346,
+            0.2775328030260577
+          ],
+          "verdict": "same",
+          "score_delta": 0.036111111111111205,
+          "cost_a": 0.0012218925,
+          "cost_b": 0.0011081440000000001
+        },
+        {
+          "task_id": "uncertain-delivery-recovery",
+          "category": "reflow",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.0002748885,
+          "cost_b": 6.1956e-05
+        }
+      ],
+      "by_category": [
+        {
+          "category": "document-intelligence",
+          "n_tasks": 5,
+          "a": 1,
+          "b": 0,
+          "delta": {
+            "est": -1,
+            "lo": -1,
+            "hi": -1
+          }
+        },
+        {
+          "category": "reflow",
+          "n_tasks": 5,
+          "a": 0.8,
+          "b": 0.33999999999999997,
+          "delta": {
+            "est": -0.45999999999999996,
+            "lo": -1,
+            "hi": 0
+          }
+        }
+      ],
+      "system": {
+        "n_tasks": 10,
+        "n_differing": 8,
+        "a": 0.9,
+        "b": 0.16999999999999998,
+        "delta": {
+          "est": -0.73,
+          "lo": -1,
+          "hi": -0.39
+        },
+        "p_signflip": 0.0078125,
+        "mcnemar": {
+          "b_only": 0,
+          "a_only": 7,
+          "both_pass": 2,
+          "both_fail": 1,
+          "tied_excluded": 0,
+          "p": 0.015625
+        },
+        "verdict": "worse",
+        "noise": {
+          "se_total": 0.1398809017223819,
+          "se_trial_raw": 0.015275252316519466,
+          "se_trial_smoothed": 0.03226952608963426,
+          "trial_share_raw": 0.01192504258943782,
+          "trial_share_smoothed": 0.05321919833302825,
+          "mean_trials_per_cell": 10,
+          "projected_halfwidth": [
+            {
+              "n": 3,
+              "halfwidth": 0.2906859785021502
+            },
+            {
+              "n": 5,
+              "halfwidth": 0.2813622972177022
+            },
+            {
+              "n": 10,
+              "halfwidth": 0.2741615316634065
+            },
+            {
+              "n": 20,
+              "halfwidth": 0.27048927338847717
+            }
+          ],
+          "mde_80": 0.39166652482266934,
+          "degenerate": false
+        }
+      },
+      "tool_use": {
+        "selection_precision": {
+          "n_tasks": 6,
+          "a": 1,
+          "b": 0.9027777777777777,
+          "delta": -0.09722222222222232,
+          "ci": {
+            "est": -0.09722222222222222,
+            "lo": -0.2638888888888889,
+            "hi": 0
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "selection_recall": {
+          "n_tasks": 6,
+          "a": 1,
+          "b": 0.975,
+          "delta": -0.025000000000000022,
+          "ci": {
+            "est": -0.025000000000000005,
+            "lo": -0.10000000000000002,
+            "hi": 0
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "argument_accuracy": {
+          "n_tasks": 6,
+          "a": 0.9814814814814815,
+          "b": 0.938888888888889,
+          "delta": -0.042592592592592515,
+          "ci": {
+            "est": -0.04259259259259259,
+            "lo": -0.22222222222222224,
+            "hi": 0.05185185185185189
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "sequence_compliance": {
+          "n_tasks": 6,
+          "a": 1,
+          "b": 0.975,
+          "delta": -0.025000000000000022,
+          "ci": {
+            "est": -0.025000000000000005,
+            "lo": -0.10000000000000002,
+            "hi": 0
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "unnecessary_calls": {
+          "n_tasks": 6,
+          "a": 0.05555555555555555,
+          "b": 0.15705128205128205,
+          "delta": 0.1014957264957265,
+          "ci": {
+            "est": 0.10149572649572651,
+            "lo": 0,
+            "hi": 0.2264957264957265
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "forbidden_calls": {
+          "n_tasks": 5,
+          "a": 0,
+          "b": 0.11666666666666665,
+          "delta": 0.11666666666666665,
+          "ci": {
+            "est": 0.11666666666666665,
+            "lo": 0,
+            "hi": 0.3
+          },
+          "warning": "only 5 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "invalid_calls": {
+          "n_tasks": 6,
+          "a": 0,
+          "b": 0,
+          "delta": 0,
+          "ci": null,
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "outcome_pass_rate": {
+          "n_tasks": 6,
+          "a": 0.9444444444444443,
+          "b": 0.7666666666666666,
+          "delta": -0.1777777777777777,
+          "ci": {
+            "est": -0.17777777777777778,
+            "lo": -0.6777777777777777,
+            "hi": 0.15555555555555559
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        },
+        "trajectory_pass_rate": {
+          "n_tasks": 6,
+          "a": 0.8333333333333334,
+          "b": 0.2833333333333333,
+          "delta": -0.55,
+          "ci": {
+            "est": -0.5499999999999999,
+            "lo": -1,
+            "hi": -0.05000000000000001
+          },
+          "warning": "only 6 tool task(s) are paired: read this as a description, not as evidence"
+        }
+      },
+      "judge": {
+        "factual_correctness": {
+          "a": 0.9629629629629629,
+          "b": 0.9444444444444445,
+          "delta": -0.01851851851851838,
+          "n_tasks": 3
+        },
+        "completeness": null,
+        "relevance": null,
+        "groundedness": {
+          "a": 1,
+          "b": 0.9,
+          "delta": -0.09999999999999998,
+          "n_tasks": 3
+        },
+        "custom": null
+      },
+      "resources": {
+        "cost_usd": {
+          "a": 0.0007039718999999999,
+          "b": 0.0005640090000000001,
+          "delta": {
+            "est": -0.00013996289999999997,
+            "lo": -0.00032984296198194593,
+            "hi": 0.00015671076054626744
+          },
+          "n_tasks": 10
+        },
+        "latency_s": {
+          "a": 19.27710642337799,
+          "b": 19.056462445259093,
+          "delta": {
+            "est": -0.22064397811889708,
+            "lo": -3.5389325351901864,
+            "hi": 4.233270606619049
+          },
+          "n_tasks": 10
+        },
+        "tokens": {
+          "a": 16532.640000000003,
+          "b": 27018.25,
+          "delta": {
+            "est": 10485.610000000002,
+            "lo": -1692.5158021449315,
+            "hi": 28058.08147470104
+          },
+          "n_tasks": 10
+        },
+        "steps": {
+          "a": 2.036666666666666,
+          "b": 4.25,
+          "delta": {
+            "est": 2.2133333333333334,
+            "lo": -0.08,
+            "hi": 4.780168227760256
+          },
+          "n_tasks": 10
+        }
+      }
+    }
+  ]
+}

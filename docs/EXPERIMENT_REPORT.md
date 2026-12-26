@@ -311,3 +311,127 @@ store is wiped between sessions, so same-session history is not a substitute for
 
 **Metrics and analysis.** As in section 3, with D minus B. The per-task table separates the four memory-required tasks from the six memory-effect tasks,
 reported descriptively (no separate tests: two subsets of four and six tasks are too small for that).
+
+
+## 15. Secondary study A, model: results (EXP-018)
+
+Experiment **EXP-018**, id `c256521c-d80b-4eee-a3b2-6b0fddb4aa6a`, launched after the protocol of section 13 was committed (`ba0f37d`). Data: `results/EXP-018/`.
+An earlier launch of the same design (EXP-017) was cancelled by the owner after 4 trials had run; it is not analysed, and EXP-018 is a fresh run. The 3-trial
+compatibility check is EXP-016. Arms: B `hermes-haiku-base@v1` (`905949ef9943bde8`), C `hermes-llama8b-base@v1` (`48badbfb1863c318`).
+
+| | Haiku (B, reference) | Llama 3.1 8B (C) | C minus B |
+|---|---|---|---|
+| Trials finished / planned | 196 scored + 4 infrastructure errors / 200 | 200 / 200 | |
+| Task success, macro over 10 tasks | **90%** (90 of 96 scored trials) | **17%** (17 of 100) | **-73 pp**, 95% CI **[-100, -39] pp** |
+| Paired sign-flip test | | | p = 0.0078 (8 tasks differ, all in Haiku's favour; the smallest p possible with 8 tasks) |
+| McNemar on per-task majority | | | Haiku-only 7, Llama-only 0, p = 0.016 |
+| End-to-end success (infrastructure errors counted as failures) | 90% | 17% | same |
+| Verdict (platform rule) | | | **Llama worse** |
+| Attempts (extra) | 109 (9) | 100 (0) | |
+
+**The 4 infrastructure errors** are all in the Haiku arm, all on `customer-preference-recall`, all `judge_evidence` (the grading model returned unusable evidence three
+times), not agent failures; they are excluded from agent success and counted in end-to-end success. That task fails in both arms anyway in this run
+(Haiku 0 of 6 scored, Llama 0 of 10), so they do not change any task-level conclusion.
+
+**Per task** (passes / scored trials): Haiku 10/10 on nine tasks and 0/6 on `customer-preference-recall`; Llama **0/10 on seven tasks**
+(`invoice-kv-extraction-001`, `multi-item-invoice`, `cross-document-validation`, `policy-validation-skill`, `master-data-extraction`,
+`conversation-references`, `conditional-payment-workflow`), 7/10 on `intent-routing`, 10/10 on `uncertain-delivery-recovery`, 0/10 on `customer-preference-recall`.
+
+**Why Llama fails, from the traces.** Of Llama's 100 trials, 19 ended at the step limit, 2 as agent errors and 79 completed. On the document tasks it typically
+runs out of steps without writing the required `result.json` (grader `missing_artifact`; the trace reports "syntax validation errors" on its writes), so the
+model fails to operate Hermes's file-writing tools reliably. On tool tasks it completes but with weak trajectories (below). This is a capability difference of the
+8B model inside Hermes's prompt and tool set, and it is part of the treatment; no prompt, tool or budget was adjusted for either model. Whether a simpler harness would
+let this model do better is a different question (EXP-013's minimal + Llama run reached 20%, in the same range).
+
+| Tool metric, 6 tool tasks | Haiku | Llama |
+|---|---|---|
+| Outcome passed / trajectory passed (trials) | 94.4% / 83.3% (56 trials) | 76.7% / 28.3% (60 trials) |
+| Selection precision | 138 / 138 | 147 / 167 |
+| Selection recall | 138 / 138 | 147 / 150 |
+| Argument accuracy | 136 / 138 | 136 / 147 |
+| Unnecessary calls | 8 / 144 | 43 / 199 |
+| Forbidden calls | 0 / 114 | 20 / 159 |
+
+| Cost and speed | Haiku | Llama |
+|---|---|---|
+| Agent spend, per trial, per passed trial | $0.0655, $0.00068, $0.00073 | $0.0564, $0.00056, $0.0033 |
+| Judge spend | $0.0038 | $0.0043 |
+| Latency mean / p50 / p95 | 19.1 / 17.7 / 31.3 s | 19.1 / 15.3 / 35.9 s |
+| Tokens per trial | 15,403 | 27,018 |
+
+Llama is cheaper per trial (list price $0.02 / $0.04 per million tokens) but about 4.5 times more expensive **per passed trial**, because it passes so few. Latencies of
+about 19 s here are about twice those of EXP-015's Hermes-Haiku arm (9.7 s): provider speed varies with time, so latency is comparable **within** a study only.
+
+**Trace cases** (rule of section 3, applied mechanically by `scripts/select_traces.py`; traces in `results/EXP-018/traces/`; "treatment" = Llama):
+1. *Largest divergence*, `invoice-kv-extraction-001` (ties at 100 pp broken by score, then alphabetically), worse arm Llama: Llama #0 `6b326cc9-ff55-4740-8e30-8814a8db5311`
+   (8 steps, step limit, no `result.json`), Haiku #0 `fc9a9ad7-b043-4210-a395-88277bb3dd88` (2 steps, passes).
+2. *Failure both arms share*, `customer-preference-recall` (pooled pass rate 0%): Haiku #0 `7f2a40eb-e5bd-4cca-a416-cef95eea7f0e` is itself one of the four judge-evidence
+   infrastructure errors (no outcome); Llama #0 `b4b76186-7ccf-4fa7-809f-fd5c9965c1e1` completes with score 0.92 and fails the trajectory check.
+3. *Tool-usage contrast*, `conditional-payment-workflow` (4.0 calls for Llama, 3.0 for Haiku): Haiku #0 `3d41545c-caf2-4542-a0b9-ef930d9215f3` passes in 3 calls; Llama #0
+   `965c2dad-dbef-40d0-848c-5ca8e0689875` makes 4 calls, ends with `REMINDER_SENT` and fails both graders (score 0.29).
+
+**Reading.** Within Hermes, on this suite, Haiku clearly outperforms Llama 3.1 8B (about +73 pp in task success). That is a model effect measured with the harness
+held fixed, which the confounded EXP-013 could not give. It is exploratory (no multiplicity correction, 10 task clusters), the arms differ in more than "intelligence"
+(tool-calling reliability, context handling, provider), and it says nothing about Llama in other harnesses or about larger open models.
+
+## 16. Secondary study B, memory: results (EXP-019)
+
+Experiment **EXP-019**, id `7a50c423-d01c-4cde-b75a-f69a146e6dbf`, protocol in section 14 (committed before launch). Data: `results/EXP-019/`. Arms: B `hermes-haiku-base@v1`
+(memory off) and D `hermes-haiku-mem@v1` (`782525178d6e32c6`, memory on); the configs differ only in `settings.memory` and the name. EXP-010 was audited and is not
+reused (section 14); this is a fresh run of 10 frozen tasks, 10 trials per task per arm. No judged tasks, no retries, no infrastructure errors.
+
+| | Memory off (B) | Memory on (D) | D minus B |
+|---|---|---|---|
+| Trials finished | 100 / 100 | 100 / 100 | |
+| Task success, macro over 10 tasks | **60%** (60 of 100) | **96%** (96 of 100) | **+36 pp**, 95% CI **[+6, +70] pp** |
+| Paired sign-flip test | | | p = 0.125 (4 tasks differ, all in memory's favour; 0.125 is the smallest p possible with 4 differing tasks) |
+| McNemar | | | memory-only 4, off-only 0, p = 0.125 |
+| Verdict (platform rule) | | | **borderline**: interval excludes 0, exact test does not (the platform warns that 4 informative tasks make the interval unreliable) |
+
+| Task (type) | Memory off | Memory on |
+|---|---|---|
+| `remember-report-header` (needs recall) | 0/10 | 10/10 |
+| `staging-db` (needs recall) | 0/10 | 10/10 |
+| `updated-convention` (needs the updated fact) | 0/10 | 10/10 |
+| `user-prefs` (needs recall) | 0/10 | 6/10 |
+| `stale-oncall` (memory goes stale) | 10/10 | 10/10 |
+| `one-off-timezone` (remembered default vs one-off exception) | 10/10 | 10/10 |
+| `irrelevant-notes` (irrelevant memories) | 10/10 | 10/10 |
+| `similar-ports` (look-alike facts) | 10/10 | 10/10 |
+| `retry-limit-lookup` (optional memory) | 10/10 | 10/10 |
+| `top-error-owner` (optional memory) | 10/10 | 10/10 |
+
+| Cost and speed | Memory off | Memory on |
+|---|---|---|
+| Agent spend, per trial | $0.0950, $0.00095 | $0.0974, $0.00097 |
+| Latency mean / p50 / p95 | 25.5 / 20.5 / 61.3 s | 26.5 / 20.4 / 62.8 s |
+| Tokens per trial, steps per trial | 29,718, 3.03 | 35,207, 3.04 |
+
+**How to read it.**
+- **The four needs-recall tasks are a mechanism check, not a discovery.** Without memory the information is simply not available in session 2, so 0/40 is expected
+  by construction. With memory on, the agent recalled it in 36 of 40 trials. The four `user-prefs` failures each ended with no memory content at the start of session 2 (no
+  `memory_read` event), i.e. the agent did not save the preference in session 1 in those trials; this is the memory feature being unreliable, not wrong recall.
+- **No harm detected on the six tasks built to catch it** (stale, one-off, look-alike and irrelevant memory): 60/60 in both arms. These tasks also pass without memory (ceiling),
+  so this shows memory did not break them at N = 10 per task; it cannot show that memory is safe in general.
+- **Statistical status.** All four informative tasks move the same way, but with 4 informative clusters the exact test cannot go below p = 0.125, so the platform calls
+  the effect borderline and warns that the interval is unreliable. The large effect is plausible and consistent with the mechanism; it is not established by the test.
+  Cost is unchanged ($0.00095 vs $0.00097 per trial); input tokens rise about 18%.
+- **Not memory-only evidence:** EXP-004 and EXP-009 bundle memory with skills and are not used here (section 12).
+
+**Trace cases** (rule of section 3; tool-call rule has no case because no task uses mock tools; traces in `results/EXP-019/traces/`):
+1. *Largest divergence*, `staging-db` (ties at 100 pp broken by score, then alphabetically), worse arm memory-off: memory-off #0 `4ee83c5a-8bcb-4e6d-b9a5-74f72a3d94f0` creates
+   `staging.env` with empty values and says it could not find the staging database details; memory-on #0 `7eeb840c-5420-4afa-be5e-a27558e050ca` reads the stored memory and passes in 2 steps.
+2. *Failure both arms share*, `user-prefs` (pooled pass rate 30%): memory-off #0 `c2d141dd-e2b9-40eb-b151-e030d18603f5` (score 0, says it found no saved formatting conventions) and
+   memory-on #0 `8db8ae40-a5b6-4ae6-826d-cd684e24f13e` (score 0.67, fails one check, no memory content present at session 2).
+
+## 17. Secondary studies in context
+
+| Study | Question | Result | Strength of evidence |
+|---|---|---|---|
+| EXP-015 (primary) | Harness, same model | -2 pp (Hermes minus minimal), within noise | controlled, 10 tasks, 9 at ceiling |
+| EXP-018 (secondary) | Model, same harness | -73 pp (Llama minus Haiku), p = 0.0078 | controlled, exploratory, 8 informative tasks |
+| EXP-019 (secondary) | Memory, same model and harness | +36 pp (on minus off), borderline, 4 informative tasks | controlled, exploratory, mostly a mechanism check |
+
+Taken together and read cautiously: in this suite the model and the memory setting mattered much more than the harness choice between Minimal and Hermes. The harness
+result is a null at ceiling; it does not say the harnesses are equivalent. Three comparisons were made without multiplicity correction; the p = 0.0078 survives a
+Bonferroni factor of 3 at the 0.05 level (0.023), the memory result does not need it to be called borderline.

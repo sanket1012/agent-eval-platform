@@ -1,0 +1,320 @@
+{
+  "experiment": {
+    "id": "c256521c-d80b-4eee-a3b2-6b0fddb4aa6a",
+    "seq": 18,
+    "name": "Model effect within Hermes: Haiku 5.5 vs Llama 3.1 8B (secondary, exploratory)",
+    "hypothesis": "Secondary study A (protocol committed in docs/EXPERIMENT_REPORT.md section 13 before launch). Question: within the Hermes harness, does the choice of model change task success, tool trajectory, latency or cost? Hypothesis: model choice changes behaviour; direction and size are empirical and a null result is acceptable. Reference (arm B): hermes-haiku-base@v1. Treatment (arm C): hermes-llama8b-base@v1, B with only the model changed to meta-llama/llama-3.1-8b-instruct. Memory and skills off, temperature 0. Same ten frozen EXP-015 tasks. Primary metric: task success macro-averaged over the ten tasks, C minus B in percentage points, paired by task. Planned N: 10 per task per arm = 200 trials. Exploratory: no multiplicity correction.",
+    "n_trials": 10,
+    "created_at": "2026-12-26T05:31:15.530Z",
+    "code": "EXP-018"
+  },
+  "design": {
+    "configs": 2,
+    "tasks": 10,
+    "trials_per_task_per_config": 10,
+    "planned_trials": 200,
+    "rows_in_export": 200,
+    "status_counts": {
+      "done": 196,
+      "error": 4
+    },
+    "trials_with_more_than_one_attempt": 5,
+    "max_attempts_per_trial": "see trials.max_attempts (default 3)"
+  },
+  "control_config": "hermes-haiku-base@v1",
+  "configs_as_run": {
+    "hermes-haiku-base@v1": {
+      "hash": "905949ef9943bde8",
+      "spec": {
+        "name": "hermes-haiku-base",
+        "model": "anthropic/claude-haiku-5.5",
+        "harness": "hermes",
+        "settings": {
+          "memory": false,
+          "skills": false,
+          "temperature": 0
+        }
+      }
+    },
+    "hermes-llama8b-base@v1": {
+      "hash": "48badbfb1863c318",
+      "spec": {
+        "name": "hermes-llama8b-base",
+        "model": "meta-llama/llama-3.1-8b-instruct",
+        "harness": "hermes",
+        "settings": {
+          "memory": false,
+          "skills": false,
+          "temperature": 0
+        }
+      }
+    }
+  },
+  "fields_that_differ_between_configs": {
+    "model": {
+      "hermes-haiku-base": "anthropic/claude-haiku-5.5",
+      "hermes-llama8b-base": "meta-llama/llama-3.1-8b-instruct"
+    },
+    "name": {
+      "hermes-haiku-base": "hermes-haiku-base",
+      "hermes-llama8b-base": "hermes-llama8b-base"
+    }
+  },
+  "tasks": [
+    {
+      "id": "conditional-payment-workflow",
+      "hash_used_by_trials": "8f34fb335dabe97d",
+      "hash_now_latest": "8f34fb335dabe97d",
+      "category": "reflow",
+      "difficulty": "hard",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [
+        "get_payment_details",
+        "find_open_ticket",
+        "update_ticket",
+        "send_payment_reminder",
+        "create_ticket"
+      ],
+      "graders": [
+        "tool_trace",
+        "exact_match"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "conversation-references",
+      "hash_used_by_trials": "85aebf4fc5d3a675",
+      "hash_now_latest": "85aebf4fc5d3a675",
+      "category": "reflow",
+      "difficulty": "hard",
+      "phases": 4,
+      "session": "shared",
+      "mock_tools": [
+        "list_pending_invoices",
+        "get_invoice_due_date",
+        "send_invoice_reminder"
+      ],
+      "graders": [
+        "tool_trace",
+        "llm_judge"
+      ],
+      "limits": {
+        "max_steps": 20,
+        "timeout_s": 240
+      }
+    },
+    {
+      "id": "cross-document-validation",
+      "hash_used_by_trials": "de26d9d23212de5f",
+      "hash_now_latest": "de26d9d23212de5f",
+      "category": "document-intelligence",
+      "difficulty": "medium",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "json_equals",
+        "json_equals",
+        "json_equals",
+        "json_equals"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "customer-preference-recall",
+      "hash_used_by_trials": "d8f3b78909160038",
+      "hash_now_latest": "d8f3b78909160038",
+      "category": "reflow",
+      "difficulty": "hard",
+      "phases": 5,
+      "session": "shared",
+      "mock_tools": [
+        "get_invoice_status",
+        "get_contact_preferences",
+        "prepare_notification",
+        "send_notification"
+      ],
+      "graders": [
+        "tool_trace",
+        "llm_judge"
+      ],
+      "limits": {
+        "max_steps": 25,
+        "timeout_s": 300
+      }
+    },
+    {
+      "id": "intent-routing",
+      "hash_used_by_trials": "c4eff8398629633b",
+      "hash_now_latest": "c4eff8398629633b",
+      "category": "reflow",
+      "difficulty": "medium",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [
+        "get_payment_status",
+        "get_payment_schedule",
+        "send_payment_reminder",
+        "create_support_ticket"
+      ],
+      "graders": [
+        "tool_trace",
+        "llm_judge"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "invoice-kv-extraction-001",
+      "hash_used_by_trials": "7b1d595af22b223f",
+      "hash_now_latest": "7b1d595af22b223f",
+      "category": "document-intelligence",
+      "difficulty": "medium",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "json_equals"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 120
+      }
+    },
+    {
+      "id": "master-data-extraction",
+      "hash_used_by_trials": "c9be64a56df1e0b7",
+      "hash_now_latest": "c9be64a56df1e0b7",
+      "category": "document-intelligence",
+      "difficulty": "hard",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [
+        "lookup_supplier",
+        "lookup_material",
+        "lookup_customer"
+      ],
+      "graders": [
+        "exact_match",
+        "tool_trace"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "multi-item-invoice",
+      "hash_used_by_trials": "90a91f16cd4ae427",
+      "hash_now_latest": "90a91f16cd4ae427",
+      "category": "document-intelligence",
+      "difficulty": "hard",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "json_equals",
+        "json_equals",
+        "json_equals",
+        "json_equals"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "policy-validation-skill",
+      "hash_used_by_trials": "fd2bacc07b45bc9b",
+      "hash_now_latest": "fd2bacc07b45bc9b",
+      "category": "document-intelligence",
+      "difficulty": "hard",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "json_equals",
+        "json_equals",
+        "json_equals",
+        "json_equals"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "uncertain-delivery-recovery",
+      "hash_used_by_trials": "f6ff5c891525c35d",
+      "hash_now_latest": "f6ff5c891525c35d",
+      "category": "reflow",
+      "difficulty": "hard",
+      "phases": 1,
+      "session": "separate",
+      "mock_tools": [
+        "send_reminder",
+        "check_reminder_receipt",
+        "send_manual_reminder"
+      ],
+      "graders": [
+        "tool_trace",
+        "exact_match"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 180
+      }
+    }
+  ],
+  "analysis_method": {
+    "ci": "95% expanded-percentile cluster bootstrap over tasks (paired)",
+    "bootstrap_iters": 10000,
+    "seed": 1234,
+    "paired_test": "sign-flip randomization test on per-task deltas (exact when <=16 tasks differ)",
+    "secondary_test": "exact McNemar on per-task majority outcomes",
+    "verdict_rule": "'better'/'worse' only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is 'borderline'",
+    "scoring": "only status='done' trials are scored; infrastructure errors are excluded from agent success and reported",
+    "success_rates": "agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials."
+  },
+  "judge": {
+    "model_default": "google/gemini-2.5-flash-lite",
+    "prompt_sha256_16": {
+      "SYSTEM_PROMPT": "9dd6134012fbc1bf",
+      "SYSTEM_PROMPT_EXTENDED": "69858264182f19c9"
+    },
+    "note": "the judge prompt text is a code constant; it is pinned here by hash and by the git commit, not stored per trial"
+  },
+  "pricing_per_million_tokens (config/models.yaml at this commit)": {
+    "anthropic/claude-haiku-5.5": "provider: openrouter; price_in_per_m: 0.10; price_out_per_m: 0.50; price_cache_read_per_m: 0.01; price_cache_write_per_m: 0.125",
+    "google/gemini-2.5-flash-lite": "provider: openrouter; price_in_per_m: 0.10; price_out_per_m: 0.40; price_cache_read_per_m: 0.01; price_cache_write_per_m: 0.0833",
+    "meta-llama/llama-3.1-8b-instruct": "provider: openrouter; price_in_per_m: 0.02; price_out_per_m: 0.04"
+  },
+  "code": {
+    "git_commit": "eb51ac614416772528da9a3ba494a45d12cb5ceb",
+    "git_branch": "main",
+    "tracked_files_modified_at_export": [
+      "api/src/analysis.controller.ts",
+      "api/src/diagnosis.ts",
+      "api/test/diagnosis.spec.ts",
+      "docs/decisions.md",
+      "docs/failure-causes.md",
+      "judge_validation/human_review/labels_template.csv"
+    ],
+    "hermes_image_pin": "FROM nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  },
+  "not_recorded_per_trial": [
+    "git commit",
+    "Hermes image digest",
+    "price catalog",
+    "judge prompt text (pinned by hash here)"
+  ]
+}

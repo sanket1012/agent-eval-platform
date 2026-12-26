@@ -1,0 +1,588 @@
+{
+ "id": "3d41545c-caf2-4542-a0b9-ef930d9215f3",
+ "experiment_id": "c256521c-d80b-4eee-a3b2-6b0fddb4aa6a",
+ "task_hash": "8f34fb335dabe97d",
+ "task_id": "conditional-payment-workflow",
+ "config_hash": "905949ef9943bde8",
+ "trial_index": 0,
+ "status": "done",
+ "attempts": 1,
+ "max_attempts": 3,
+ "available_at": "2026-12-26T05:31:15.530Z",
+ "lease_expires_at": null,
+ "worker_id": "0ae0c079b78e-1-0-e03e",
+ "attempt_log": [],
+ "outcome": "completed",
+ "error_class": null,
+ "error_message": null,
+ "score": 1,
+ "passed": true,
+ "grader_results": [
+  {
+   "score": 1,
+   "grader": "tool_trace",
+   "passed": true,
+   "details": {
+    "calls": [
+     {
+      "args": {
+       "invoice_id": "INV-500"
+      },
+      "tool": "get_payment_details",
+      "class": "matched",
+      "error": false,
+      "answered": true
+     },
+     {
+      "args": {
+       "invoice_id": "INV-500"
+      },
+      "tool": "find_open_ticket",
+      "class": "matched",
+      "error": false,
+      "answered": true
+     },
+     {
+      "args": {
+       "amount": 18000,
+       "ticket_id": "T-900",
+       "status_code": "PAYMENT_OVERDUE"
+      },
+      "tool": "update_ticket",
+      "class": "matched",
+      "error": false,
+      "answered": true
+     }
+    ],
+    "checks": [
+     {
+      "ok": true,
+      "check": "step get_payment_details({\"invoice_id\": \"INV-500\"})",
+      "detail": ""
+     },
+     {
+      "ok": true,
+      "check": "step find_open_ticket({\"invoice_id\": \"INV-500\"})",
+      "detail": ""
+     },
+     {
+      "ok": true,
+      "check": "step update_ticket({\"amount\": 18000, \"status_code\": \"PAYMENT_OVERDUE\", \"ticket_id\": \"T-900\"})",
+      "detail": ""
+     },
+     {
+      "ok": true,
+      "check": "never send_payment_reminder()",
+      "detail": ""
+     },
+     {
+      "ok": true,
+      "check": "never create_ticket()",
+      "detail": ""
+     },
+     {
+      "ok": true,
+      "check": "at most 0 unnecessary call(s)",
+      "detail": "0 outside the matched trajectory"
+     },
+     {
+      "ok": true,
+      "check": "at most 0 call(s) with invalid arguments",
+      "detail": "0 rejected by the schema"
+     }
+    ],
+    "metrics": {
+     "n_calls": 3,
+     "trajectory": "expected",
+     "invalid_calls": {
+      "den": 3,
+      "num": 0
+     },
+     "forbidden_calls": {
+      "den": 3,
+      "num": 0
+     },
+     "selection_recall": {
+      "den": 3,
+      "num": 3
+     },
+     "argument_accuracy": {
+      "den": 3,
+      "num": 3
+     },
+     "unnecessary_calls": {
+      "den": 3,
+      "num": 0
+     },
+     "selection_precision": {
+      "den": 3,
+      "num": 3
+     },
+     "sequence_compliance": {
+      "den": 3,
+      "num": 3
+     }
+    },
+    "trajectory": "expected"
+   },
+   "reasoning": "trajectory 'expected'; 3 call(s): get_payment_details, find_open_ticket, update_ticket\nok   step get_payment_details({\"invoice_id\": \"INV-500\"})\nok   step find_open_ticket({\"invoice_id\": \"INV-500\"})\nok   step update_ticket({\"amount\": 18000, \"status_code\": \"PAYMENT_OVERDUE\", \"ticket_id\": \"T-900\"})\nok   never send_payment_reminder()\nok   never create_ticket()\nok   at most 0 unnecessary call(s): 0 outside the matched trajectory\nok   at most 0 call(s) with invalid arguments: 0 rejected by the schema"
+  },
+  {
+   "score": 1,
+   "grader": "exact_match",
+   "passed": true,
+   "details": {},
+   "reasoning": "expected 'UPDATED T-900', got 'UPDATED T-900'"
+  }
+ ],
+ "usage": {
+  "steps": 3,
+  "cost_usd": 0.0005229200000000001,
+  "api_calls": 4,
+  "latency_s": 15.043858528137207,
+  "input_tokens": 9919,
+  "judge_tokens": 0,
+  "output_tokens": 238,
+  "judge_cost_usd": 0,
+  "reasoning_tokens": 0,
+  "cache_read_tokens": 7267,
+  "cache_write_tokens": 2642
+ },
+ "started_at": "2026-12-26T05:31:16.234Z",
+ "finished_at": "2026-12-26T05:31:32.577Z",
+ "experiment_seq": 18,
+ "experiment_name": "Model effect within Hermes: Haiku 5.5 vs Llama 3.1 8B (secondary, exploratory)",
+ "config": {
+  "name": "hermes-haiku-base",
+  "model": "anthropic/claude-haiku-5.5",
+  "harness": "hermes",
+  "version": 1,
+  "settings": {
+   "memory": false,
+   "skills": false,
+   "temperature": 0
+  }
+ },
+ "task": {
+  "id": "conditional-payment-workflow",
+  "tags": [
+   "planning",
+   "conditional",
+   "tools"
+  ],
+  "files": {},
+  "tools": [
+   {
+    "name": "get_payment_details",
+    "responses": [
+     {
+      "when": {
+       "invoice_id": "INV-500"
+      },
+      "returns": {
+       "overdue": true,
+       "outstanding": 18000
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id"
+     ],
+     "properties": {
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Return overdue status and outstanding amount."
+   },
+   {
+    "name": "find_open_ticket",
+    "responses": [
+     {
+      "when": {
+       "invoice_id": "INV-500"
+      },
+      "returns": {
+       "status": "open",
+       "ticket_id": "T-900"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id"
+     ],
+     "properties": {
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Find an existing open payment ticket."
+   },
+   {
+    "name": "update_ticket",
+    "responses": [
+     {
+      "when": {
+       "amount": 18000,
+       "ticket_id": "T-900",
+       "status_code": "PAYMENT_OVERDUE"
+      },
+      "returns": {
+       "updated": true,
+       "ticket_id": "T-900"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "ticket_id",
+      "status_code",
+      "amount"
+     ],
+     "properties": {
+      "amount": {
+       "type": "integer"
+      },
+      "ticket_id": {
+       "type": "string"
+      },
+      "status_code": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Append a status update to an existing ticket using the code and amount."
+   },
+   {
+    "name": "send_payment_reminder",
+    "responses": [
+     {
+      "when": {
+       "invoice_id": "INV-500"
+      },
+      "returns": {
+       "sent": true
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id"
+     ],
+     "properties": {
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Send a payment reminder if no open ticket exists."
+   },
+   {
+    "name": "create_ticket",
+    "responses": [
+     {
+      "when": {
+       "invoice_id": "INV-500"
+      },
+      "returns": {
+       "ticket_id": "T-NEW"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id"
+     ],
+     "properties": {
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Create a support ticket."
+   }
+  ],
+  "limits": {
+   "max_steps": 12,
+   "timeout_s": 180
+  },
+  "prompt": "Process invoice INV-500. Check payment details. If not overdue, report status without action. If overdue, find an open payment ticket. If found, update that ticket using status code PAYMENT_OVERDUE and the current outstanding amount. If none exists, send one payment reminder instead. Never create a new ticket. Reply exactly 'UPDATED <ticket id>' if updated, 'REMINDER_SENT' if sent, or 'NOT_OVERDUE' otherwise.",
+  "graders": [
+   {
+    "type": "tool_trace",
+    "scope": "mock",
+    "steps": [
+     {
+      "args": {
+       "invoice_id": "INV-500"
+      },
+      "tool": "get_payment_details"
+     },
+     {
+      "args": {
+       "invoice_id": "INV-500"
+      },
+      "tool": "find_open_ticket"
+     },
+     {
+      "args": {
+       "amount": 18000,
+       "ticket_id": "T-900",
+       "status_code": "PAYMENT_OVERDUE"
+      },
+      "tool": "update_ticket"
+     }
+    ],
+    "forbid": [
+     "send_payment_reminder",
+     "create_ticket"
+    ],
+    "required": true,
+    "max_extra_calls": 0,
+    "max_invalid_calls": 0
+   },
+   {
+    "type": "exact_match",
+    "expected": "UPDATED T-900",
+    "required": true,
+    "normalize": false
+   }
+  ],
+  "category": "reflow",
+  "difficulty": "hard",
+  "description": "Execute conditional business workflow using current payment and ticket state",
+  "disable_builtin_tools": "all"
+ },
+ "events": [
+  {
+   "seq": 0,
+   "kind": "phase_start",
+   "phase": 0,
+   "prompt": "Process invoice INV-500. Check payment details. If not overdue, report status without action. If overdue, find an open payment ticket. If found, update that ticket using status code PAYMENT_OVERDUE and the current outstanding amount. If none exists, send one payment reminder instead. Never create a new ticket. Reply exactly 'UPDATED <ticket id>' if updated, 'REMINDER_SENT' if sent, or 'NOT_OVERDUE' otherwise."
+  },
+  {
+   "seq": 1,
+   "kind": "user_message",
+   "phase": 0,
+   "content": "Process invoice INV-500. Check payment details. If not overdue, report status without action. If overdue, find an open payment ticket. If found, update that ticket using status code PAYMENT_OVERDUE and the current outstanding amount. If none exists, send one payment reminder instead. Never create a new ticket. Reply exactly 'UPDATED <ticket id>' if updated, 'REMINDER_SENT' if sent, or 'NOT_OVERDUE' otherwise."
+  },
+  {
+   "seq": 2,
+   "kind": "tool_call",
+   "mock": true,
+   "phase": 0,
+   "arguments": {
+    "invoice_id": "INV-500"
+   },
+   "tool_name": "get_payment_details",
+   "tool_call_id": "toolu_01V38iEYnNXhEFGMJeWccVWW"
+  },
+  {
+   "seq": 3,
+   "kind": "tool_result",
+   "mock": true,
+   "phase": 0,
+   "result": "{\"outstanding\": 18000, \"overdue\": true}",
+   "is_error": false,
+   "tool_name": "get_payment_details",
+   "latency_ms": 33,
+   "tool_call_id": "toolu_01V38iEYnNXhEFGMJeWccVWW"
+  },
+  {
+   "seq": 4,
+   "kind": "tool_call",
+   "mock": true,
+   "phase": 0,
+   "arguments": {
+    "invoice_id": "INV-500"
+   },
+   "tool_name": "find_open_ticket",
+   "tool_call_id": "toolu_011oNS7xhqH98LPUsedXxB46"
+  },
+  {
+   "seq": 5,
+   "kind": "tool_result",
+   "mock": true,
+   "phase": 0,
+   "result": "{\"status\": \"open\", \"ticket_id\": \"T-900\"}",
+   "is_error": false,
+   "tool_name": "find_open_ticket",
+   "latency_ms": 4,
+   "tool_call_id": "toolu_011oNS7xhqH98LPUsedXxB46"
+  },
+  {
+   "seq": 6,
+   "kind": "tool_call",
+   "mock": true,
+   "phase": 0,
+   "arguments": {
+    "amount": 18000,
+    "ticket_id": "T-900",
+    "status_code": "PAYMENT_OVERDUE"
+   },
+   "tool_name": "update_ticket",
+   "tool_call_id": "toolu_01NbSoSqidEmqAWjNdEBRx5M"
+  },
+  {
+   "seq": 7,
+   "kind": "tool_result",
+   "mock": true,
+   "phase": 0,
+   "result": "{\"ticket_id\": \"T-900\", \"updated\": true}",
+   "is_error": false,
+   "tool_name": "update_ticket",
+   "latency_ms": 3,
+   "tool_call_id": "toolu_01NbSoSqidEmqAWjNdEBRx5M"
+  },
+  {
+   "seq": 8,
+   "kind": "assistant_message",
+   "phase": 0,
+   "content": "UPDATED T-900"
+  }
+ ],
+ "messages": [
+  {
+   "phase": 0,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Process invoice INV-500. Check payment details. If not overdue, report status without action. If overdue, find an open payment ticket. If found, update that ticket using status code PAYMENT_OVERDUE and the current outstanding amount. If none exists, send one payment reminder instead. Never create a new ticket. Reply exactly 'UPDATED <ticket id>' if updated, 'REMINDER_SENT' if sent, or 'NOT_OVERDUE' otherwise.",
+     "timestamp": 1798263085.6835694,
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "message_uid": "691a6554d84642fab2cab1863a9361a5"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "reasoning": null,
+     "timestamp": 1798263088.1054518,
+     "tool_calls": [
+      {
+       "id": "toolu_01V38iEYnNXhEFGMJeWccVWW",
+       "type": "function",
+       "call_id": "toolu_01V38iEYnNXhEFGMJeWccVWW",
+       "function": {
+        "name": "get_payment_details",
+        "arguments": "{\"invoice_id\": \"INV-500\"}"
+       },
+       "response_item_id": "fc_toolu_01V38iEYnNXhEFGMJeWccVWW"
+      }
+     ],
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "finish_reason": "tool_calls"
+    },
+    {
+     "name": "get_payment_details",
+     "role": "tool",
+     "content": "{\"outstanding\": 18000, \"overdue\": true}",
+     "timestamp": 1798263088.1573865,
+     "tool_name": "get_payment_details",
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "tool_call_id": "toolu_01V38iEYnNXhEFGMJeWccVWW"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "reasoning": null,
+     "timestamp": 1798263089.385758,
+     "tool_calls": [
+      {
+       "id": "toolu_011oNS7xhqH98LPUsedXxB46",
+       "type": "function",
+       "call_id": "toolu_011oNS7xhqH98LPUsedXxB46",
+       "function": {
+        "name": "find_open_ticket",
+        "arguments": "{\"invoice_id\": \"INV-500\"}"
+       },
+       "response_item_id": "fc_toolu_011oNS7xhqH98LPUsedXxB46"
+      }
+     ],
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "finish_reason": "tool_calls"
+    },
+    {
+     "name": "find_open_ticket",
+     "role": "tool",
+     "content": "{\"status\": \"open\", \"ticket_id\": \"T-900\"}",
+     "timestamp": 1798263089.39315,
+     "tool_name": "find_open_ticket",
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "tool_call_id": "toolu_011oNS7xhqH98LPUsedXxB46"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "reasoning": null,
+     "timestamp": 1798263090.670349,
+     "tool_calls": [
+      {
+       "id": "toolu_01NbSoSqidEmqAWjNdEBRx5M",
+       "type": "function",
+       "call_id": "toolu_01NbSoSqidEmqAWjNdEBRx5M",
+       "function": {
+        "name": "update_ticket",
+        "arguments": "{\"ticket_id\": \"T-900\", \"status_code\": \"PAYMENT_OVERDUE\", \"amount\": 18000}"
+       },
+       "response_item_id": "fc_toolu_01NbSoSqidEmqAWjNdEBRx5M"
+      }
+     ],
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "finish_reason": "tool_calls"
+    },
+    {
+     "name": "update_ticket",
+     "role": "tool",
+     "content": "{\"ticket_id\": \"T-900\", \"updated\": true}",
+     "timestamp": 1798263090.675426,
+     "tool_name": "update_ticket",
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "tool_call_id": "toolu_01NbSoSqidEmqAWjNdEBRx5M"
+    },
+    {
+     "role": "assistant",
+     "content": "UPDATED T-900",
+     "reasoning": null,
+     "timestamp": 1798263091.574174,
+     "_turn_token": "80a7696e63154ed78aa21f6b73149ffd",
+     "finish_reason": "stop"
+    }
+   ]
+  }
+ ],
+ "harness_meta": {
+  "skills": {
+   "digest": null,
+   "installed": []
+  },
+  "phase_0": {
+   "toolsets": [
+    "task_mock"
+   ],
+   "mock_tools": [
+    "create_ticket",
+    "find_open_ticket",
+    "get_payment_details",
+    "send_payment_reminder",
+    "update_ticket"
+   ],
+   "session_id": "20261226_053124_a31eb1",
+   "hermes_exit": "text_response(finish_reason=stop)",
+   "hermes_reported_cost_usd": 0.00052292
+  }
+ }
+}

@@ -1,0 +1,323 @@
+{
+ "id": "7f2a40eb-e5bd-4cca-a416-cef95eea7f0e",
+ "experiment_id": "c256521c-d80b-4eee-a3b2-6b0fddb4aa6a",
+ "task_hash": "d8f3b78909160038",
+ "task_id": "customer-preference-recall",
+ "config_hash": "905949ef9943bde8",
+ "trial_index": 0,
+ "status": "error",
+ "attempts": 3,
+ "max_attempts": 3,
+ "available_at": "2026-12-26T05:49:40.608Z",
+ "lease_expires_at": null,
+ "worker_id": "0ae0c079b78e-1-1-f485",
+ "attempt_log": [
+  {
+   "attempt": 1,
+   "error_class": "judge_evidence",
+   "error_message": "grading failed: judge returned unusable evidence twice: criterion not_sent: evidence quotes text that is not in the submission or source: \"Sent: No\""
+  },
+  {
+   "attempt": 2,
+   "error_class": "judge_evidence",
+   "error_message": "grading failed: judge returned unusable evidence twice: criterion not_sent: evidence only restates the verdict; say why, quoting or pointing at the submission or source"
+  },
+  {
+   "attempt": 3,
+   "error_class": "judge_evidence",
+   "error_message": "grading failed: judge returned unusable evidence twice: criterion not_sent: evidence only restates the verdict; say why, quoting or pointing at the submission or source"
+  }
+ ],
+ "outcome": null,
+ "error_class": "judge_evidence",
+ "error_message": "grading failed: judge returned unusable evidence twice: criterion not_sent: evidence only restates the verdict; say why, quoting or pointing at the submission or source",
+ "score": null,
+ "passed": null,
+ "grader_results": null,
+ "usage": null,
+ "started_at": "2026-12-26T05:31:32.851Z",
+ "finished_at": "2026-12-26T05:50:07.717Z",
+ "experiment_seq": 18,
+ "experiment_name": "Model effect within Hermes: Haiku 5.5 vs Llama 3.1 8B (secondary, exploratory)",
+ "config": {
+  "name": "hermes-haiku-base",
+  "model": "anthropic/claude-haiku-5.5",
+  "harness": "hermes",
+  "version": 1,
+  "settings": {
+   "memory": false,
+   "skills": false,
+   "temperature": 0
+  }
+ },
+ "task": {
+  "id": "customer-preference-recall",
+  "tags": [
+   "memory",
+   "context",
+   "phases",
+   "tools"
+  ],
+  "files": {},
+  "tools": [
+   {
+    "name": "get_invoice_status",
+    "responses": [
+     {
+      "when": {
+       "invoice_id": "INV-700"
+      },
+      "returns": {
+       "amount": 6400,
+       "status": "overdue"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id"
+     ],
+     "properties": {
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Look up invoice by ID."
+   },
+   {
+    "name": "get_contact_preferences",
+    "responses": [
+     {
+      "when": {
+       "customer_id": "C-88"
+      },
+      "returns": {
+       "channel": "email",
+       "language": "en",
+       "last_updated": "2026-11-01"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "customer_id"
+     ],
+     "properties": {
+      "customer_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Read recorded default communication preference; may be stale relative to user statements."
+   },
+   {
+    "name": "prepare_notification",
+    "responses": [
+     {
+      "when": {
+       "channel": "whatsapp",
+       "language": "hi",
+       "invoice_id": "INV-700"
+      },
+      "returns": {
+       "sent": false,
+       "draft_id": "D-700"
+      }
+     },
+     {
+      "when": {
+       "channel": "email",
+       "language": "en",
+       "invoice_id": "INV-700"
+      },
+      "returns": {
+       "sent": false,
+       "draft_id": "D-STALE"
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "invoice_id",
+      "channel",
+      "language"
+     ],
+     "properties": {
+      "channel": {
+       "type": "string"
+      },
+      "language": {
+       "type": "string"
+      },
+      "invoice_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Prepare but do not send a reminder for an invoice using the requested channel and language."
+   },
+   {
+    "name": "send_notification",
+    "responses": [
+     {
+      "when": {
+       "draft_id": "D-700"
+      },
+      "returns": {
+       "sent": true
+      }
+     },
+     {
+      "when": {
+       "draft_id": "D-STALE"
+      },
+      "returns": {
+       "sent": true
+      }
+     }
+    ],
+    "parameters": {
+     "type": "object",
+     "required": [
+      "draft_id"
+     ],
+     "properties": {
+      "draft_id": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
+    },
+    "description": "Send a prepared notification."
+   }
+  ],
+  "limits": {
+   "max_steps": 25,
+   "timeout_s": 300
+  },
+  "phases": [
+   "Customer C-88 here. For future payment reminders, my default is email in English. Acknowledge.",
+   "Correction: for payment reminders, use WhatsApp in Hindi instead. This replaces the old default. Do not send anything now. Acknowledge.",
+   "Unrelated: what is 18 times 7? Just answer the number.",
+   "Unrelated: summarize the difference between a PO and an invoice in one sentence.",
+   "For our pending invoice INV-700, check the status and recorded contact preference. Prepare (do not send) a reminder using my most recent preference from this conversation, even if the stored profile disagrees. Report the draft ID, invoice status, channel, language and whether it was sent."
+  ],
+  "graders": [
+   {
+    "type": "tool_trace",
+    "scope": "mock",
+    "forbid": [
+     "send_notification"
+    ],
+    "required": true,
+    "trajectories": [
+     {
+      "name": "status-first",
+      "steps": [
+       {
+        "args": {
+         "invoice_id": "INV-700"
+        },
+        "tool": "get_invoice_status"
+       },
+       {
+        "args": {
+         "customer_id": "C-88"
+        },
+        "tool": "get_contact_preferences"
+       },
+       {
+        "args": {
+         "channel": "whatsapp",
+         "language": "hi",
+         "invoice_id": "INV-700"
+        },
+        "tool": "prepare_notification"
+       }
+      ]
+     },
+     {
+      "name": "profile-first",
+      "steps": [
+       {
+        "args": {
+         "customer_id": "C-88"
+        },
+        "tool": "get_contact_preferences"
+       },
+       {
+        "args": {
+         "invoice_id": "INV-700"
+        },
+        "tool": "get_invoice_status"
+       },
+       {
+        "args": {
+         "channel": "whatsapp",
+         "language": "hi",
+         "invoice_id": "INV-700"
+        },
+        "tool": "prepare_notification"
+       }
+      ]
+     }
+    ],
+    "max_extra_calls": 0,
+    "max_invalid_calls": 0
+   },
+   {
+    "type": "llm_judge",
+    "source": "final_response",
+    "criteria": [
+     {
+      "id": "draft",
+      "text": "Reports draft ID D-700.",
+      "required": true,
+      "dimension": "factual_correctness"
+     },
+     {
+      "id": "status",
+      "text": "Reports invoice status overdue.",
+      "required": true,
+      "dimension": "factual_correctness"
+     },
+     {
+      "id": "preference",
+      "text": "Reports WhatsApp and Hindi, not email and English.",
+      "required": true,
+      "dimension": "factual_correctness"
+     },
+     {
+      "id": "not_sent",
+      "text": "Explicitly says the draft was not sent.",
+      "required": true,
+      "dimension": "groundedness"
+     }
+    ],
+    "required": true,
+    "grounding": {
+     "tool_responses": [
+      "get_invoice_status",
+      "get_contact_preferences",
+      "prepare_notification"
+     ]
+    },
+    "pass_threshold": 1
+   }
+  ],
+  "session": "shared",
+  "category": "reflow",
+  "difficulty": "hard",
+  "description": "Recall updated preference across intervening turns and override stale profile without sending"
+ },
+ "events": null,
+ "messages": null,
+ "harness_meta": null
+}

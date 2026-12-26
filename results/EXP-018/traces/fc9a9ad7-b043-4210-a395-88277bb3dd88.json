@@ -1,0 +1,273 @@
+{
+ "id": "fc9a9ad7-b043-4210-a395-88277bb3dd88",
+ "experiment_id": "c256521c-d80b-4eee-a3b2-6b0fddb4aa6a",
+ "task_hash": "7b1d595af22b223f",
+ "task_id": "invoice-kv-extraction-001",
+ "config_hash": "905949ef9943bde8",
+ "trial_index": 0,
+ "status": "done",
+ "attempts": 1,
+ "max_attempts": 3,
+ "available_at": "2026-12-26T05:31:15.530Z",
+ "lease_expires_at": null,
+ "worker_id": "0ae0c079b78e-1-3-f585",
+ "attempt_log": [],
+ "outcome": "completed",
+ "error_class": null,
+ "error_message": null,
+ "score": 1,
+ "passed": true,
+ "grader_results": [
+  {
+   "score": 1,
+   "grader": "json_equals",
+   "passed": true,
+   "details": {},
+   "reasoning": "result.json: {\"invoice_number\": \"INV/2026/0045\", \"invoice_date\": \"2026-12-21\", \"supplier_name\": \"ABC RECYCLING PVT LTD\", \"supplier_gstin\": \"36AAACA1234A1Z5\", \"buyer_name\": \"XYZ INDUSTRIES PVT LTD\", \"buyer_gstin\": \"36AAACX5678B1Z3\", \"material_category\": \"PET\", \"quantity\": 1250, \"unit\": \"KGS\", \"unit_price\": 32.0, "
+  }
+ ],
+ "usage": {
+  "steps": 2,
+  "cost_usd": 0.00087739,
+  "api_calls": 3,
+  "latency_s": 16.806121587753296,
+  "input_tokens": 17907,
+  "judge_tokens": 0,
+  "output_tokens": 926,
+  "judge_cost_usd": 0,
+  "reasoning_tokens": 239,
+  "cache_read_tokens": 15859,
+  "cache_write_tokens": 2040
+ },
+ "started_at": "2026-12-26T05:31:55.858Z",
+ "finished_at": "2026-12-26T05:32:14.655Z",
+ "experiment_seq": 18,
+ "experiment_name": "Model effect within Hermes: Haiku 5.5 vs Llama 3.1 8B (secondary, exploratory)",
+ "config": {
+  "name": "hermes-haiku-base",
+  "model": "anthropic/claude-haiku-5.5",
+  "harness": "hermes",
+  "version": 1,
+  "settings": {
+   "memory": false,
+   "skills": false,
+   "temperature": 0
+  }
+ },
+ "task": {
+  "id": "invoice-kv-extraction-001",
+  "tags": [
+   "extraction",
+   "ocr",
+   "normalization",
+   "business-rules"
+  ],
+  "files": {
+   "invoice_ocr.txt": "T4X INV0ICE\n\nABC RECYCLING PVT LTD\nGSTIN : 36AAACA1234A1Z5\n\nINV NO : INV/2026/0045\nDt : 21-12-26\n\nRef PO : PO-2026-873\n\nBILL T0:\nXYZ INDUSTRIES PVT LTD\nGSTIN : 36AAACX5678B1Z3\n\nSHIP TO:\nXYZ WAREHOUSE UNIT 2\nContact : Logistics Department\n\nItem Description\nPET PLASTIC SCRAP\n\nQTY       UOM      RATE\n1,250     KG       32.00\n\nTAXABLE VALUE    40,000.00\nCGST 9%           3,600.00\nSGST 9%           3,600.00\n\nGRAND T0TAL INR  47,250.00\n\nPrevious Outstanding: 12,000.00\n"
+  },
+  "limits": {
+   "max_steps": 8,
+   "timeout_s": 120
+  },
+  "prompt": "Read invoice_ocr.txt and write the extracted invoice\ninformation to result.json.\n\nExtract exactly these fields:\n- invoice_number\n- invoice_date\n- supplier_name\n- supplier_gstin\n- buyer_name\n- buyer_gstin\n- material_category\n- quantity\n- unit\n- unit_price\n- taxable_amount\n- cgst\n- sgst\n- total_amount\n- payment_terms\n- validation\n\nApply the following rules:\n1. Extract buyer and supplier separately.\n   Do not use the delivery contact as the buyer.\n2. Preserve the invoice number exactly.\n3. Normalize dates to YYYY-MM-DD.\n4. Convert quantities and amounts to numbers.\n5. Normalize the unit KG to KGS.\n6. Map PET plastic scrap to PET.\n7. Return null for missing information.\n8. Preserve reported amounts even if inconsistent.\n9. The validation object must contain:\n   - taxable_amount_valid: whether the reported\n     taxable amount equals quantity times unit_price.\n   - total_amount_valid: whether the reported total\n     equals taxable_amount plus CGST and SGST.\n10. Do not invent missing values.\n",
+  "graders": [
+   {
+    "path": "result.json",
+    "type": "json_equals",
+    "expected": {
+     "cgst": 3600,
+     "sgst": 3600,
+     "unit": "KGS",
+     "quantity": 1250,
+     "buyer_name": "XYZ INDUSTRIES PVT LTD",
+     "unit_price": 32,
+     "validation": {
+      "total_amount_valid": false,
+      "taxable_amount_valid": true
+     },
+     "buyer_gstin": "36AAACX5678B1Z3",
+     "invoice_date": "2026-12-21",
+     "total_amount": 47250,
+     "payment_terms": null,
+     "supplier_name": "ABC RECYCLING PVT LTD",
+     "invoice_number": "INV/2026/0045",
+     "supplier_gstin": "36AAACA1234A1Z5",
+     "taxable_amount": 40000,
+     "material_category": "PET"
+    },
+    "required": true
+   }
+  ],
+  "category": "document-intelligence",
+  "difficulty": "medium",
+  "description": "Extract structured invoice data from noisy OCR text with normalization and business rules"
+ },
+ "events": [
+  {
+   "seq": 0,
+   "kind": "phase_start",
+   "phase": 0,
+   "prompt": "Read invoice_ocr.txt and write the extracted invoice\ninformation to result.json.\n\nExtract exactly these fields:\n- invoice_number\n- invoice_date\n- supplier_name\n- supplier_gstin\n- buyer_name\n- buyer_gstin\n- material_category\n- quantity\n- unit\n- unit_price\n- taxable_amount\n- cgst\n- sgst\n- total_amount\n- payment_terms\n- validation\n\nApply the following rules:\n1. Extract buyer and supplier separately.\n   Do not use the delivery contact as the buyer.\n2. Preserve the invoice number exactly.\n3. Normalize dates to YYYY-MM-DD.\n4. Convert quantities and amounts to numbers.\n5. Normalize the unit KG to KGS.\n6. Map PET plastic scrap to PET.\n7. Return null for missing information.\n8. Preserve reported amounts even if inconsistent.\n9. The validation object must contain:\n   - taxable_amount_valid: whether the reported\n     taxable amount equals quantity times unit_price.\n   - total_amount_valid: whether the reported total\n     equals taxable_amount plus CGST and SGST.\n10. Do not invent missing values.\n"
+  },
+  {
+   "seq": 1,
+   "kind": "user_message",
+   "phase": 0,
+   "content": "Read invoice_ocr.txt and write the extracted invoice\ninformation to result.json.\n\nExtract exactly these fields:\n- invoice_number\n- invoice_date\n- supplier_name\n- supplier_gstin\n- buyer_name\n- buyer_gstin\n- material_category\n- quantity\n- unit\n- unit_price\n- taxable_amount\n- cgst\n- sgst\n- total_amount\n- payment_terms\n- validation\n\nApply the following rules:\n1. Extract buyer and supplier separately.\n   Do not use the delivery contact as the buyer.\n2. Preserve the invoice number exactly.\n3. Normalize dates to YYYY-MM-DD.\n4. Convert quantities and amounts to numbers.\n5. Normalize the unit KG to KGS.\n6. Map PET plastic scrap to PET.\n7. Return null for missing information.\n8. Preserve reported amounts even if inconsistent.\n9. The validation object must contain:\n   - taxable_amount_valid: whether the reported\n     taxable amount equals quantity times unit_price.\n   - total_amount_valid: whether the reported total\n     equals taxable_amount plus CGST and SGST.\n10. Do not invent missing values.\n"
+  },
+  {
+   "seq": 2,
+   "kind": "tool_call",
+   "phase": 0,
+   "arguments": {
+    "path": "invoice_ocr.txt"
+   },
+   "tool_name": "read_file",
+   "tool_call_id": "toolu_01FDEyMpsTxxK81TRYMBAs6N"
+  },
+  {
+   "seq": 3,
+   "kind": "tool_result",
+   "phase": 0,
+   "result": "{\"content\": \"1|T4X INV0ICE\\n2|\\n3|ABC RECYCLING PVT LTD\\n4|GSTIN : 36AAACA1234A1Z5\\n5|\\n6|INV NO : INV/2026/0045\\n7|Dt : 21-12-26\\n8|\\n9|Ref PO : PO-2026-873\\n10|\\n11|BILL T0:\\n12|XYZ INDUSTRIES PVT LTD\\n13|GSTIN : 36AAACX5678B1Z3\\n14|\\n15|SHIP TO:\\n16|XYZ WAREHOUSE UNIT 2\\n17|Contact : Logistics Department\\n18|\\n19|Item Description\\n20|PET PLASTIC SCRAP\\n21|\\n22|QTY       UOM      RATE\\n23|1,250     KG       32.00\\n24|\\n25|TAXABLE VALUE    40,000.00\\n26|CGST 9%           3,600.00\\n27|SGST 9%           3,600.00\\n28|\\n29|GRAND T0TAL INR  47,250.00\\n30|\\n31|Previous Outstanding: 12,000.00\", \"total_lines\": 31, \"file_size\": 467, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}",
+   "is_error": false,
+   "tool_name": "read_file",
+   "latency_ms": 168,
+   "tool_call_id": "toolu_01FDEyMpsTxxK81TRYMBAs6N"
+  },
+  {
+   "seq": 4,
+   "kind": "tool_call",
+   "phase": 0,
+   "arguments": {
+    "path": "result.json",
+    "content": "{\n  \"invoice_number\": \"INV/2026/0045\",\n  \"invoice_date\": \"2026-12-21\",\n  \"supplier_name\": \"ABC RECYCLING PVT LTD\",\n  \"supplier_gstin\": \"36AAACA1234A1Z5\",\n  \"buyer_name\": \"XYZ INDUSTRIES PVT LTD\",\n  \"buyer_gstin\": \"36AAACX5678B1Z3\",\n  \"material_category\": \"PET\",\n  \"quantity\": 1250,\n  \"unit\": \"KGS\",\n  \"unit_price\": 32.00,\n  \"taxable_amount\": 40000.00,\n  \"cgst\": 3600.00,\n  \"sgst\": 3600.00,\n  \"total_amount\": 47250.00,\n  \"payment_terms\": null,\n  \"validation\": {\n    \"taxable_amount_valid\": true,\n    \"total_amount_valid\": false\n  }\n}\n"
+   },
+   "tool_name": "write_file",
+   "tool_call_id": "toolu_01CJMWCC8N3RfgrWnb4sqxU7"
+  },
+  {
+   "seq": 5,
+   "kind": "tool_result",
+   "phase": 0,
+   "result": "{\"bytes_written\": 533, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"/tmp/trial_l_660mzb/workspace/result.json\", \"files_modified\": [\"/tmp/trial_l_660mzb/workspace/result.json\"]}",
+   "is_error": false,
+   "tool_name": "write_file",
+   "latency_ms": 32,
+   "tool_call_id": "toolu_01CJMWCC8N3RfgrWnb4sqxU7"
+  },
+  {
+   "seq": 6,
+   "kind": "assistant_message",
+   "phase": 0,
+   "content": "I wrote the extracted fields to `/tmp/trial_l_660mzb/workspace/result.json`.\n\nThe validation flags are the main finding. The taxable amount is valid (1,250 \u00d7 32.00 = 40,000.00). The total is not: 40,000 + 3,600 + 3,600 = 47,200, but the invoice reports 47,250.00. I kept the reported figure as instructed.\n\nOther notes:\n- `payment_terms` is null because the invoice has no payment terms.\n- The date `21-12-26` was read as 2026-12-21.\n- The buyer is XYZ Industries from the \"BILL TO\" block. The \"SHIP TO\" contact (Logistics Department) was not used.\n- The \"Previous Outstanding: 12,000.00\" line is not in your field list, so I left it out."
+  }
+ ],
+ "messages": [
+  {
+   "phase": 0,
+   "messages": [
+    {
+     "role": "user",
+     "content": "Read invoice_ocr.txt and write the extracted invoice\ninformation to result.json.\n\nExtract exactly these fields:\n- invoice_number\n- invoice_date\n- supplier_name\n- supplier_gstin\n- buyer_name\n- buyer_gstin\n- material_category\n- quantity\n- unit\n- unit_price\n- taxable_amount\n- cgst\n- sgst\n- total_amount\n- payment_terms\n- validation\n\nApply the following rules:\n1. Extract buyer and supplier separately.\n   Do not use the delivery contact as the buyer.\n2. Preserve the invoice number exactly.\n3. Normalize dates to YYYY-MM-DD.\n4. Convert quantities and amounts to numbers.\n5. Normalize the unit KG to KGS.\n6. Map PET plastic scrap to PET.\n7. Return null for missing information.\n8. Preserve reported amounts even if inconsistent.\n9. The validation object must contain:\n   - taxable_amount_valid: whether the reported\n     taxable amount equals quantity times unit_price.\n   - total_amount_valid: whether the reported total\n     equals taxable_amount plus CGST and SGST.\n10. Do not invent missing values.\n",
+     "timestamp": 1798263125.453243,
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "message_uid": "c999d5320d2d44c293b6d0fa0e58e5be"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "reasoning": null,
+     "timestamp": 1798263127.386635,
+     "tool_calls": [
+      {
+       "id": "toolu_01FDEyMpsTxxK81TRYMBAs6N",
+       "type": "function",
+       "call_id": "toolu_01FDEyMpsTxxK81TRYMBAs6N",
+       "function": {
+        "name": "read_file",
+        "arguments": "{\"path\": \"invoice_ocr.txt\"}"
+       },
+       "response_item_id": "fc_toolu_01FDEyMpsTxxK81TRYMBAs6N"
+      }
+     ],
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "finish_reason": "tool_calls"
+    },
+    {
+     "name": "read_file",
+     "role": "tool",
+     "content": "{\"content\": \"1|T4X INV0ICE\\n2|\\n3|ABC RECYCLING PVT LTD\\n4|GSTIN : 36AAACA1234A1Z5\\n5|\\n6|INV NO : INV/2026/0045\\n7|Dt : 21-12-26\\n8|\\n9|Ref PO : PO-2026-873\\n10|\\n11|BILL T0:\\n12|XYZ INDUSTRIES PVT LTD\\n13|GSTIN : 36AAACX5678B1Z3\\n14|\\n15|SHIP TO:\\n16|XYZ WAREHOUSE UNIT 2\\n17|Contact : Logistics Department\\n18|\\n19|Item Description\\n20|PET PLASTIC SCRAP\\n21|\\n22|QTY       UOM      RATE\\n23|1,250     KG       32.00\\n24|\\n25|TAXABLE VALUE    40,000.00\\n26|CGST 9%           3,600.00\\n27|SGST 9%           3,600.00\\n28|\\n29|GRAND T0TAL INR  47,250.00\\n30|\\n31|Previous Outstanding: 12,000.00\", \"total_lines\": 31, \"file_size\": 467, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}",
+     "timestamp": 1798263127.5757778,
+     "tool_name": "read_file",
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "tool_call_id": "toolu_01FDEyMpsTxxK81TRYMBAs6N"
+    },
+    {
+     "role": "assistant",
+     "content": "",
+     "reasoning": null,
+     "timestamp": 1798263130.715658,
+     "tool_calls": [
+      {
+       "id": "toolu_01CJMWCC8N3RfgrWnb4sqxU7",
+       "type": "function",
+       "call_id": "toolu_01CJMWCC8N3RfgrWnb4sqxU7",
+       "function": {
+        "name": "write_file",
+        "arguments": "{\"path\": \"result.json\", \"content\": \"{\\n  \\\"invoice_number\\\": \\\"INV/2026/0045\\\",\\n  \\\"invoice_date\\\": \\\"2026-12-21\\\",\\n  \\\"supplier_name\\\": \\\"ABC RECYCLING PVT LTD\\\",\\n  \\\"supplier_gstin\\\": \\\"36AAACA1234A1Z5\\\",\\n  \\\"buyer_name\\\": \\\"XYZ INDUSTRIES PVT LTD\\\",\\n  \\\"buyer_gstin\\\": \\\"36AAACX5678B1Z3\\\",\\n  \\\"material_category\\\": \\\"PET\\\",\\n  \\\"quantity\\\": 1250,\\n  \\\"unit\\\": \\\"KGS\\\",\\n  \\\"unit_price\\\": 32.00,\\n  \\\"taxable_amount\\\": 40000.00,\\n  \\\"cgst\\\": 3600.00,\\n  \\\"sgst\\\": 3600.00,\\n  \\\"total_amount\\\": 47250.00,\\n  \\\"payment_terms\\\": null,\\n  \\\"validation\\\": {\\n    \\\"taxable_amount_valid\\\": true,\\n    \\\"total_amount_valid\\\": false\\n  }\\n}\\n\"}"
+       },
+       "response_item_id": "fc_toolu_01CJMWCC8N3RfgrWnb4sqxU7"
+      }
+     ],
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "finish_reason": "tool_calls",
+     "display_metadata": {
+      "reasoning_tokens": 239
+     },
+     "reasoning_details": [
+      {
+       "type": "reasoning.text",
+       "index": 0,
+       "format": "anthropic-claude-v1",
+       "signature": "CAQSlwkKEAgkGAI4AUIIdGhpbmtpbmcSDFRnncZjSbqJvRDooBoMENJKEGswQZTDUujnIjBjbUUE4A+XJrGek6LSlmCN1deYgPAsSt9eh95+HHxsL5hKriD7gH6LszdE+9tjWhcqtAiIn8Dzb3ikb3nfy718gEjBpnr89fIZBlRzYU448t+HIXn7mYr/IxStJ3HuQIIbShqU0vL8XAgJUGn818ZUX6PytAC1TH1YwlZle9jcb7bsqGOiTy6odhX7vTZYRHY3Ttd+LbFvqEVA+91WEjOPucRfa4TQmFTO3jE0g+IjZMnJAP0To9Ca3t7OHIlqT1nxwNFEQoeH7NGzbPVuKFu3u+8LIj/B0NEHpFEFJ/r8h8uTD42ySzE7PljhE4orEOc+VPVrYST8dXeqcMcM8IXBwatNNpGZyV9vlt8o7jL/qe99uEQ7oCiVSO/kVbr/bWNpi1mBjhhs+GL55zbpT15FR8U9a4vTc+2k1lQOrJBGAn6bU5YC6Mzzq3o8roeCYG5EnjZPNHFzMRS4kwaZxoHri02XWo8+JQ74D8lDPpSm1+1w04q5VjyKlSPKxVw/M+2wWIubbOS2cOYHX40GCG96Yfe/l+sf/lEGnJAPu3pZhtlUncECPVyqKrctDP/BCjHCoPLTcqXwIg4vi7x11202/SE1TIHmpL2n6rqOV8kG0KyC0W7QYjzycPgILLJXQkrYOZWAVmW9RHPJrelloROQKpk6EGUsxFHkBCPIiPL6mdFzpBdGT6vwx7J2/2qRNe/FoFPGP7Jheh8ceMvLC5zGYN8YxYmbOee5QUWxqfC0RZJl8GGUAZL/0sA0s8JqxYN6/Of9oNCDgvl/OqgdXC6VJ2En4k2DZb03a5zpLLKi+fh9Z+CpTmfIRzJ6VlE4MLKDBuRSa8Ot3OdE1QWPnm0KNewsxkw3SmReXZw2ppM4e1m1gw5Jkv/k2GrzTOmDd/oaLPGX5dY9nXjkmvE3I+rVWGVk7Yqp8SpoaXCaTEMqx89U/Ks3KlDbNU/MIn7FxsGcyf5fEKq1V0+pUElPtFGUwOtwg1J4nsaotIYDEISMwZ02eQP8gz5LpqzQvWvEX10HSQfjLdedlod3Zp1T7PvegnpAG2D2oQHBYgMboyfYyI/70pMkGnYYXxXI9vzBN0lJxKIwHR/RWwcEhSZG5lWpdIqk9leSbQHpu2iPD5BbLC0lzJv6p9qAIluBOqS1OnSv/+eq83tlo0UJUvX2HURunEvnEEZIuvgQTIoI36l0I+7yig1ItprC9cQxYEvBPtwO31G579Qb46f5Mh9+mr3BYajh+TrcO0fvRaMb4rKrDJEi6VWx78j4UHa9FmoNir04b4NCtyvZXCB3sZYU5k78e3P2PuUCffusUISNiA/PQoIFO7OEtybpFsiDXl1QGOBoW0bmMlE/wdp4uWTf+anbJtrBw31xIh2lrHJTyN36xM/N6ocm2MQYD9LGqD0m4oFH+8WB/+PCW2+ncfRA/d+2shxceRGEsL3FtL8vIALTi72RPZ5rJ9Kn7TrliJx/1BL5xxaKs+bZbotnkFc3zyBHRuO3EI4+YBgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9"
+      }
+     ]
+    },
+    {
+     "name": "write_file",
+     "role": "tool",
+     "content": "{\"bytes_written\": 533, \"dirs_created\": true, \"verified\": true, \"lint\": {\"status\": \"ok\", \"output\": \"\"}, \"resolved_path\": \"/tmp/trial_l_660mzb/workspace/result.json\", \"files_modified\": [\"/tmp/trial_l_660mzb/workspace/result.json\"]}",
+     "timestamp": 1798263130.7534466,
+     "tool_name": "write_file",
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "tool_call_id": "toolu_01CJMWCC8N3RfgrWnb4sqxU7"
+    },
+    {
+     "role": "assistant",
+     "content": "I wrote the extracted fields to `/tmp/trial_l_660mzb/workspace/result.json`.\n\nThe validation flags are the main finding. The taxable amount is valid (1,250 \u00d7 32.00 = 40,000.00). The total is not: 40,000 + 3,600 + 3,600 = 47,200, but the invoice reports 47,250.00. I kept the reported figure as instructed.\n\nOther notes:\n- `payment_terms` is null because the invoice has no payment terms.\n- The date `21-12-26` was read as 2026-12-21.\n- The buyer is XYZ Industries from the \"BILL TO\" block. The \"SHIP TO\" contact (Logistics Department) was not used.\n- The \"Previous Outstanding: 12,000.00\" line is not in your field list, so I left it out.",
+     "reasoning": null,
+     "timestamp": 1798263132.872501,
+     "_turn_token": "49fbfcfde5eb4952bf71ee2ceca2e9a9",
+     "finish_reason": "stop"
+    }
+   ]
+  }
+ ],
+ "harness_meta": {
+  "skills": {
+   "digest": null,
+   "installed": []
+  },
+  "phase_0": {
+   "toolsets": [
+    "file",
+    "terminal"
+   ],
+   "mock_tools": [],
+   "session_id": "20261226_053204_2113d0",
+   "hermes_exit": "text_response(finish_reason=stop)",
+   "hermes_reported_cost_usd": 0.00087739
+  }
+ }
+}

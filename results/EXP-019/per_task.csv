@@ -1,0 +1,11 @@
+task_id,hermes-haiku-base@v1:trials,hermes-haiku-base@v1:scored,hermes-haiku-base@v1:infra_errors,hermes-haiku-base@v1:pass_rate,hermes-haiku-base@v1:mean_score,hermes-haiku-mem@v1:trials,hermes-haiku-mem@v1:scored,hermes-haiku-mem@v1:infra_errors,hermes-haiku-mem@v1:pass_rate,hermes-haiku-mem@v1:mean_score
+irrelevant-notes,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+one-off-timezone,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+remember-report-header,10,10,0,0.0,0.5,10,10,0,1.0,1.0
+retry-limit-lookup,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+similar-ports,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+staging-db,10,10,0,0.0,0.0,10,10,0,1.0,1.0
+stale-oncall,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+top-error-owner,10,10,0,1.0,1.0,10,10,0,1.0,1.0
+updated-convention,10,10,0,0.0,0.3333,10,10,0,1.0,1.0
+user-prefs,10,10,0,0.0,0.0333,10,10,0,0.6,0.8667

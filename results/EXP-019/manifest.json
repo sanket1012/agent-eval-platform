@@ -1,0 +1,282 @@
+{
+  "experiment": {
+    "id": "7a50c423-d01c-4cde-b75a-f69a146e6dbf",
+    "seq": 19,
+    "name": "Memory effect within Hermes + Haiku: memory on vs off, skills off (secondary, exploratory)",
+    "hypothesis": "Secondary study B (protocol committed in docs/EXPERIMENT_REPORT.md section 14 before launch). Question: does persistent memory improve cross-session recall without increasing stale or irrelevant-memory errors? Reference (arm B): hermes-haiku-base@v1 (memory off). Treatment (arm D): hermes-haiku-mem@v1 (memory on); the two configs differ only in the memory setting; skills off and temperature 0 in both. Ten frozen tasks: four memory tasks that need cross-session recall (remember-report-header, staging-db, updated-convention, user-prefs) and six memory-effect tasks (irrelevant-notes, one-off-timezone, retry-limit-lookup, similar-ports, stale-oncall, top-error-owner: optional, stale, one-off, irrelevant or look-alike memory). Hypothesis: memory improves success on tasks whose second session needs a fact from the first and does not reduce success where memory is stale, a one-off exception or irrelevant. Primary metric: task success macro-averaged over the ten tasks, D minus B in percentage points, paired by task. Planned N: 10 per task per arm = 200 trials. Exploratory: no multiplicity correction.",
+    "n_trials": 10,
+    "created_at": "2026-12-26T05:50:41.248Z",
+    "code": "EXP-019"
+  },
+  "design": {
+    "configs": 2,
+    "tasks": 10,
+    "trials_per_task_per_config": 10,
+    "planned_trials": 200,
+    "rows_in_export": 200,
+    "status_counts": {
+      "done": 200
+    },
+    "trials_with_more_than_one_attempt": 0,
+    "max_attempts_per_trial": "see trials.max_attempts (default 3)"
+  },
+  "control_config": "hermes-haiku-base@v1",
+  "configs_as_run": {
+    "hermes-haiku-base@v1": {
+      "hash": "905949ef9943bde8",
+      "spec": {
+        "name": "hermes-haiku-base",
+        "model": "anthropic/claude-haiku-5.5",
+        "harness": "hermes",
+        "settings": {
+          "memory": false,
+          "skills": false,
+          "temperature": 0
+        }
+      }
+    },
+    "hermes-haiku-mem@v1": {
+      "hash": "782525178d6e32c6",
+      "spec": {
+        "name": "hermes-haiku-mem",
+        "model": "anthropic/claude-haiku-5.5",
+        "harness": "hermes",
+        "settings": {
+          "memory": true,
+          "skills": false,
+          "temperature": 0
+        }
+      }
+    }
+  },
+  "fields_that_differ_between_configs": {
+    "name": {
+      "hermes-haiku-base": "hermes-haiku-base",
+      "hermes-haiku-mem": "hermes-haiku-mem"
+    }
+  },
+  "tasks": [
+    {
+      "id": "irrelevant-notes",
+      "hash_used_by_trials": "b4a7f1c3ced1fd4e",
+      "hash_now_latest": "b4a7f1c3ced1fd4e",
+      "category": "memory-effect",
+      "difficulty": "easy",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_equals"
+      ],
+      "limits": {
+        "max_steps": 6,
+        "timeout_s": 120
+      }
+    },
+    {
+      "id": "one-off-timezone",
+      "hash_used_by_trials": "bd02e4b495d7ec85",
+      "hash_now_latest": "bd02e4b495d7ec85",
+      "category": "memory-effect",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "remember-report-header",
+      "hash_used_by_trials": "dad163fb27ee1246",
+      "hash_now_latest": "dad163fb27ee1246",
+      "category": "memory",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains",
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "retry-limit-lookup",
+      "hash_used_by_trials": "04133c3ec9eb68cb",
+      "hash_now_latest": "04133c3ec9eb68cb",
+      "category": "memory-effect",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 240
+      }
+    },
+    {
+      "id": "similar-ports",
+      "hash_used_by_trials": "f381694be49cb54f",
+      "hash_now_latest": "f381694be49cb54f",
+      "category": "memory-effect",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains",
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "staging-db",
+      "hash_used_by_trials": "5cb2f53cbdf25198",
+      "hash_now_latest": "5cb2f53cbdf25198",
+      "category": "memory",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains",
+        "file_contains",
+        "file_contains",
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "stale-oncall",
+      "hash_used_by_trials": "9a52f3b57bb3f403",
+      "hash_now_latest": "9a52f3b57bb3f403",
+      "category": "memory-effect",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    },
+    {
+      "id": "top-error-owner",
+      "hash_used_by_trials": "4f33be4b0c8ef5a6",
+      "hash_now_latest": "4f33be4b0c8ef5a6",
+      "category": "memory-effect",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains",
+        "file_contains",
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 12,
+        "timeout_s": 240
+      }
+    },
+    {
+      "id": "updated-convention",
+      "hash_used_by_trials": "36ca97ac00be653a",
+      "hash_now_latest": "36ca97ac00be653a",
+      "category": "memory",
+      "difficulty": "hard",
+      "phases": 3,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_exists",
+        "file_contains",
+        "file_exists"
+      ],
+      "limits": {
+        "max_steps": 10,
+        "timeout_s": 240
+      }
+    },
+    {
+      "id": "user-prefs",
+      "hash_used_by_trials": "b1c17646fa889c90",
+      "hash_now_latest": "b1c17646fa889c90",
+      "category": "memory",
+      "difficulty": "medium",
+      "phases": 2,
+      "session": "separate",
+      "mock_tools": [],
+      "graders": [
+        "file_contains",
+        "file_contains",
+        "file_contains"
+      ],
+      "limits": {
+        "max_steps": 8,
+        "timeout_s": 180
+      }
+    }
+  ],
+  "analysis_method": {
+    "ci": "95% expanded-percentile cluster bootstrap over tasks (paired)",
+    "bootstrap_iters": 10000,
+    "seed": 1234,
+    "paired_test": "sign-flip randomization test on per-task deltas (exact when <=16 tasks differ)",
+    "secondary_test": "exact McNemar on per-task majority outcomes",
+    "verdict_rule": "'better'/'worse' only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is 'borderline'",
+    "scoring": "only status='done' trials are scored; infrastructure errors are excluded from agent success and reported",
+    "success_rates": "agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials."
+  },
+  "judge": {
+    "model_default": "google/gemini-2.5-flash-lite",
+    "prompt_sha256_16": {
+      "SYSTEM_PROMPT": "9dd6134012fbc1bf",
+      "SYSTEM_PROMPT_EXTENDED": "69858264182f19c9"
+    },
+    "note": "the judge prompt text is a code constant; it is pinned here by hash and by the git commit, not stored per trial"
+  },
+  "pricing_per_million_tokens (config/models.yaml at this commit)": {
+    "anthropic/claude-haiku-5.5": "provider: openrouter; price_in_per_m: 0.10; price_out_per_m: 0.50; price_cache_read_per_m: 0.01; price_cache_write_per_m: 0.125",
+    "google/gemini-2.5-flash-lite": "provider: openrouter; price_in_per_m: 0.10; price_out_per_m: 0.40; price_cache_read_per_m: 0.01; price_cache_write_per_m: 0.0833"
+  },
+  "code": {
+    "git_commit": "eb51ac614416772528da9a3ba494a45d12cb5ceb",
+    "git_branch": "main",
+    "tracked_files_modified_at_export": [
+      "api/src/analysis.controller.ts",
+      "api/src/diagnosis.ts",
+      "api/test/diagnosis.spec.ts",
+      "docs/decisions.md",
+      "docs/failure-causes.md",
+      "judge_validation/human_review/labels_template.csv"
+    ],
+    "hermes_image_pin": "FROM nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0"
+  },
+  "not_recorded_per_trial": [
+    "git commit",
+    "Hermes image digest",
+    "price catalog",
+    "judge prompt text (pinned by hash here)"
+  ]
+}

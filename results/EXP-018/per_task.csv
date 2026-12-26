@@ -1,0 +1,11 @@
+task_id,hermes-haiku-base@v1:trials,hermes-haiku-base@v1:scored,hermes-haiku-base@v1:infra_errors,hermes-haiku-base@v1:pass_rate,hermes-haiku-base@v1:mean_score,hermes-llama8b-base@v1:trials,hermes-llama8b-base@v1:scored,hermes-llama8b-base@v1:infra_errors,hermes-llama8b-base@v1:pass_rate,hermes-llama8b-base@v1:mean_score
+conditional-payment-workflow,10,10,0,1.0,1.0,10,10,0,0.0,0.2857
+conversation-references,10,10,0,1.0,1.0,10,10,0,0.0,0.9
+cross-document-validation,10,10,0,1.0,1.0,10,10,0,0.0,0.025
+customer-preference-recall,10,6,4,0.0,0.8472,10,10,0,0.0,0.8833
+intent-routing,10,10,0,1.0,1.0,10,10,0,0.7,0.9
+invoice-kv-extraction-001,10,10,0,1.0,1.0,10,10,0,0.0,0.0
+master-data-extraction,10,10,0,1.0,1.0,10,10,0,0.0,0.8
+multi-item-invoice,10,10,0,1.0,1.0,10,10,0,0.0,0.15
+policy-validation-skill,10,10,0,1.0,1.0,10,10,0,0.0,0.075
+uncertain-delivery-recovery,10,10,0,1.0,1.0,10,10,0,1.0,1.0

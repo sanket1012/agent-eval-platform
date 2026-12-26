@@ -1,0 +1,757 @@
+{
+  "experiment": {
+    "id": "7a50c423-d01c-4cde-b75a-f69a146e6dbf",
+    "seq": 19,
+    "name": "Memory effect within Hermes + Haiku: memory on vs off, skills off (secondary, exploratory)",
+    "hypothesis": "Secondary study B (protocol committed in docs/EXPERIMENT_REPORT.md section 14 before launch). Question: does persistent memory improve cross-session recall without increasing stale or irrelevant-memory errors? Reference (arm B): hermes-haiku-base@v1 (memory off). Treatment (arm D): hermes-haiku-mem@v1 (memory on); the two configs differ only in the memory setting; skills off and temperature 0 in both. Ten frozen tasks: four memory tasks that need cross-session recall (remember-report-header, staging-db, updated-convention, user-prefs) and six memory-effect tasks (irrelevant-notes, one-off-timezone, retry-limit-lookup, similar-ports, stale-oncall, top-error-owner: optional, stale, one-off, irrelevant or look-alike memory). Hypothesis: memory improves success on tasks whose second session needs a fact from the first and does not reduce success where memory is stale, a one-off exception or irrelevant. Primary metric: task success macro-averaged over the ten tasks, D minus B in percentage points, paired by task. Planned N: 10 per task per arm = 200 trials. Exploratory: no multiplicity correction.",
+    "n_trials": 10,
+    "cancelled": false,
+    "created_at": "2026-12-26T05:50:41.248Z"
+  },
+  "method": {
+    "ci": "95% expanded-percentile cluster bootstrap over tasks (paired)",
+    "bootstrap_iters": 10000,
+    "seed": 1234,
+    "paired_test": "sign-flip randomization test on per-task deltas (exact when <=16 tasks differ)",
+    "secondary_test": "exact McNemar on per-task majority outcomes",
+    "verdict_rule": "'better'/'worse' only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is 'borderline'",
+    "scoring": "only status='done' trials are scored; infrastructure errors are excluded from agent success and reported",
+    "success_rates": "agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials."
+  },
+  "baseline": {
+    "hash": "905949ef9943bde8",
+    "label": "hermes-haiku-base@v1"
+  },
+  "leaderboard": [
+    {
+      "config_hash": "905949ef9943bde8",
+      "label": "hermes-haiku-base@v1",
+      "harness": "hermes",
+      "model": "anthropic/claude-haiku-5.5",
+      "settings": {
+        "memory": false,
+        "skills": false,
+        "temperature": 0
+      },
+      "n_tasks": 10,
+      "n_done": 100,
+      "n_passed": 60,
+      "n_error": 0,
+      "n_open": 0,
+      "infra_error_rate": 0,
+      "pass_rate": {
+        "est": 0.6,
+        "lo": 0.2,
+        "hi": 0.9
+      },
+      "mean_score": {
+        "est": 0.6866666666666668,
+        "lo": 0.37333333333333335,
+        "hi": 0.95
+      },
+      "system_pass_rate": {
+        "est": 0.6,
+        "lo": 0.2,
+        "hi": 0.9
+      },
+      "success": {
+        "agent": {
+          "rate": 0.6,
+          "ci": {
+            "est": 0.6,
+            "lo": 0.2,
+            "hi": 0.9
+          },
+          "num": 60,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "system": {
+          "rate": 0.6,
+          "ci": {
+            "est": 0.6,
+            "lo": 0.2,
+            "hi": 0.9
+          },
+          "num": 60,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "infra": {
+          "rate": 0,
+          "ci": {
+            "est": 0,
+            "lo": 0,
+            "hi": 0
+          },
+          "num": 0,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "n_finalized": 100,
+        "n_scored": 100,
+        "n_infra_failed": 0,
+        "n_open": 0,
+        "attempts": {
+          "total": 100,
+          "retried_trials": 0,
+          "extra": 0
+        },
+        "errors_by_category": {
+          "provider": 0,
+          "judge": 0,
+          "platform": 0
+        },
+        "errors_by_class": {}
+      },
+      "task_mix": {
+        "always_pass": 6,
+        "always_fail": 4,
+        "mixed": 0
+      },
+      "flaky_fraction": 0,
+      "outcomes": {
+        "completed": 100
+      },
+      "cost_per_trial": 0.0009495180999999993,
+      "cost_total": 0.09495180999999993,
+      "judge_cost_total": 0,
+      "cost_per_pass": {
+        "est": 0.001582530166666666,
+        "lo": 0.0007640477693673422,
+        "hi": 0.005036497764788108
+      },
+      "latency_s": {
+        "mean": 25.510898303985595,
+        "p50": 20.469202518463135,
+        "p95": 61.29047684669494
+      },
+      "tokens_per_trial": 29717.79,
+      "steps_per_trial": 3.03,
+      "tool_use": null,
+      "judge": null
+    },
+    {
+      "config_hash": "782525178d6e32c6",
+      "label": "hermes-haiku-mem@v1",
+      "harness": "hermes",
+      "model": "anthropic/claude-haiku-5.5",
+      "settings": {
+        "memory": true,
+        "skills": false,
+        "temperature": 0
+      },
+      "n_tasks": 10,
+      "n_done": 100,
+      "n_passed": 96,
+      "n_error": 0,
+      "n_open": 0,
+      "infra_error_rate": 0,
+      "pass_rate": {
+        "est": 0.96,
+        "lo": 0.8400000000000001,
+        "hi": 1
+      },
+      "mean_score": {
+        "est": 0.9866666666666667,
+        "lo": 0.9466666666666667,
+        "hi": 1
+      },
+      "system_pass_rate": {
+        "est": 0.96,
+        "lo": 0.8400000000000001,
+        "hi": 1
+      },
+      "success": {
+        "agent": {
+          "rate": 0.96,
+          "ci": {
+            "est": 0.96,
+            "lo": 0.8400000000000001,
+            "hi": 1
+          },
+          "num": 96,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "system": {
+          "rate": 0.96,
+          "ci": {
+            "est": 0.96,
+            "lo": 0.8400000000000001,
+            "hi": 1
+          },
+          "num": 96,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "infra": {
+          "rate": 0,
+          "ci": {
+            "est": 0,
+            "lo": 0,
+            "hi": 0
+          },
+          "num": 0,
+          "den": 100,
+          "n_tasks": 10
+        },
+        "n_finalized": 100,
+        "n_scored": 100,
+        "n_infra_failed": 0,
+        "n_open": 0,
+        "attempts": {
+          "total": 100,
+          "retried_trials": 0,
+          "extra": 0
+        },
+        "errors_by_category": {
+          "provider": 0,
+          "judge": 0,
+          "platform": 0
+        },
+        "errors_by_class": {}
+      },
+      "task_mix": {
+        "always_pass": 9,
+        "always_fail": 0,
+        "mixed": 1
+      },
+      "flaky_fraction": 0.1,
+      "outcomes": {
+        "completed": 100
+      },
+      "cost_per_trial": 0.0009738219,
+      "cost_total": 0.09738219000000001,
+      "judge_cost_total": 0,
+      "cost_per_pass": {
+        "est": 0.0010143978125,
+        "lo": 0.0007304850548347752,
+        "hi": 0.001391263305560196
+      },
+      "latency_s": {
+        "mean": 26.4750572514534,
+        "p50": 20.369174122810364,
+        "p95": 62.84441076517103
+      },
+      "tokens_per_trial": 35207.28,
+      "steps_per_trial": 3.04,
+      "tool_use": null,
+      "judge": null
+    }
+  ],
+  "tool_use": null,
+  "judge": null,
+  "comparisons": [
+    {
+      "baseline": {
+        "hash": "905949ef9943bde8",
+        "label": "hermes-haiku-base@v1"
+      },
+      "candidate": {
+        "hash": "782525178d6e32c6",
+        "label": "hermes-haiku-mem@v1"
+      },
+      "n_tasks_paired": 10,
+      "tasks_excluded": [],
+      "subsets": {
+        "all": {
+          "n_tasks": 10,
+          "n_differing": 4,
+          "warning": "only 4 of 10 tasks differ. An interval built from so few informative tasks is unreliable (simulation: ~82% coverage instead of 95%); rely on the exact tests and the per-task table.",
+          "pass": {
+            "a": 0.6,
+            "b": 0.96,
+            "delta": {
+              "est": 0.36,
+              "lo": 0.06,
+              "hi": 0.7
+            },
+            "p_signflip": 0.125,
+            "mcnemar": {
+              "b_only": 4,
+              "a_only": 0,
+              "both_pass": 6,
+              "both_fail": 0,
+              "tied_excluded": 0,
+              "p": 0.125
+            },
+            "verdict": "borderline",
+            "noise": {
+              "se_total": 0.15143755588800728,
+              "se_trial_raw": 0.016329931618554522,
+              "se_trial_smoothed": 0.03265142726557812,
+              "trial_share_raw": 0.011627906976744191,
+              "trial_share_smoothed": 0.046487603305785094,
+              "mean_trials_per_cell": 10,
+              "projected_halfwidth": [
+                {
+                  "n": 3,
+                  "halfwidth": 0.31249557248576254
+                },
+                {
+                  "n": 5,
+                  "halfwidth": 0.30363283196129054
+                },
+                {
+                  "n": 10,
+                  "halfwidth": 0.2968121577884823
+                },
+                {
+                  "n": 20,
+                  "halfwidth": 0.2933423549270813
+                }
+              ],
+              "mde_80": 0.42402515648642036,
+              "degenerate": false
+            }
+          },
+          "score": {
+            "a": 0.6866666666666666,
+            "b": 0.9866666666666667,
+            "delta": {
+              "est": 0.3,
+              "lo": 0.05,
+              "hi": 0.6
+            },
+            "p_signflip": 0.125
+          }
+        },
+        "deterministic": {
+          "n_tasks": 10,
+          "n_differing": 4,
+          "warning": "only 4 of 10 tasks differ. An interval built from so few informative tasks is unreliable (simulation: ~82% coverage instead of 95%); rely on the exact tests and the per-task table.",
+          "pass": {
+            "a": 0.6,
+            "b": 0.96,
+            "delta": {
+              "est": 0.36,
+              "lo": 0.06,
+              "hi": 0.7
+            },
+            "p_signflip": 0.125,
+            "mcnemar": {
+              "b_only": 4,
+              "a_only": 0,
+              "both_pass": 6,
+              "both_fail": 0,
+              "tied_excluded": 0,
+              "p": 0.125
+            },
+            "verdict": "borderline",
+            "noise": {
+              "se_total": 0.15143755588800728,
+              "se_trial_raw": 0.016329931618554522,
+              "se_trial_smoothed": 0.03265142726557812,
+              "trial_share_raw": 0.011627906976744191,
+              "trial_share_smoothed": 0.046487603305785094,
+              "mean_trials_per_cell": 10,
+              "projected_halfwidth": [
+                {
+                  "n": 3,
+                  "halfwidth": 0.31249557248576254
+                },
+                {
+                  "n": 5,
+                  "halfwidth": 0.30363283196129054
+                },
+                {
+                  "n": 10,
+                  "halfwidth": 0.2968121577884823
+                },
+                {
+                  "n": 20,
+                  "halfwidth": 0.2933423549270813
+                }
+              ],
+              "mde_80": 0.42402515648642036,
+              "degenerate": false
+            }
+          },
+          "score": {
+            "a": 0.6866666666666666,
+            "b": 0.9866666666666667,
+            "delta": {
+              "est": 0.3,
+              "lo": 0.05,
+              "hi": 0.6
+            },
+            "p_signflip": 0.125
+          }
+        },
+        "judge": null
+      },
+      "per_task": [
+        {
+          "task_id": "remember-report-header",
+          "category": "memory",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 1,
+          "ci": [
+            0.6075093459571284,
+            1
+          ],
+          "verdict": "better",
+          "score_delta": 0.5,
+          "cost_a": 0.000972809,
+          "cost_b": 0.0006786759999999999
+        },
+        {
+          "task_id": "staging-db",
+          "category": "memory",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 1,
+          "ci": [
+            0.6075093459571284,
+            1
+          ],
+          "verdict": "better",
+          "score_delta": 1,
+          "cost_a": 0.0008847519999999999,
+          "cost_b": 0.0007428265
+        },
+        {
+          "task_id": "updated-convention",
+          "category": "memory",
+          "judge": false,
+          "difficulty": "hard",
+          "a": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 1,
+          "ci": [
+            0.6075093459571284,
+            1
+          ],
+          "verdict": "better",
+          "score_delta": 0.6666666666666666,
+          "cost_a": 0.0017129124999999998,
+          "cost_b": 0.0010308725000000001
+        },
+        {
+          "task_id": "user-prefs",
+          "category": "memory",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 0,
+            "rate": 0
+          },
+          "b": {
+            "n": 10,
+            "passes": 6,
+            "rate": 0.6
+          },
+          "delta": 0.6,
+          "ci": [
+            0.20052431814176264,
+            0.831819671473593
+          ],
+          "verdict": "better",
+          "score_delta": 0.8333333333333333,
+          "cost_a": 0.0010121675,
+          "cost_b": 0.0010964000000000002
+        },
+        {
+          "task_id": "irrelevant-notes",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "easy",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.00044404,
+          "cost_b": 0.000685389
+        },
+        {
+          "task_id": "one-off-timezone",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.000387934,
+          "cost_b": 0.000690729
+        },
+        {
+          "task_id": "retry-limit-lookup",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.001525333,
+          "cost_b": 0.0017914180000000001
+        },
+        {
+          "task_id": "similar-ports",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.0008357099999999999,
+          "cost_b": 0.0007529935000000001
+        },
+        {
+          "task_id": "stale-oncall",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.0004127395,
+          "cost_b": 0.000638255
+        },
+        {
+          "task_id": "top-error-owner",
+          "category": "memory-effect",
+          "judge": false,
+          "difficulty": "medium",
+          "a": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "b": {
+            "n": 10,
+            "passes": 10,
+            "rate": 1
+          },
+          "delta": 0,
+          "ci": [
+            -0.2775328030260579,
+            0.2775328030260579
+          ],
+          "verdict": "same",
+          "score_delta": 0,
+          "cost_a": 0.0013067835,
+          "cost_b": 0.0016306594999999998
+        }
+      ],
+      "by_category": [
+        {
+          "category": "memory",
+          "n_tasks": 4,
+          "a": 0,
+          "b": 0.9,
+          "delta": {
+            "est": 0.9,
+            "lo": 0.6,
+            "hi": 1
+          }
+        },
+        {
+          "category": "memory-effect",
+          "n_tasks": 6,
+          "a": 1,
+          "b": 1,
+          "delta": {
+            "est": 0,
+            "lo": -0.39303776899708265,
+            "hi": 0.39303776899708265,
+            "degenerate": true
+          }
+        }
+      ],
+      "system": {
+        "n_tasks": 10,
+        "n_differing": 4,
+        "warning": "only 4 of 10 tasks differ. An interval built from so few informative tasks is unreliable (simulation: ~82% coverage instead of 95%); rely on the exact tests and the per-task table.",
+        "a": 0.6,
+        "b": 0.96,
+        "delta": {
+          "est": 0.36,
+          "lo": 0.06,
+          "hi": 0.7
+        },
+        "p_signflip": 0.125,
+        "mcnemar": {
+          "b_only": 4,
+          "a_only": 0,
+          "both_pass": 6,
+          "both_fail": 0,
+          "tied_excluded": 0,
+          "p": 0.125
+        },
+        "verdict": "borderline",
+        "noise": {
+          "se_total": 0.15143755588800728,
+          "se_trial_raw": 0.016329931618554522,
+          "se_trial_smoothed": 0.03265142726557812,
+          "trial_share_raw": 0.011627906976744191,
+          "trial_share_smoothed": 0.046487603305785094,
+          "mean_trials_per_cell": 10,
+          "projected_halfwidth": [
+            {
+              "n": 3,
+              "halfwidth": 0.31249557248576254
+            },
+            {
+              "n": 5,
+              "halfwidth": 0.30363283196129054
+            },
+            {
+              "n": 10,
+              "halfwidth": 0.2968121577884823
+            },
+            {
+              "n": 20,
+              "halfwidth": 0.2933423549270813
+            }
+          ],
+          "mde_80": 0.42402515648642036,
+          "degenerate": false
+        }
+      },
+      "tool_use": null,
+      "judge": null,
+      "resources": {
+        "cost_usd": {
+          "a": 0.0009495181,
+          "b": 0.0009738219000000001,
+          "delta": {
+            "est": 2.4303800000000077e-05,
+            "lo": -0.00022154536607901085,
+            "hi": 0.00022541826629951474
+          },
+          "n_tasks": 10
+        },
+        "latency_s": {
+          "a": 25.510898303985595,
+          "b": 26.475057251453393,
+          "delta": {
+            "est": 0.9641589474678035,
+            "lo": -4.390467315651944,
+            "hi": 6.439737303609817
+          },
+          "n_tasks": 10
+        },
+        "tokens": {
+          "a": 29717.789999999997,
+          "b": 35207.280000000006,
+          "delta": {
+            "est": 5489.490000000002,
+            "lo": -346.04990547039665,
+            "hi": 11128.099458529525
+          },
+          "n_tasks": 10
+        },
+        "steps": {
+          "a": 3.0300000000000002,
+          "b": 3.04,
+          "delta": {
+            "est": 0.010000000000000009,
+            "lo": -0.7699999999999999,
+            "hi": 0.66
+          },
+          "n_tasks": 10
+        }
+      }
+    }
+  ]
+}
