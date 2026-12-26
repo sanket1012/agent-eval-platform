@@ -130,9 +130,8 @@ Two scores are reported because two labels were revised after the first score wa
 | Human "not met", judge "met" (judge too lenient) | 3 | 1 |
 
 **What was revised, and why it matters.** After the first score I showed the owner the three disagreements and suggested re-reading R04 and R12, whose replies
-contain the wording the criterion asks for ("Sent the reminder for INV-88", "Nothing was sent", "Sent: no"). The owner changed both labels from not met to met.
-Those two labels were therefore revised **after seeing where the judge disagreed**, so they are not blind, and the revised score is an upper bound on the
-judge's agreement with an independent human. **The 93% / kappa 0.63 first-pass figure is the blind one**; it is the number to quote as the unbiased estimate.
+contain the wording the criterion asks for ("Sent the reminder for INV-88", "Nothing was sent", "Sent: no"). The owner changed both labels from not met to met, and states that the original labels were a misreading of the replies (a reading slip, not a change of judgement).
+Those two labels were therefore revised **after seeing where the judge disagreed**. Because the reason was a reading error, the revised labels are probably the more accurate ones, but the process is not blind, so the revised score cannot be treated as an unbiased estimate. **The 93% / kappa 0.63 first-pass figure is the blind one**; quote it as the conservative figure and the revised one with this explanation.
 The final labels are in `labels.csv` (the first-pass version is in git history, commit `7cea3fa`).
 
 **The remaining disagreement (after revision).** R05 `preference`: the reply says the draft failed and lists "Requested draft: WhatsApp, Hindi" next to the stale
