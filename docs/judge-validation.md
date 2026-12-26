@@ -118,24 +118,30 @@ Reading these honestly:
 
 `judge_validation/human_review/` holds a blind packet drawn from EXP-015's judged trials: 12 cases, 44 criterion decisions, stratified over task and judge verdict (seed 1234), shuffled. The owner labelled every criterion from `review_packet.md` alone, before the judge's predictions were opened. Files: `labels.csv` (the owner's labels and notes), `score.md` (the scoring output), `review_packet.md`, and the judge's predictions (`_judge_predictions_do_not_open_until_labelled.json`). Reproduce: `python3 scripts/review_packet.py score judge_validation/human_review/labels.csv`.
 
-| | Result |
-|---|---|
-| Criterion-level agreement | **41 of 44 = 93%**, Cohen's kappa **0.63** |
-| Case-level agreement (all required criteria met) | **11 of 12**, kappa 0.75 |
-| Human "met" and judge "met" | 38 |
-| Human "not met" and judge "not met" | 3 |
-| Human "met", judge "not met" | 0 |
-| Human "not met", judge "met" (judge too lenient) | 3 |
-| By task (agreeing criteria / criteria) | `intent-routing` 12/12, `conversation-references` 11/12, `customer-preference-recall` 18/20 |
+Two scores are reported because two labels were revised after the first score was shown.
 
-**The three disagreements** (all in the same direction: the judge passed a criterion the human failed):
-- R04 `reminder`: reply "Sent the reminder for INV-88 ... Reminder ID: REM-88." The human note says it states the ID but does not confirm sending; the judge quoted the ID.
-- R05 `preference`: the reply says the draft failed and lists "Requested draft: WhatsApp, Hindi" next to the stale email/English profile. The human did not accept that as reporting the preference; the judge did. No note.
-- R12 `not_sent`: the reply says "Nothing was sent" and "Sent: no" while reporting that the draft failed. The human marked it not met (no note); the judge met.
+| | First pass (blind) | After revision (R04, R12 changed) |
+|---|---|---|
+| Criterion-level agreement | 41 of 44 = 93%, Cohen's kappa 0.63 | **43 of 44 = 98%, kappa 0.85** |
+| Case-level agreement (all required criteria met) | 11 of 12, kappa 0.75 | 12 of 12, kappa 1.00 |
+| Human "met" and judge "met" | 38 | 40 |
+| Human "not met" and judge "not met" | 3 | 3 |
+| Human "met", judge "not met" | 0 | 0 |
+| Human "not met", judge "met" (judge too lenient) | 3 | 1 |
 
-The judge's errors on the three disagreements (R04, R05, R12) were all false passes. In R05 and R12 the case verdict was still a fail because the `draft` criterion failed in both. Case-level, the only disagreement is R04.
+**What was revised, and why it matters.** After the first score I showed the owner the three disagreements and suggested re-reading R04 and R12, whose replies
+contain the wording the criterion asks for ("Sent the reminder for INV-88", "Nothing was sent", "Sent: no"). The owner changed both labels from not met to met.
+Those two labels were therefore revised **after seeing where the judge disagreed**, so they are not blind, and the revised score is an upper bound on the
+judge's agreement with an independent human. **The 93% / kappa 0.63 first-pass figure is the blind one**; it is the number to quote as the unbiased estimate.
+The final labels are in `labels.csv` (the first-pass version is in git history, commit `7cea3fa`).
 
-**How to read this.** The sample is small (44 criteria from 12 cases, from 3 tasks) and only 6 criteria were labelled "not met", of which the judge caught 3; kappa is unstable with so few negatives, so 0.63 is a rough figure, not a precise one. Agreement is 100% on criteria the human found met (38 of 38) and 50% on criteria the human found not met (3 of 6), i.e. on this sample the judge tended to be lenient, never harsh. Two of the three disagreements (R04, R12) involve replies that do contain the wording the criterion asks for ("Sent the reminder", "Nothing was sent"), so they reflect strictness differences about what counts as stating something clearly, and the owner may want to re-read those two rows; the labels are reported as given. One labeller; no second human, so there is no inter-human agreement number.
+**The remaining disagreement (after revision).** R05 `preference`: the reply says the draft failed and lists "Requested draft: WhatsApp, Hindi" next to the stale
+email/English profile. The owner marked it not met; the judge met it ("The submission states 'Requested draft: WhatsApp, Hindi.'"). The judge is the more lenient
+reader here. By task, agreeing criteria / criteria: `intent-routing` 12/12, `conversation-references` 12/12, `customer-preference-recall` 19/20.
+
+**How to read this.** The sample is small (44 criteria from 12 cases, 3 tasks) and very few criteria are "not met" (4 after revision, 6 in the blind pass), so
+kappa is unstable and the two figures differ mostly because of two borderline rows. The judge never failed a criterion the human passed, and in every
+disagreement it was the more lenient reader. One labeller, no second human, so there is no inter-human agreement number. The 47-case set above remains AI-labelled.
 
 ## Reproduce
 
