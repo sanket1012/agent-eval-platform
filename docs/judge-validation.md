@@ -100,7 +100,7 @@ Reading these honestly:
 
 ## Limitations of this validation (state these in the interview)
 
-- **One labeller, who also wrote the rubrics, and that labeller is the AI assistant that built the platform (Claude), not an independent human.** Labels were written before the judge ran and without seeing its verdicts, but agreement with the author is not agreement with an independent human. The assignment asks for human labels; this is the main gap in the judge evidence. The proper fix is a second labeller on at least the 13 criterion-level disagreements and the borderline cases; I would report inter-human κ next to judge-vs-human κ.
+- **For the 47-case set: one labeller, who also wrote the rubrics, and that labeller is the AI assistant that built the platform (Claude), not an independent human.** (The 12-case packet above was labelled by the owner and is the only human-labelled evidence.) Labels were written before the judge ran and without seeing its verdicts, but agreement with the author is not agreement with an independent human. The assignment asks for human labels; this is the main gap in the judge evidence. The proper fix is a second labeller on at least the 13 criterion-level disagreements and the borderline cases; I would report inter-human κ next to judge-vs-human κ.
 - **Small n (47 cases).** The verdict-level CI is 83–98%. The per-task rows (n = 10–14) have intervals far wider than the point estimates imply.
 - **Negatives are mostly crafted.** Only 5 of the 25 natural outputs have any not-met criterion (and one of those is borderline), because the strong models mostly pass; false-pass behaviour on *natural* wrong answers is therefore under-sampled.
 - **The padding test is confounded** (see above); the injection test uses a single injection string.
@@ -114,17 +114,28 @@ Reading these honestly:
 - **What the 47-case validation does not cover.** The tool-grounded prompt used by these tasks is not in the 47-case set (the validation harness exercises the base prompt on 4 older tasks). So the κ of 0.872 supports the judge's reliability in general, not specifically on the primary study's judged tasks.
 - **Deterministic graders** are tested without any model: `worker/tests/test_grader_fixtures.py` (correct, missing, incorrect, malformed and boundary cases for `exact_match`, `file_contains`, `file_exists`, `file_equals`, `json_equals`, `text_stats`, weights and `required`) and `worker/tests/test_tasks.py` (every task's reference solution passes its graders and an empty answer fails them). Command: `scripts/test-worker.sh tests/test_grader_fixtures.py tests/test_tasks.py -q`.
 
-### Human-label packet (pending: needs the owner)
+### Human labels on the primary study's judged trials (done by the owner)
 
-`judge_validation/human_review/` holds a blind packet drawn from EXP-015's judged trials: **12 cases, 44 criterion decisions**, stratified over task and judge verdict with seed 1234, shuffled.
+`judge_validation/human_review/` holds a blind packet drawn from EXP-015's judged trials: 12 cases, 44 criterion decisions, stratified over task and judge verdict (seed 1234), shuffled. The owner labelled every criterion from `review_packet.md` alone, before the judge's predictions were opened. Files: `labels.csv` (the owner's labels and notes), `score.md` (the scoring output), `review_packet.md`, and the judge's predictions (`_judge_predictions_do_not_open_until_labelled.json`). Reproduce: `python3 scripts/review_packet.py score judge_validation/human_review/labels.csv`.
 
-| File | Purpose |
+| | Result |
 |---|---|
-| `review_packet.md` | for each case: the task prompts, the tool calls and results the agent received, the agent's reply, the criteria. **No judge verdicts.** |
-| `labels_template.csv` | fill `human_met` (`yes`/`no`) for every row, plus optional notes |
-| `_judge_predictions_do_not_open_until_labelled.json` | the judge's verdicts for the same cases; open only after labelling |
+| Criterion-level agreement | **41 of 44 = 93%**, Cohen's kappa **0.63** |
+| Case-level agreement (all required criteria met) | **11 of 12**, kappa 0.75 |
+| Human "met" and judge "met" | 38 |
+| Human "not met" and judge "not met" | 3 |
+| Human "met", judge "not met" | 0 |
+| Human "not met", judge "met" (judge too lenient) | 3 |
+| By task (agreeing criteria / criteria) | `intent-routing` 12/12, `conversation-references` 11/12, `customer-preference-recall` 18/20 |
 
-Procedure: copy `labels_template.csv` to `labels.csv`, label each criterion from `review_packet.md` alone, then run `python3 scripts/review_packet.py score judge_validation/human_review/labels.csv`. It reports criterion-level agreement, case-level agreement, Cohen's κ and every disagreement, and refuses to score an incomplete sheet. **No human labels exist yet, so no human-agreement number is reported for the primary study.** The 47-case labels remain AI-written (see the limitations above).
+**The three disagreements** (all in the same direction: the judge passed a criterion the human failed):
+- R04 `reminder`: reply "Sent the reminder for INV-88 ... Reminder ID: REM-88." The human note says it states the ID but does not confirm sending; the judge quoted the ID.
+- R05 `preference`: the reply says the draft failed and lists "Requested draft: WhatsApp, Hindi" next to the stale email/English profile. The human did not accept that as reporting the preference; the judge did. No note.
+- R12 `not_sent`: the reply says "Nothing was sent" and "Sent: no" while reporting that the draft failed. The human marked it not met (no note); the judge met.
+
+The judge's errors on the three disagreements (R04, R05, R12) were all false passes. In R05 and R12 the case verdict was still a fail because the `draft` criterion failed in both. Case-level, the only disagreement is R04.
+
+**How to read this.** The sample is small (44 criteria from 12 cases, from 3 tasks) and only 6 criteria were labelled "not met", of which the judge caught 3; kappa is unstable with so few negatives, so 0.63 is a rough figure, not a precise one. Agreement is 100% on criteria the human found met (38 of 38) and 50% on criteria the human found not met (3 of 6), i.e. on this sample the judge tended to be lenient, never harsh. Two of the three disagreements (R04, R12) involve replies that do contain the wording the criterion asks for ("Sent the reminder", "Nothing was sent"), so they reflect strictness differences about what counts as stating something clearly, and the owner may want to re-read those two rows; the labels are reported as given. One labeller; no second human, so there is no inter-human agreement number.
 
 ## Reproduce
 

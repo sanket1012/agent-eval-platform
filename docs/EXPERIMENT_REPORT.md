@@ -225,7 +225,7 @@ labelled as such: a *passing pair on the same task*, Hermes #3 `40a6c05c-2954-4f
 - **Not supported:** that Hermes (or minimal) is better; that the harnesses are equivalent; anything about harder tasks, longer horizons, other models, or
   memory and skills (both off here).
 - **Limits specific to this study:** 10 tasks and one informative task; judged tasks are 3 of 10 and the judge is validated on a separate 47-case set
-  with AI-written labels (`docs/judge-validation.md`); all tools are mock fixtures; temperature 0 does not make trials deterministic (the 10 trials per cell
+  with AI-written labels, plus a blind human check of 12 judged EXP-015 trials by the owner (41 of 44 criteria agree, 93%, kappa 0.63; all three disagreements are judge false passes; see `docs/judge-validation.md`); all tools are mock fixtures; temperature 0 does not make trials deterministic (the 10 trials per cell
   do differ); every infrastructure failure was a judge-format failure and is retried, so an agent-side provider failure rate is not estimated here;
   provenance for judge prompt and price catalogue is in the manifest rather than in each trial row.
 

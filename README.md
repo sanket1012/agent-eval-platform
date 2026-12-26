@@ -211,7 +211,7 @@ cd ui && npx vitest run && npm run build
 
 ```bash
 python3 scripts/make_results.py EXP-015 minimal-haiku-base results/EXP-015      # manifest, summary, per-trial CSV, per-task CSV
-python3 scripts/review_packet.py make EXP-015                                   # blind human-label packet for the judge
+python3 scripts/review_packet.py make EXP-015                                   # blind human-label packet for the judge (already labelled; see judge_validation/human_review/)
 python3 scripts/review_packet.py score judge_validation/human_review/labels.csv  # agreement after the labels are filled in
 ```
 
@@ -224,7 +224,7 @@ ui/             Vue 3 + TypeScript: dashboard, comparison, trajectory inspector 
 tasks/          the 50 tasks (YAML)          config/    models.yaml (catalog), configs.yaml (starter configs)
 skills/         skill library used by the skill tasks (mounted root-only, see DESIGN §4)
 db/migrations/  schema + sample results (gz)         scripts/   test runners, export-results.sh, failure analysis, pilot/N analysis
-judge_validation/  labelled cases and results for the LLM judge; human_review/ = the blind packet awaiting independent labels
+judge_validation/  labelled cases and results for the LLM judge; human_review/ = blind packet drawn from EXP-015 with the owner's labels and score
 results/        exported evidence of the primary study (manifest, summary, per-trial CSV, traces); scripts/make_results.py regenerates it
 docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
 ```
