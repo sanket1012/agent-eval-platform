@@ -68,15 +68,15 @@ ol.steps li{margin:6px 0}a{color:var(--pri)}
   DB --&gt; API2[API analysis&lt;br/&gt;stats]
   API2 --&gt; UI[Vue UI]</pre></div>
 <h3>Where to look in the repo</h3>
-<div class="tw"><table><thead><tr><th>Folder</th><th>What lives there</th></tr></thead><tbody><tr><td><code>api/</code></td><td>NestJS control plane: validates specs, stores versions, expands experiments, computes statistics, serves the UI's data.</td></tr><tr><td><code>worker/evalworker/</code></td><td>Python worker: queue loop, sandbox, harness adapters, graders, judge, trace normalisation.</td></tr><tr><td><code>ui/</code></td><td>Vue 3 + TypeScript front end (nginx serves it and proxies <code>/api</code>).</td></tr><tr><td><code>tasks/</code></td><td>31 task YAML files (code, exact-match, llm-judge, memory, skill, state-check, tool-use).</td></tr><tr><td><code>config/</code></td><td><code>models.yaml</code> (model catalog and prices) and <code>configs.yaml</code> (starter configs).</td></tr><tr><td><code>skills/</code></td><td>Skill library used by the 'skills on' configs (kept root-only inside the worker).</td></tr><tr><td><code>db/migrations/</code></td><td>The schema. Applied by Postgres on first boot.</td></tr><tr><td><code>docs/</code></td><td>Design doc, judge validation, stats validation, experiment write-ups.</td></tr></tbody></table></div></section><section class="pg" id="goals" data-i="1"><div class="eyebrow">Start here · page 2 of 22</div><h1>1 · Goals and non-goals</h1><p class="lead">What it must do, and what it deliberately does not</p><div class="what"><div class="what-t">What's happening</div>
+<div class="tw"><table><thead><tr><th>Folder</th><th>What lives there</th></tr></thead><tbody><tr><td><code>api/</code></td><td>NestJS control plane: validates specs, stores versions, expands experiments, computes statistics, serves the UI's data.</td></tr><tr><td><code>worker/evalworker/</code></td><td>Python worker: queue loop, sandbox, harness adapters, graders, judge, trace normalisation.</td></tr><tr><td><code>ui/</code></td><td>Vue 3 + TypeScript front end (nginx serves it and proxies <code>/api</code>).</td></tr><tr><td><code>tasks/</code></td><td>50 task YAML files (code, exact-match, llm-judge, memory, skill, state-check, tool-use, and the ten business-workflow tasks of the primary study).</td></tr><tr><td><code>config/</code></td><td><code>models.yaml</code> (model catalog and prices) and <code>configs.yaml</code> (starter configs).</td></tr><tr><td><code>skills/</code></td><td>Skill library used by the 'skills on' configs (kept root-only inside the worker).</td></tr><tr><td><code>db/migrations/</code></td><td>The schema, plus the recorded experiments (<code>003_sample_results.sql.gz</code>). Applied by Postgres on first boot.</td></tr><tr><td><code>docs/</code></td><td>Design doc, judge validation, stats validation, experiment write-ups.</td></tr></tbody></table></div></section><section class="pg" id="goals" data-i="1"><div class="eyebrow">Start here · page 2 of 22</div><h1>1 · Goals and non-goals</h1><p class="lead">What it must do, and what it deliberately does not</p><div class="what"><div class="what-t">What's happening</div>
 <p>The brief asks for a platform that can compare <i>any harness</i> with <i>any model</i> fairly. The key word is <b>fairly</b>: agents are random, so a single run proves nothing. Most design choices below exist to keep the comparison honest.</p>
-</div><div class="tw"><table><thead><tr><th>Requirement (from the brief)</th><th>How it is met</th><th>Where</th></tr></thead><tbody><tr><td>Hermes + one more harness</td><td>Hermes Agent and a small own loop called <b>Minimal</b>, behind one adapter interface.</td><td><a href='#harnesses'>Harness adapters</a></td></tr><tr><td>≥2 models, different providers or open-weight</td><td>Haiku 5.5, GPT-4o-mini, gpt-oss-120b (open-weight) via OpenRouter, plus Groq/Gemini endpoints.</td><td><a href='#models'>Models and cost</a></td></tr><tr><td>Adapters, not core changes</td><td>Harness = a Python class; model = a YAML entry.</td><td><a href='#harnesses'>Harness adapters</a></td></tr><tr><td>Deterministic + LLM-judge graders, judge trusted with evidence</td><td>9 grader types; judge validated on 47 labelled cases (κ=0.87, 94% agreement, precision/recall reported).</td><td><a href='#graders'>Graders</a>, <a href='#judge'>Judge</a></td></tr><tr><td>Versioned configs</td><td>Content-hashed immutable versions for both configs and tasks.</td><td><a href='#versioning'>Versioning</a></td></tr><tr><td>N trials, isolation, timeouts, retries, partial failure</td><td>Postgres queue with leases and backoff; per-trial subprocess under an unprivileged uid; infra vs agent failure split.</td><td><a href='#queue'>Queue</a>, <a href='#isolation'>Isolation</a>, <a href='#failures'>Failures</a></td></tr><tr><td>CIs and paired test, per-task deltas, noise explicit</td><td>Cluster bootstrap CI, sign-flip and McNemar tests, noise report.</td><td><a href='#stats'>Statistics</a></td></tr><tr><td>Cost / latency / tokens beside quality</td><td>Recorded per trial; compared with the same paired machinery.</td><td><a href='#models'>Models and cost</a></td></tr><tr><td>Run inspection</td><td>Normalised, harness-independent trace per trial.</td><td><a href='#trace'>Trace</a></td></tr><tr><td>Failure analysis (stretch)</td><td>Rule-based classifier plus a contamination check.</td><td><a href='#diagnosis'>Diagnosis</a></td></tr><tr><td>≥20 tasks, JSON/CSV export, docker compose up</td><td>31 tasks; export endpoint; four containers.</td><td><a href='#containers'>Containers</a></td></tr></tbody></table></div>
+</div><div class="tw"><table><thead><tr><th>Requirement (from the brief)</th><th>How it is met</th><th>Where</th></tr></thead><tbody><tr><td>Hermes + one more harness</td><td>Hermes Agent and a small own loop called <b>Minimal</b>, behind one adapter interface.</td><td><a href='#harnesses'>Harness adapters</a></td></tr><tr><td>≥2 models, different providers or open-weight</td><td>Haiku 5.5, GPT-4o-mini, gpt-oss-120b (open-weight) via OpenRouter, plus Groq/Gemini endpoints.</td><td><a href='#models'>Models and cost</a></td></tr><tr><td>Adapters, not core changes</td><td>Harness = a Python class; model = a YAML entry.</td><td><a href='#harnesses'>Harness adapters</a></td></tr><tr><td>Deterministic + LLM-judge graders, judge trusted with evidence</td><td>9 grader types; judge validated on 47 labelled cases (κ=0.87, 94% agreement, precision/recall reported).</td><td><a href='#graders'>Graders</a>, <a href='#judge'>Judge</a></td></tr><tr><td>Versioned configs</td><td>Content-hashed immutable versions for both configs and tasks.</td><td><a href='#versioning'>Versioning</a></td></tr><tr><td>N trials, isolation, timeouts, retries, partial failure</td><td>Postgres queue with leases and backoff; per-trial subprocess under an unprivileged uid; infra vs agent failure split.</td><td><a href='#queue'>Queue</a>, <a href='#isolation'>Isolation</a>, <a href='#failures'>Failures</a></td></tr><tr><td>CIs and paired test, per-task deltas, noise explicit</td><td>Cluster bootstrap CI, sign-flip and McNemar tests, noise report.</td><td><a href='#stats'>Statistics</a></td></tr><tr><td>Cost / latency / tokens beside quality</td><td>Recorded per trial; compared with the same paired machinery.</td><td><a href='#models'>Models and cost</a></td></tr><tr><td>Run inspection</td><td>Normalised, harness-independent trace per trial.</td><td><a href='#trace'>Trace</a></td></tr><tr><td>Failure analysis (stretch)</td><td>Rule-based classifier plus a contamination check.</td><td><a href='#diagnosis'>Diagnosis</a></td></tr><tr><td>≥20 tasks, JSON/CSV export, docker compose up</td><td>50 tasks; export endpoint; four containers.</td><td><a href='#containers'>Containers</a></td></tr></tbody></table></div>
 <h3>Non-goals (on purpose)</h3>
 <ul>
 <li>No distributed cluster: one Postgres, N worker threads. The queue is a table, not Kafka or Redis.</li>
 <li>No ORM and no auth: this is a single-user evaluation tool, not a SaaS.</li>
 <li>No RAG, no MCP servers, no external tool APIs: mock tools are plain in-process functions.</li>
-<li>No claim that results transfer outside the 30 tasks. Known limits are listed on the last page.</li>
+<li>No claim that results transfer outside this task set (50 tasks; the primary study used ten of them). Known limits are listed on the last page.</li>
 </ul></section><section class="pg" id="containers" data-i="2"><div class="eyebrow">Architecture · page 3 of 22</div><h1>2 · Containers and how they talk</h1><p class="lead">Four containers started by one command</p><div class="what"><div class="what-t">What's happening</div>
 <p><code>docker compose up --build</code> starts four containers. The UI talks only to the API; the API and the workers never talk to each other directly. They share one thing: the <b>Postgres database</b>. The API writes "please run these trials" into it; workers read it, do the work, and write results back.</p>
 </div><div class="mm"><pre class="mermaid">flowchart TB
@@ -84,7 +84,7 @@ ol.steps li{margin:6px 0}a{color:var(--pri)}
   UI --&gt;|/api proxy| API[api: NestJS :3000]
   API --&gt; PG[(postgres 16)]
   W[worker: Python x4 threads] --&gt; PG
-  W --&gt;|HTTPS| OR[OpenRouter / Groq / Gemini]</pre></div><div class="tw"><table><thead><tr><th>Container</th><th>Job</th><th>Notable settings</th></tr></thead><tbody><tr><td><b>postgres</b></td><td>The only shared state: specs, queue, results, traces.</td><td>Schema loaded from <code>db/migrations</code> on first boot; published on 127.0.0.1:55432 for dev.</td></tr><tr><td><b>api</b></td><td>Validates and stores tasks/configs, creates experiments, runs the statistics, serves JSON.</td><td><code>SEED_ON_START=1</code> loads the 30 tasks and starter configs. Mounts <code>/tasks</code> (the worker does not).</td></tr><tr><td><b>worker</b></td><td>Claims trials, runs agents in a sandbox, grades them.</td><td><code>WORKER_CONCURRENCY</code> (default 4). Holds the API keys. Skill library mounted at root-only <code>/opt/private/skills</code>.</td></tr><tr><td><b>ui</b></td><td>Vue app served by nginx.</td><td>Proxies <code>/api</code> to the API.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">docker-compose.yml</span><span class="rng">lines 20–36</span></div><div class="snip-b"><pre class="ln">20
+  W --&gt;|HTTPS| OR[OpenRouter / Groq / Gemini]</pre></div><div class="tw"><table><thead><tr><th>Container</th><th>Job</th><th>Notable settings</th></tr></thead><tbody><tr><td><b>postgres</b></td><td>The only shared state: specs, queue, results, traces.</td><td>Schema, plus the 23 recorded experiments with their traces, loaded from <code>db/migrations</code> on first boot; published on 127.0.0.1:55432 for dev.</td></tr><tr><td><b>api</b></td><td>Validates and stores tasks/configs, creates experiments, runs the statistics, serves JSON.</td><td><code>SEED_ON_START=1</code> loads the 50 tasks and starter configs. Mounts <code>/tasks</code> (the worker does not).</td></tr><tr><td><b>worker</b></td><td>Claims trials, runs agents in a sandbox, grades them.</td><td><code>WORKER_CONCURRENCY</code> (default 4). Holds the API keys. Skill library mounted at root-only <code>/opt/private/skills</code>.</td></tr><tr><td><b>ui</b></td><td>Vue app served by nginx.</td><td>Proxies <code>/api</code> to the API.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">docker-compose.yml</span><span class="rng">lines 20–36</span></div><div class="snip-b"><pre class="ln">20
 21
 22
 23
@@ -505,7 +505,7 @@ export const specHash = (v: unknown): string =&gt; createHash(&#x27;sha256&#x27;
   TR --&gt; HA[&quot;8 harness.run_phase: the agent works&quot;]
   HA --&gt;|&quot;out/result.json&quot;| G[&quot;9 grade in the worker: hidden tests run on a COPY&quot;]
   classDef agent fill:#fff1e6,stroke:#f79009
-  class TR,HA agent</pre></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/executor.py</span><span class="rng">lines 45–93</span></div><div class="snip-b"><pre class="ln">45
+  class TR,HA agent</pre></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/executor.py</span><span class="rng">lines 45–96</span></div><div class="snip-b"><pre class="ln">45
 46
 47
 48
@@ -553,7 +553,10 @@ export const specHash = (v: unknown): string =&gt; createHash(&#x27;sha256&#x27;
 90
 91
 92
-93</pre><pre class="cd"><code class="language-python">def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: ModelCatalog, *,
+93
+94
+95
+96</pre><pre class="cd"><code class="language-python">def execute_trial(task_d: dict[str, Any], config_d: dict[str, Any], catalog: ModelCatalog, *,
                   skill_library: Path = SKILL_LIBRARY, keep_dirs: bool = False,
                   extra_env: dict[str, str] | None = None, uid: int | None = None) -&gt; Outcome:
     try:
@@ -597,28 +600,14 @@ export const specHash = (v: unknown): string =&gt; createHash(&#x27;sha256&#x27;
             if res.get(&quot;infra&quot;):
                 return Outcome(&quot;retry&quot; if res.get(&quot;retryable&quot;) else &quot;error&quot;, error_class=res.get(&quot;kind&quot;, &quot;infra&quot;), error_message=res[&quot;error&quot;],
                                retry_after_s=res.get(&quot;retry_after_s&quot;))
+            if res.get(&quot;config&quot;):
+                return Outcome(&quot;error&quot;, error_class=&quot;config&quot;, error_message=res[&quot;error&quot;])
             return Outcome(&quot;retry&quot;, error_class=&quot;runner_exception&quot;, error_message=res[&quot;error&quot;] + &quot;\n&quot; + res.get(&quot;traceback&quot;, &quot;&quot;))
 
         outcome = &quot;agent_error&quot; if res[&quot;exit_reason&quot;] == &quot;agent_error&quot; else res[&quot;exit_reason&quot;]
         return _grade(task, dirs.workspace, uid=uid, final=res[&quot;final_response&quot;], events=res[&quot;events&quot;], messages=res[&quot;messages&quot;],
-                      usage=res[&quot;usage&quot;], outcome=outcome, secrets=[model.api_key], meta={**res[&quot;meta&quot;], &quot;skills&quot;: skills_meta}, error=res.get(&quot;error&quot;), catalog=catalog)</code></pre></div><div class="notice"><b>What to notice.</b> Read top to bottom: (1) validate everything and turn problems into a <b>config</b> error; (2) build the sandbox; (3) run the subprocess with <code>timeout_s + 30</code>; (4) the three outcomes: timeout = scored as an agent failure, no result file = retry as <code>runner_crash</code>, result with <code>infra</code> flag = retry or error; otherwise grade.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/sandbox.py</span><span class="rng">lines 178–208</span></div><div class="snip-b"><pre class="ln">178
-179
-180
-181
-182
-183
-184
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194
-195
+                      usage=res[&quot;usage&quot;], outcome=outcome, secrets=[model.api_key], meta={**res[&quot;meta&quot;], &quot;skills&quot;: skills_meta}, error=res.get(&quot;error&quot;), catalog=catalog,
+                      mock_state=res.get(&quot;mock_state&quot;))</code></pre></div><div class="notice"><b>What to notice.</b> Read top to bottom: (1) validate everything and turn problems into a config error; (2) build the sandbox; (3) run the subprocess with <code>timeout_s + 30</code>; (4) the outcomes: timeout = scored as an agent failure, no result file = retry as <code>runner_crash</code>, result with an infra flag = retry or error; otherwise grade, passing along the final mock-tool state for state-check graders.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/sandbox.py</span><span class="rng">lines 195–225</span></div><div class="snip-b"><pre class="ln">195
 196
 197
 198
@@ -631,7 +620,24 @@ export const specHash = (v: unknown): string =&gt; createHash(&#x27;sha256&#x27;
 205
 206
 207
-208</pre><pre class="cd"><code class="language-python">def scrubbed_env(dirs: TrialDirs, extra: dict[str, str] | None = None) -&gt; dict[str, str]:
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225</pre><pre class="cd"><code class="language-python">def scrubbed_env(dirs: TrialDirs, extra: dict[str, str] | None = None) -&gt; dict[str, str]:
     env = {k: os.environ[k] for k in _ENV_ALLOWLIST if k in os.environ}
     env.update({
         &quot;HOME&quot;: str(dirs.home),
@@ -661,7 +667,7 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
         except ProcessLookupError:
             pass
         out, err = proc.communicate()
-        return None, out or &quot;&quot;, err or &quot;&quot;, True</code></pre></div><div class="notice"><b>What to notice.</b> The environment passed to the agent is an <b>allow-list</b> (PATH, LANG, LC_ALL, TZ) plus a few trial paths. No API keys. <code>start_new_session=True</code> gives the agent its own process group, and on timeout <code>killpg(SIGKILL)</code> kills the agent <i>and everything it spawned</i>, so nothing leaks into the next trial.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/trial_runner.py</span><span class="rng">lines 24–62</span></div><div class="snip-b"><pre class="ln">24
+        return None, out or &quot;&quot;, err or &quot;&quot;, True</code></pre></div><div class="notice"><b>What to notice.</b> The environment passed to the agent is an <b>allow-list</b> (PATH, LANG, LC_ALL, TZ) plus a few trial paths. No API keys. <code>start_new_session=True</code> gives the agent its own process group, and on timeout <code>killpg(SIGKILL)</code> kills the agent <i>and everything it spawned</i>, so nothing leaks into the next trial.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/trial_runner.py</span><span class="rng">lines 24–72</span></div><div class="snip-b"><pre class="ln">24
 25
 26
 27
@@ -699,7 +705,17 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
 59
 60
 61
-62</pre><pre class="cd"><code class="language-python">def run(req: dict) -&gt; dict:
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72</pre><pre class="cd"><code class="language-python">def run(req: dict) -&gt; dict:
     task, config = TaskSpec.from_dict(req[&quot;task&quot;]), ConfigSpec.from_dict(req[&quot;config&quot;])
     root = Path(req[&quot;root&quot;])
     dirs = TrialDirs(root=root, workspace=root / &quot;workspace&quot;, home=root / &quot;home&quot;, out=root / &quot;out&quot;)
@@ -708,23 +724,31 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
     t_begin = time.time()
     deadline = t_begin + float(req[&quot;timeout_s&quot;])
     usage, events, raw_messages, meta = Usage(), [], [], {}
-    mock_names = frozenset(MockToolbox(task.tools).names)
+    box = MockToolbox(task.tools, task.initial_state)    # ONE toolbox per trial attempt: fresh state per trial and retry, kept across phases
+    mock_names = frozenset(box.names)
     final, exit_reason, error = &quot;&quot;, &quot;completed&quot;, None
+    shared = task.session == &quot;shared&quot;
+    history: list[dict] = []        # shared session only: every message of the phases so far, handed to the next phase
 
     for i, prompt in enumerate(task.phases):
         remaining = deadline - time.time()
         if remaining &lt;= 1:
             exit_reason = &quot;timeout&quot;
             break
-        if i &gt; 0 and not task.persist_workspace:
+        if i &gt; 0 and not task.persist_workspace and not shared:      # one conversation keeps its workspace; separate sessions start clean
             reset_workspace(dirs, task, req.get(&quot;uid&quot;))
+        if i &gt; 0:
+            scrub_home(dirs)      # the harness&#x27;s own session store is wiped; a shared session passes its history explicitly (below), so nothing else leaks
         # what the agent will see in memory at the start of this phase
         mem = dirs.memory_dir / &quot;MEMORY.md&quot;
         events.append({&quot;seq&quot;: len(events), &quot;phase&quot;: i, &quot;kind&quot;: &quot;phase_start&quot;, &quot;prompt&quot;: prompt})
         if config.get(&quot;memory&quot;) and mem.exists() and mem.read_text().strip():
             events.append({&quot;seq&quot;: len(events), &quot;phase&quot;: i, &quot;kind&quot;: &quot;memory_read&quot;, &quot;content&quot;: mem.read_text()})
         res = harness.run_phase(PhaseContext(task=task, config=config, model=model, dirs=dirs, prompt=prompt,
-                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining))
+                                             phase_index=i, max_steps=config.effective_max_steps(task), deadline_s=remaining, box=box,
+                                             history=list(history) if shared else []))
+        if shared:
+            history += res.messages
         events += normalize_messages(res.messages, phase=i, tool_kinds=harness.tool_kinds,
                                      timings=res.tool_timings, seq_start=len(events), mock_tools=mock_names)
         raw_messages.append({&quot;phase&quot;: i, &quot;messages&quot;: res.messages})
@@ -736,8 +760,10 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
 
     usage.latency_s = time.time() - t_begin
     usage.cost_usd = compute_cost(model, usage)
+    # The final state leaves this process only here, in result.json, written after the agent has stopped: the graders read it from the
+    # executor, never from anything the agent can touch.
     return {&quot;final_response&quot;: final, &quot;exit_reason&quot;: exit_reason, &quot;error&quot;: error, &quot;usage&quot;: usage.__dict__,
-            &quot;events&quot;: events, &quot;messages&quot;: raw_messages, &quot;meta&quot;: meta}</code></pre></div><div class="notice"><b>What to notice.</b> The runner loops over <b>phases</b> (multi-phase tasks test memory: phase 2 starts with a clean workspace, only memory carries over). Cost is computed here from tokens × catalog price, the same way for every harness.</div></div><div class="tw"><table><thead><tr><th>Threat</th><th>Defence</th></tr></thead><tbody><tr><td>Agent reads API keys</td><td>Key is sent via stdin to the runner (memory only); env is an allow-list; events are redacted before storage.</td></tr><tr><td>Agent reads hidden tests / expected answers</td><td>Worker container does not mount <code>/tasks</code>; hidden pytest files are injected into a <i>copy</i> of the workspace only after the agent finished.</td></tr><tr><td>Agent reads skills its config disabled</td><td>Skill library is under root-only <code>/opt/private/skills</code>; the worker <b>refuses to start</b> (<code>assert_library_hidden</code>) if an agent uid can see a skill.</td></tr><tr><td>One trial affects another</td><td>Fresh temp root per trial, one uid per slot, process-group kill on timeout.</td></tr><tr><td>Runaway agent</td><td>Wall-clock limit, <code>max_steps</code>, optional <code>max_total_tokens</code>.</td></tr></tbody></table></div><div class="co co-why"><b>Why a subprocess rather than a thread?</b> A thread shares memory and the filesystem identity with the worker (which holds keys). A subprocess under another uid cannot read the worker's memory or files, and can be killed cleanly.</div></section><section class="pg" id="harnesses" data-i="8"><div class="eyebrow">Core mechanics · page 9 of 22</div><h1>8 · Harness adapters (Hermes and Minimal)</h1><p class="lead">The same task through two different agent engines</p><div class="what"><div class="what-t">What's happening</div>
+            &quot;events&quot;: events, &quot;messages&quot;: raw_messages, &quot;meta&quot;: meta, &quot;mock_state&quot;: box.snapshot() if box.stateful else None}</code></pre></div><div class="notice"><b>What to notice.</b> The runner loops over phases. By default each phase is a fresh session: the workspace is reset and the harness's own session store is wiped, so only memory carries over. With <code>session: shared</code> the earlier messages are handed to the next phase explicitly and the workspace is kept. One mock toolbox serves the whole attempt, so stateful tools keep their state across phases. Cost is computed here from tokens × catalog price, the same way for every harness.</div></div><div class="tw"><table><thead><tr><th>Threat</th><th>Defence</th></tr></thead><tbody><tr><td>Agent reads API keys</td><td>Key is sent via stdin to the runner (memory only); env is an allow-list; events are redacted before storage.</td></tr><tr><td>Agent reads hidden tests / expected answers</td><td>Worker container does not mount <code>/tasks</code>; hidden pytest files are injected into a <i>copy</i> of the workspace only after the agent finished.</td></tr><tr><td>Agent reads skills its config disabled</td><td>Skill library is under root-only <code>/opt/private/skills</code>; the worker <b>refuses to start</b> (<code>assert_library_hidden</code>) if an agent uid can see a skill.</td></tr><tr><td>One trial affects another</td><td>Fresh temp root per trial, one uid per slot, process-group kill on timeout.</td></tr><tr><td>Runaway agent</td><td>Wall-clock limit, <code>max_steps</code>, optional <code>max_total_tokens</code>.</td></tr></tbody></table></div><div class="co co-why"><b>Why a subprocess rather than a thread?</b> A thread shares memory and the filesystem identity with the worker (which holds keys). A subprocess under another uid cannot read the worker's memory or files, and can be killed cleanly.</div></section><section class="pg" id="harnesses" data-i="8"><div class="eyebrow">Core mechanics · page 9 of 22</div><h1>8 · Harness adapters (Hermes and Minimal)</h1><p class="lead">The same task through two different agent engines</p><div class="what"><div class="what-t">What's happening</div>
 <p>A <b>harness</b> is the engine that turns a prompt into actions: it builds the system prompt, offers tools, loops (model call → tool call → result → model call…) until done. The platform only knows an interface with one important method, <code>run_phase</code>. To add a harness you write one class and register it; the core does not change.</p>
 </div><div class="mm"><pre class="mermaid">classDiagram
   class HarnessAdapter {
@@ -752,15 +778,15 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
     final_response
     usage
     exit_reason
-  }</pre></div><div class="tw"><table><thead><tr><th></th><th>Minimal</th><th>Hermes Agent</th></tr></thead><tbody><tr><td>What it is</td><td>Our own small (about 180-line) tool-calling loop over the OpenAI-compatible API.</td><td>The real Hermes Agent library (<code>AIAgent</code>), run in-process inside the trial subprocess.</td></tr><tr><td>Built-in tools</td><td>terminal, read_file, write_file, list_dir, skills_list, skill_view, memory</td><td>file + terminal toolsets by default; skills and memory per config.</td></tr><tr><td>Why have it</td><td>A transparent baseline; every behaviour is visible in one file.</td><td>Required by the brief; a realistic, richer harness.</td></tr><tr><td>Exit reasons</td><td>completed / step_limit / token_budget / timeout / agent_error</td><td>mapped to the same set</td></tr><tr><td>Mock tools</td><td>Appended to the API <code>tools=</code> list; calls routed to the toolbox.</td><td>Registered in Hermes' tool registry with a dynamic schema override; <code>tool_search</code> switched off so tools are visible.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/minimal.py</span><span class="rng">lines 115–123</span></div><div class="snip-b"><pre class="ln">115
-116
+  }</pre></div><div class="tw"><table><thead><tr><th></th><th>Minimal</th><th>Hermes Agent</th></tr></thead><tbody><tr><td>What it is</td><td>Our own small (about 180-line) tool-calling loop over the OpenAI-compatible API.</td><td>The real Hermes Agent library (<code>AIAgent</code>), run in-process inside the trial subprocess.</td></tr><tr><td>Built-in tools</td><td>terminal, read_file, write_file, list_dir, skills_list, skill_view, memory</td><td>file + terminal toolsets by default; skills and memory per config.</td></tr><tr><td>Why have it</td><td>A transparent baseline; every behaviour is visible in one file.</td><td>Required by the brief; a realistic, richer harness.</td></tr><tr><td>Exit reasons</td><td>completed / step_limit / token_budget / timeout / agent_error</td><td>mapped to the same set</td></tr><tr><td>Mock tools</td><td>Appended to the API <code>tools=</code> list; calls routed to the toolbox.</td><td>Registered in Hermes' tool registry with a dynamic schema override; <code>tool_search</code> switched off so tools are visible.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/minimal.py</span><span class="rng">lines 116–124</span></div><div class="snip-b"><pre class="ln">116
 117
 118
 119
 120
 121
 122
-123</pre><pre class="cd"><code class="language-python">            if not msg.tool_calls:
+123
+124</pre><pre class="cd"><code class="language-python">            if not msg.tool_calls:
                 final, exit_reason = msg.content or &quot;&quot;, &quot;completed&quot;
                 break
             usage.steps += 1
@@ -768,8 +794,7 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
                 timings[tc.id] = {&quot;start&quot;: time.time()}
                 result = box.call(tc.function.name, tc.function.arguments) if tc.function.name in box.names else self._exec(tc.function.name, tc.function.arguments, tools, ctx, env)
                 timings[tc.id][&quot;end&quot;] = time.time()
-                messages.append({&quot;role&quot;: &quot;tool&quot;, &quot;tool_call_id&quot;: tc.id, &quot;name&quot;: tc.function.name, &quot;content&quot;: result})</code></pre></div><div class="notice"><b>What to notice.</b> This is the heart of the loop. No tool calls in the reply means the agent is done. Otherwise each call is executed (mock tools via the toolbox, built-ins via <code>_exec</code>) and the result is appended as a <code>tool</code> message for the next model call.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/minimal.py</span><span class="rng">lines 91–100</span></div><div class="snip-b"><pre class="ln">91
-92
+                messages.append({&quot;role&quot;: &quot;tool&quot;, &quot;tool_call_id&quot;: tc.id, &quot;name&quot;: tc.function.name, &quot;content&quot;: result})</code></pre></div><div class="notice"><b>What to notice.</b> This is the heart of the loop. No tool calls in the reply means the agent is done. Otherwise each call is executed (mock tools via the toolbox, built-ins via <code>_exec</code>) and the result is appended as a <code>tool</code> message for the next model call.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/minimal.py</span><span class="rng">lines 92–101</span></div><div class="snip-b"><pre class="ln">92
 93
 94
 95
@@ -777,33 +802,32 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
 97
 98
 99
-100</pre><pre class="cd"><code class="language-python">            except Exception as exc:  # noqa: BLE001 - classified below
+100
+101</pre><pre class="cd"><code class="language-python">            except Exception as exc:  # noqa: BLE001 - classified below
                 if time.time() - t_start &gt;= ctx.deadline_s - 2:
                     # The call ran into the wall-clock budget. Slowness counts against the agent+config
                     # (documented trade-off: a hung provider is indistinguishable from a slow model here).
-                    return HarnessResult(messages[1:], final, usage, &quot;timeout&quot;, tool_timings=timings,
+                    return HarnessResult(messages[n_before:], final, usage, &quot;timeout&quot;, tool_timings=timings,
                                          meta={&quot;system_prompt&quot;: system, &quot;tools&quot;: tools, &quot;mock_tools&quot;: box.names})
                 infra = classify_exception(exc)
                 if infra:
                     raise infra from exc
-                return HarnessResult(messages[1:], final, usage, &quot;agent_error&quot;, error=f&quot;{type(exc).__name__}: {exc}&quot;, tool_timings=timings)</code></pre></div><div class="notice"><b>What to notice.</b> Error classification at the harness boundary: a call that ran into the wall-clock budget is the agent's fault (<code>timeout</code>); a provider error raises <code>InfraError</code>; anything else is an <code>agent_error</code>.</div></div>
+                return HarnessResult(messages[n_before:], final, usage, &quot;agent_error&quot;, error=f&quot;{type(exc).__name__}: {exc}&quot;, tool_timings=timings)</code></pre></div><div class="notice"><b>What to notice.</b> Error classification at the harness boundary: a call that ran into the wall-clock budget is the agent's fault (<code>timeout</code>); a provider error raises <code>InfraError</code>; anything else is an <code>agent_error</code>.</div></div>
 <h3>Making usage comparable</h3>
 <p>Harnesses report tokens differently. Hermes reports <i>uncached</i> input separately, Minimal reports total prompt tokens. The adapter normalises so that <code>input_tokens</code> always means <b>total prompt tokens</b>, with cache read/write counted separately. Cost is then computed by the platform (not by the harness) from the model catalog, so cost columns mean the same thing everywhere.</p>
-<div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harness.py</span><span class="rng">lines 41–55</span></div><div class="snip-b"><pre class="ln">41
-42
-43
-44
-45
-46
-47
-48
-49
-50
-51
+<div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harness.py</span><span class="rng">lines 51–63</span></div><div class="snip-b"><pre class="ln">51
 52
 53
 54
-55</pre><pre class="cd"><code class="language-python">class HarnessAdapter(ABC):
+55
+56
+57
+58
+59
+60
+61
+62
+63</pre><pre class="cd"><code class="language-python">class HarnessAdapter(ABC):
     name: ClassVar[str]
     # Maps this harness&#x27;s tool names onto trace event kinds the UI/analysis understand.
     tool_kinds: ClassVar[dict[str, str]] = {}
@@ -815,9 +839,7 @@ def run_isolated(cmd: list[str], *, env: dict[str, str], cwd: Path, timeout_s: f
     @abstractmethod
     def run_phase(self, ctx: PhaseContext) -&gt; HarnessResult:
         &quot;&quot;&quot;Run one prompt to completion. Must raise InfraError for provider/platform failures
-        and return exit_reason=&#x27;agent_error&#x27; for failures that are the agent&#x27;s own.&quot;&quot;&quot;
-
-</code></pre></div><div class="notice"><b>What to notice.</b> The interface. Adding a third harness means subclassing <code>HarnessAdapter</code> and adding it to the <code>HARNESSES</code> dict in <code>harnesses/__init__.py</code>.</div></div><div class="co co-why"><b>Why make Hermes fail fast?</b> Hermes retries and waits when a provider is down. That would turn an outage into a long 'timeout', which is scored as an agent failure. Config sets <code>api_max_retries: 3</code>, no recovery cycles and no offline wait, so an outage surfaces quickly as an <b>infra</b> error and is excluded instead.</div></section><section class="pg" id="models" data-i="9"><div class="eyebrow">Core mechanics · page 10 of 22</div><h1>9 · Models, providers and cost</h1><p class="lead">Adding a model is a YAML entry, not code</p><div class="what"><div class="what-t">What's happening</div>
+        and return exit_reason=&#x27;agent_error&#x27; for failures that are the agent&#x27;s own.&quot;&quot;&quot;</code></pre></div><div class="notice"><b>What to notice.</b> The interface. Adding a third harness means subclassing <code>HarnessAdapter</code> and adding it to the <code>HARNESSES</code> dict in <code>harnesses/__init__.py</code>.</div></div><div class="co co-why"><b>Why make Hermes fail fast?</b> Hermes retries and waits when a provider is down. That would turn an outage into a long 'timeout', which is scored as an agent failure. Config sets <code>api_max_retries: 3</code>, no recovery cycles and no offline wait, so an outage surfaces quickly as an <b>infra</b> error and is excluded instead.</div></section><section class="pg" id="models" data-i="9"><div class="eyebrow">Core mechanics · page 10 of 22</div><h1>9 · Models, providers and cost</h1><p class="lead">Adding a model is a YAML entry, not code</p><div class="what"><div class="what-t">What's happening</div>
 <p>The model catalog (<code>config/models.yaml</code>) lists each model, which provider serves it, and its price per million tokens. A config refers to a model by name. The worker resolves that name to an endpoint and a key at run time.</p>
 </div><div class="snip"><div class="snip-h"><span class="path">config/models.yaml</span><span class="rng">lines 1–25</span></div><div class="snip-b"><pre class="ln">1
 2
@@ -886,27 +908,37 @@ models:
   M1 --&gt; C[call: validate args, first matching response]
   M2 --&gt; C
   C --&gt; TR[trace events with mock flag]
-  TR --&gt; G[tool_trace grader]</pre></div><div class="tw"><table><thead><tr><th>Rule</th><th>Detail</th></tr></thead><tbody><tr><td>Responses</td><td>First response whose <code>when</code> equals the arguments wins; no <code>when</code> = fallback. Each has exactly one of <code>returns</code> or <code>error</code>.</td></tr><tr><td>Argument validation</td><td>Arguments are checked against a small JSON-Schema subset. Bad arguments return <code>{error, error_type: invalid_arguments}</code> and are counted as invalid calls.</td></tr><tr><td>Hidden fixtures</td><td>Fixtures live only in worker memory; they are never written to the agent's disk. The agent learns them only through legitimate calls.</td></tr><tr><td>Disable built-ins</td><td><code>disable_builtin_tools: all</code> or a list, so the agent <i>must</i> use the mock tools.</td></tr><tr><td>Backward compatible</td><td><code>tools</code> and <code>disable_builtin_tools</code> are optional with no defaults, so older task hashes are unchanged.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/mocktools.py</span><span class="rng">lines 160–180</span></div><div class="snip-b"><pre class="ln">160
-161
-162
-163
-164
-165
-166
-167
-168
-169
-170
-171
-172
-173
-174
-175
-176
-177
-178
-179
-180</pre><pre class="cd"><code class="language-python">    def call(self, name: str, args: Any) -&gt; str:
+  TR --&gt; G[tool_trace grader]</pre></div><div class="tw"><table><thead><tr><th>Rule</th><th>Detail</th></tr></thead><tbody><tr><td>Responses</td><td>First response whose <code>when</code> equals the arguments wins; no <code>when</code> = fallback. Each has exactly one of <code>returns</code> or <code>error</code>.</td></tr><tr><td>Argument validation</td><td>Arguments are checked against a small JSON-Schema subset. Bad arguments return <code>{error, error_type: invalid_arguments}</code> and are counted as invalid calls.</td></tr><tr><td>Hidden fixtures</td><td>Fixtures live only in worker memory; they are never written to the agent's disk. The agent learns them only through legitimate calls.</td></tr><tr><td>Disable built-ins</td><td><code>disable_builtin_tools: all</code> or a list, so the agent <i>must</i> use the mock tools.</td></tr><tr><td>Backward compatible</td><td><code>tools</code> and <code>disable_builtin_tools</code> are optional with no defaults, so older task hashes are unchanged.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/mocktools.py</span><span class="rng">lines 401–431</span></div><div class="snip-b"><pre class="ln">401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+419
+420
+421
+422
+423
+424
+425
+426
+427
+428
+429
+430
+431</pre><pre class="cd"><code class="language-python">    def call(self, name: str, args: Any) -&gt; str:
         &quot;&quot;&quot;Run one call. `args` is the raw JSON string from the model or an already parsed object.&quot;&quot;&quot;
         if name not in self._tools:
             return _dump({&quot;error&quot;: f&quot;unknown tool {name!r}&quot;, &quot;error_type&quot;: &quot;unknown_tool&quot;})
@@ -920,24 +952,23 @@ models:
         errs = sorted(f&quot;{&#x27;/&#x27;.join(map(str, e.absolute_path)) or &#x27;(root)&#x27;}: {e.message}&quot; for e in self._validators[name].iter_errors(args))
         if errs:
             return _dump({&quot;error&quot;: f&quot;invalid arguments for {name}: &quot; + &quot;; &quot;.join(errs), &quot;error_type&quot;: &quot;invalid_arguments&quot;})
-        for r in self._tools[name][&quot;responses&quot;]:
-            when = r.get(&quot;when&quot;)
-            if when is None or all(k in args and args[k] == v for k, v in when.items()):
-                return _dump({&quot;error&quot;: r[&quot;error&quot;]}) if &quot;error&quot; in r else _dump(r[&quot;returns&quot;])
-        return _dump({&quot;error&quot;: f&quot;no mock response defined for these arguments to {name}&quot;, &quot;error_type&quot;: &quot;no_mock_response&quot;})
-
-</code></pre></div><div class="notice"><b>What to notice.</b> Every call goes through one function, whichever harness made it, so behaviour and error text are identical.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/hermes.py</span><span class="rng">lines 52–71</span></div><div class="snip-b"><pre class="ln">52
-53
-54
-55
-56
-57
-58
-59
-60
-61
-62
-63
+        with self._lock:
+            for r in self._tools[name][&quot;responses&quot;]:
+                when = r.get(&quot;when&quot;)
+                if when is not None and not all(k in args and json_eq(args[k], v) for k, v in when.items()):
+                    continue
+                if not self._holds(r.get(&quot;if_state&quot;, []), args):
+                    continue
+                if &quot;error&quot; in r:
+                    return _dump({&quot;error&quot;: r[&quot;error&quot;]})
+                try:
+                    new = self._apply(r[&quot;effects&quot;], args) if r.get(&quot;effects&quot;) else self._state
+                    out = self._resolve(r[&quot;returns&quot;], args, new)
+                except StateError as exc:
+                    return _dump({&quot;error&quot;: f&quot;{name} could not be applied: {exc}&quot;, &quot;error_type&quot;: &quot;state_error&quot;})
+                self._state = new
+                return _dump(out)
+        return _dump({&quot;error&quot;: f&quot;no mock response defined for these arguments to {name}&quot;, &quot;error_type&quot;: &quot;no_mock_response&quot;})</code></pre></div><div class="notice"><b>What to notice.</b> Every call goes through one function, whichever harness made it, so behaviour and error text are identical. It validates the arguments against the tool's schema, then takes the first matching response under a lock. Stateful tools check <code>if_state</code> conditions and apply <code>effects</code> atomically, so a failed call never leaves half a change behind.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/harnesses/hermes.py</span><span class="rng">lines 63–82</span></div><div class="snip-b"><pre class="ln">63
 64
 65
 66
@@ -945,7 +976,18 @@ models:
 68
 69
 70
-71</pre><pre class="cd"><code class="language-python">    @staticmethod
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82</pre><pre class="cd"><code class="language-python">    @staticmethod
     def _apply_task_tools(box: MockToolbox, task: Any) -&gt; None:
         &quot;&quot;&quot;Register the task&#x27;s mock tools and drop the built-in tools it disables. Safe because every trial runs in its own process.&quot;&quot;&quot;
         from tools.registry import registry
@@ -966,16 +1008,7 @@ models:
                 if name == &quot;terminal&quot;:
                     registry.deregister(&quot;process_manage&quot;)     # its companion; useless without a terminal</code></pre></div><div class="notice"><b>What to notice.</b> Hermes needs the tools registered in its own registry. The registered copy is left open (<code>additionalProperties: True</code>) while the real schema is served via <code>dynamic_schema_overrides</code>; validation is done by our toolbox, not by Hermes.</div></div>
 <h3>How tool_trace scores a run</h3>
-<div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/tool_trace.py</span><span class="rng">lines 99–123</span></div><div class="snip-b"><pre class="ln">99
-100
-101
-102
-103
-104
-105
-106
-107
-108
+<div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/tool_trace.py</span><span class="rng">lines 108–136</span></div><div class="snip-b"><pre class="ln">108
 109
 110
 111
@@ -990,11 +1023,20 @@ models:
 120
 121
 122
-123</pre><pre class="cd"><code class="language-python">    a = step.get(&quot;args&quot;)
-    return f&quot;{step[&#x27;tool&#x27;]}({json.dumps(a, sort_keys=True) if a else &#x27;&#x27;})&quot;
-
-
-def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -&gt; tuple[list[dict[str, Any]], set[int]]:
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136</pre><pre class="cd"><code class="language-python">def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -&gt; tuple[list[dict[str, Any]], set[int]]:
     steps = traj[&quot;steps&quot;]
     ordered = traj.get(&quot;ordered&quot;, True)
     used = (_match_ordered if ordered else _match_unordered)(steps, calls)
@@ -1005,7 +1047,11 @@ def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -&g
             note = &quot; (called, but out of the required order)&quot;
         elif u is None:
             near = [c for c in calls if c[&quot;tool&quot;] == st[&quot;tool&quot;]]
-            note = f&quot; (the tool was called {len(near)}x, but never with these arguments / a successful result)&quot; if near else &quot; (the tool was never called)&quot;
+            pending = [c for c in near if not c[&quot;answered&quot;] and _args_match(st.get(&quot;args&quot;, {}), c[&quot;args&quot;])]
+            if pending:
+                note = f&quot; (the tool was called {len(pending)}x with these arguments but no result was recorded, so the step did not complete)&quot;
+            else:
+                note = f&quot; (the tool was called {len(near)}x, but never with these arguments / a successful result)&quot; if near else &quot; (the tool was never called)&quot;
         checks.append({&quot;check&quot;: f&quot;step {_label(st)}&quot;, &quot;ok&quot;: u is not None, &quot;detail&quot;: &quot;&quot; if u is not None else &quot;missing&quot; + note})
     matched = {u for u in used if u is not None}
     for f in spec.get(&quot;forbid&quot;, []):
@@ -1014,24 +1060,27 @@ def _evaluate(traj: dict[str, Any], calls: list[dict], spec: dict[str, Any]) -&g
         checks.append({&quot;check&quot;: f&quot;never {_label(f)}&quot;, &quot;ok&quot;: not hits, &quot;detail&quot;: f&quot;called {len(hits)}x&quot; if hits else &quot;&quot;})
     if &quot;max_extra_calls&quot; in spec:
         extra = len(calls) - len(matched)
-        checks.append({&quot;check&quot;: f&quot;at most {spec[&#x27;max_extra_calls&#x27;]} unnecessary call(s)&quot;, &quot;ok&quot;: extra &lt;= spec[&quot;max_extra_calls&quot;], &quot;detail&quot;: f&quot;{extra} outside the matched trajectory&quot;})</code></pre></div><div class="notice"><b>What to notice.</b> Per trajectory: each expected step is a check; then <code>forbid</code>, <code>max_extra_calls</code> and <code>max_invalid_calls</code> add checks. Ordered vs unordered matching is a flag. Hints like <i>'called, but out of the required order'</i> appear in the failure text.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/tool_trace.py</span><span class="rng">lines 144–160</span></div><div class="snip-b"><pre class="ln">144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
-155
-156
-157
-158
-159
-160</pre><pre class="cd"><code class="language-python">
-def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int], spec: dict[str, Any]) -&gt; dict[str, Any]:
+        checks.append({&quot;check&quot;: f&quot;at most {spec[&#x27;max_extra_calls&#x27;]} unnecessary call(s)&quot;, &quot;ok&quot;: extra &lt;= spec[&quot;max_extra_calls&quot;], &quot;detail&quot;: f&quot;{extra} outside the matched trajectory&quot;})
+    if &quot;max_invalid_calls&quot; in spec:
+        bad = sum(1 for c in calls if c[&quot;invalid&quot;])
+        checks.append({&quot;check&quot;: f&quot;at most {spec[&#x27;max_invalid_calls&#x27;]} call(s) with invalid arguments&quot;, &quot;ok&quot;: bad &lt;= spec[&quot;max_invalid_calls&quot;], &quot;detail&quot;: f&quot;{bad} rejected by the schema&quot;})
+    return checks, matched</code></pre></div><div class="notice"><b>What to notice.</b> Per trajectory: each expected step is a check; then <code>forbid</code>, <code>max_extra_calls</code> and <code>max_invalid_calls</code> add checks. Ordered vs unordered matching is a flag. Hints like <i>'called, but out of the required order'</i> appear in the failure text.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/tool_trace.py</span><span class="rng">lines 168–184</span></div><div class="snip-b"><pre class="ln">168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184</pre><pre class="cd"><code class="language-python">def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int], spec: dict[str, Any]) -&gt; dict[str, Any]:
     &quot;&quot;&quot;Trajectory-quality metrics of one run against the trajectory that matched best.
 
     Each metric is {&quot;num&quot;: n, &quot;den&quot;: d} (a ratio num/den; N/A when den == 0) or None when the metric does not apply to this task.
@@ -1046,7 +1095,8 @@ def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int
                            (None for unordered trajectories and for single-step ones: there is no order to follow)
       unnecessary_calls    calls matching no step, not forbidden, not invalid / all calls
       forbidden_calls      calls to a `forbid` entry / all calls                                           (None if the task forbids nothing)
-      invalid_calls        calls rejected for schema-invalid arguments / all calls</code></pre></div><div class="notice"><b>What to notice.</b> <b>Alternative valid trajectories:</b> every trajectory is evaluated and the best one wins (all checks ok first, then highest score). So 'order then policy' and 'policy then order' can both be correct.</div></div><div class="snip"><div class="snip-h"><span class="path">tasks/refund-order.yaml</span><span class="rng">lines 60–77</span></div><div class="snip-b"><pre class="ln">60
+      invalid_calls        calls rejected for schema-invalid arguments / all calls
+    &quot;&quot;&quot;</code></pre></div><div class="notice"><b>What to notice.</b> <b>Alternative valid trajectories:</b> every trajectory is evaluated and the best one wins (all checks ok first, then highest score). So 'order then policy' and 'policy then order' can both be correct.</div></div><div class="snip"><div class="snip-h"><span class="path">tasks/refund-order.yaml</span><span class="rng">lines 60–77</span></div><div class="snip-b"><pre class="ln">60
 61
 62
 63
@@ -1082,30 +1132,34 @@ def trajectory_metrics(traj: dict[str, Any], calls: list[dict], matched: set[int
     max_invalid_calls: 1
 limits: {max_steps: 10, timeout_s: 120}</code></pre></div><div class="notice"><b>What to notice.</b> The sample task: two valid trajectories, a forbidden tool (<code>cancel_order</code>), at most 1 unnecessary call, at most 1 invalid call, plus an <code>exact_match</code> on the final refund id.</div></div><h3>Trajectory metrics (reported for every tool_trace task)</h3><div class="tw"><table><thead><tr><th>Metric</th><th>Numerator / denominator</th><th>N/A when</th></tr></thead><tbody><tr><td>Selection precision</td><td>expected tools called / distinct tools called</td><td>no call was made</td></tr><tr><td>Selection recall</td><td>expected tools called / expected tools</td><td>never (no calls = 0)</td></tr><tr><td>Argument accuracy</td><td>steps with right arguments / argument-constrained steps whose tool was called</td><td>no step constrains arguments, or none was reached</td></tr><tr><td>Sequence compliance</td><td>longest common subsequence of tool order / expected steps</td><td>unordered or single-step trajectory</td></tr><tr><td>Unnecessary calls</td><td>calls outside the trajectory (not forbidden, not invalid) / all calls</td><td>no calls (rate); the count is still 0</td></tr><tr><td>Forbidden calls</td><td>calls to a forbid entry / all calls</td><td>task forbids nothing</td></tr><tr><td>Invalid calls</td><td>calls rejected by the schema / all calls</td><td>no calls (rate)</td></tr></tbody></table></div><p>Each call lands in exactly one class (forbidden, invalid, matched, unnecessary), so counts never double count. Metrics are computed against the best-matching alternative trajectory. They roll up <b>trial → task (pooled) → config (macro over tasks) → paired comparison</b> and appear in the export. <b>Outcome correctness</b> (other required graders), <b>trajectory quality</b> (these metrics) and <b>efficiency</b> (cost, latency) stay separate: there is no combined score. Definitions: <code>docs/tool-metrics.md</code>.</p><div class="co co-why"><b>Why not MCP servers?</b> The brief for this feature asked for task-level fixtures with no external services. In-process fakes are deterministic, fast, free, and identical across harnesses, which is exactly what a fair comparison needs.</div></section><section class="pg" id="graders" data-i="11"><div class="eyebrow">Grading and evidence · page 12 of 22</div><h1>11 · Graders: how a run becomes a score</h1><p class="lead">Nine grader types, combined into one score and one pass/fail</p><div class="what"><div class="what-t">What's happening</div>
 <p>After the agent stops, the worker runs every grader listed in the task. Each returns a score between 0 and 1 and a pass/fail. The trial's <b>score</b> is the weighted mean; the trial <b>passes</b> only if every grader marked <code>required</code> (the default) passed.</p>
-</div><div class="tw"><table><thead><tr><th>Grader</th><th>Checks</th><th>Deterministic?</th></tr></thead><tbody><tr><td><code>exact_match</code></td><td>Final answer equals or contains (as a whole token) the expected text.</td><td>yes</td></tr><tr><td><code>file_equals</code> / <code>file_contains</code> / <code>file_exists</code></td><td>State of a file in the workspace.</td><td>yes</td></tr><tr><td><code>json_equals</code></td><td>JSON file or answer equals / is a superset of expected structure.</td><td>yes</td></tr><tr><td><code>text_stats</code></td><td>Length / word-count style limits.</td><td>yes</td></tr><tr><td><code>pytest</code></td><td>Hidden unit tests run against the agent's code (injected into a <i>copy</i> of the workspace, as the unprivileged uid).</td><td>yes</td></tr><tr><td><code>tool_trace</code></td><td>Tool names, arguments, order, extra and invalid calls.</td><td>yes</td></tr><tr><td><code>llm_judge</code></td><td>Rubric of binary criteria judged by another model.</td><td><b>no</b> (validated separately)</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/__init__.py</span><span class="rng">lines 148–170</span></div><div class="snip-b"><pre class="ln">148
-149
-150
-151
-152
-153
-154
-155
-156
-157
-158
-159
-160
-161
-162
-163
-164
-165
-166
-167
-168
-169
-170</pre><pre class="cd"><code class="language-python">def grade_task(ctx: GradeContext) -&gt; tuple[float, bool, list[GradeResult]]:
-    &quot;&quot;&quot;Run all graders for the task. score = weighted mean; passed = every `required` grader passed.&quot;&quot;&quot;
+</div><div class="tw"><table><thead><tr><th>Grader</th><th>Checks</th><th>Deterministic?</th></tr></thead><tbody><tr><td><code>exact_match</code></td><td>Final answer equals or contains (as a whole token) the expected text.</td><td>yes</td></tr><tr><td><code>file_equals</code> / <code>file_contains</code> / <code>file_exists</code></td><td>State of a file in the workspace.</td><td>yes</td></tr><tr><td><code>json_equals</code></td><td>JSON file or answer equals / is a superset of expected structure.</td><td>yes</td></tr><tr><td><code>text_stats</code></td><td>Length / word-count style limits.</td><td>yes</td></tr><tr><td><code>pytest</code></td><td>Hidden unit tests run against the agent's code (injected into a <i>copy</i> of the workspace, as the unprivileged uid).</td><td>yes</td></tr><tr><td><code>tool_trace</code></td><td>Tool names, arguments, order, extra and invalid calls.</td><td>yes</td></tr><tr><td><code>llm_judge</code></td><td>Rubric of binary criteria judged by another model.</td><td><b>no</b> (validated separately)</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/__init__.py</span><span class="rng">lines 188–214</span></div><div class="snip-b"><pre class="ln">188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214</pre><pre class="cd"><code class="language-python">def grade_task(ctx: GradeContext) -&gt; tuple[float, bool, list[GradeResult]]:
+    &quot;&quot;&quot;Run all graders for the task. score = weighted mean; passed = every `required` grader passed (see the module docstring).&quot;&quot;&quot;
     registry = _graders()
     results: list[GradeResult] = []
     total_w = score = 0.0
@@ -1116,20 +1170,21 @@ limits: {max_steps: 10, timeout_s: 120}</code></pre></div><div class="notice"><b
             raise ConfigError(f&quot;unknown grader {spec[&#x27;type&#x27;]!r}; available: {sorted(registry)}&quot;)
         try:
             r = fn(spec, ctx)
-        except InfraError:
-            raise           # a provider/judge outage is not an agent failure; the executor handles it
-        except Exception as exc:  # a crashing grader must not look like an agent pass or an agent fail silently
-            r = GradeResult(spec[&quot;type&quot;], 0.0, False, f&quot;grader crashed: {type(exc).__name__}: {exc}&quot;, {&quot;grader_error&quot;: True})
+        except (InfraError, ConfigError):
+            raise           # a provider/judge outage is not an agent failure, and a bad specification is not an agent failure: the executor handles both
+        except UnsafePath as exc:
+            r = GradeResult(spec[&quot;type&quot;], 0.0, False, f&quot;unusable path: {exc}&quot;, {&quot;failure_kind&quot;: &quot;invalid_artifact&quot;})
+        except Exception as exc:  # noqa: BLE001 - a crashing grader must never look like a wrong answer
+            raise InfraError(f&quot;grader {spec[&#x27;type&#x27;]} crashed: {type(exc).__name__}: {exc}&quot;, kind=&quot;grader_error&quot;, retryable=False) from exc
+        if not r.passed:
+            r.details.setdefault(&quot;failure_kind&quot;, &quot;agent_output&quot;)
         results.append(r)
         w = float(spec.get(&quot;weight&quot;, 1.0))
         total_w += w
         score += w * r.score
         if spec.get(&quot;required&quot;, True) and not r.passed:
             passed = False
-    return (score / total_w if total_w else 0.0), passed, results</code></pre></div><div class="notice"><b>What to notice.</b> Three details: (1) a grader that <i>crashes</i> becomes a failed result flagged <code>grader_error</code>, never a silent pass; (2) an <code>InfraError</code> (the judge is down) is re-raised, so it can never be scored as an agent failure; (3) <code>required: false</code> graders add to the score but cannot fail the trial.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/executor.py</span><span class="rng">lines 96–110</span></div><div class="snip-b"><pre class="ln">96
-97
-98
-99
+    return (score / total_w if total_w else 0.0), passed, results</code></pre></div><div class="notice"><b>What to notice.</b> Three details: (1) a grader that crashes is raised as an infrastructure error (<code>grader_error</code>, not retried), so the trial is excluded and never scored as a wrong answer; (2) an <code>InfraError</code> (the judge is down) or a bad task specification is re-raised, so neither can be scored as an agent failure; (3) <code>required: false</code> graders add to the score but cannot fail the trial.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/executor.py</span><span class="rng">lines 99–118</span></div><div class="snip-b"><pre class="ln">99
 100
 101
 102
@@ -1140,35 +1195,48 @@ limits: {max_steps: 10, timeout_s: 120}</code></pre></div><div class="notice"><b
 107
 108
 109
-110</pre><pre class="cd"><code class="language-python">def _grade(task: TaskSpec, workspace: Path, *, uid: int | None, final: str, events: list, messages: list, usage: dict, outcome: str,
-           secrets: list[str], meta: dict, error: str | None = None, catalog: ModelCatalog | None = None) -&gt; Outcome:
+110
+111
+112
+113
+114
+115
+116
+117
+118</pre><pre class="cd"><code class="language-python">def _grade(task: TaskSpec, workspace: Path, *, uid: int | None, final: str, events: list, messages: list, usage: dict, outcome: str,
+           secrets: list[str], meta: dict, error: str | None = None, catalog: ModelCatalog | None = None,
+           mock_state: dict[str, Any] | None = None) -&gt; Outcome:
     try:
         score, passed, results = grade_task(GradeContext(task=task, workspace=workspace, final_response=final, events=events, uid=uid,
-                                                         catalog=catalog))
+                                                         catalog=catalog, mock_state=mock_state))
     except InfraError as exc:
-        # The JUDGE (not the agent) was unavailable. Never score this as an agent failure: retry, then exclude.
+        # The JUDGE or a grader (not the agent) failed. Never score this as an agent failure: retry if it may pass, then exclude.
         return Outcome(&quot;retry&quot; if exc.retryable else &quot;error&quot;, error_class=exc.kind, error_message=f&quot;grading failed: {exc}&quot;, retry_after_s=exc.retry_after_s)
+    except ConfigError as exc:
+        return Outcome(&quot;error&quot;, error_class=&quot;config&quot;, error_message=f&quot;grading failed: {exc}&quot;)
     events = redact(events, secrets)
     # Judge spend is platform overhead, reported separately from the agent&#x27;s cost (which is what configs are compared on).
     usage = {**usage, &quot;judge_cost_usd&quot;: sum(r.details.get(&quot;judge_cost_usd&quot;, 0.0) for r in results),
              &quot;judge_tokens&quot;: sum(r.details.get(&quot;judge_tokens&quot;, 0) for r in results)}
+    if mock_state is not None:
+        meta = {**meta, &quot;mock_state&quot;: mock_state}       # the final state, for inspection next to the trace
     return Outcome(&quot;done&quot;, outcome=outcome, error_message=error, score=score, passed=passed,
-                   grader_results=[r.__dict__ for r in results], usage=usage, events=events,
-                   messages=json.loads(json.dumps(messages, default=str)), meta=meta)</code></pre></div><div class="notice"><b>What to notice.</b> After grading, events are scrubbed of the API key; judge cost and tokens are reported <i>separately</i> from the agent's own usage.</div></div><div class="co co-why"><b>Why prefer deterministic graders?</b> A deterministic check gives the same answer every time, so any variation in scores comes from the agent, not the grader. The LLM judge is used only where a rubric is unavoidable (writing quality, faithfulness), and only after being validated.</div><h3>Task mix (30 tasks)</h3><div class="tw"><table><thead><tr><th>Category</th><th>Tasks</th><th>Typical grader</th></tr></thead><tbody><tr><td>code</td><td>8</td><td>pytest with hidden tests</td></tr><tr><td>exact-match</td><td>4</td><td>exact_match</td></tr><tr><td>llm-judge</td><td>4</td><td>llm_judge rubric</td></tr><tr><td>memory</td><td>4</td><td>multi-phase, exact_match / judge; needs memory on</td></tr><tr><td>skill</td><td>4</td><td>needs a skill from the library</td></tr><tr><td>state-check</td><td>5</td><td>file / json state</td></tr><tr><td>tool-use</td><td>2</td><td>tool_trace over mock tools</td></tr></tbody></table></div></section><section class="pg" id="judge" data-i="12"><div class="eyebrow">Grading and evidence · page 13 of 22</div><h1>12 · The LLM judge and why it can be trusted</h1><p class="lead">A judge from a different model family, validated against labelled cases</p><div class="what"><div class="what-t">What's happening</div>
-<p>A language model grading another model's answer can be wrong or biased. So the judge is built to be as mechanical as possible, and then <b>measured</b>: its verdicts are compared with 47 labelled cases, and the agreement is reported with precision and recall.</p>
-</div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/llm_judge.py</span><span class="rng">lines 36–48</span></div><div class="snip-b"><pre class="ln">36
-37
-38
-39
-40
-41
-42
-43
-44
-45
-46
-47
-48</pre><pre class="cd"><code class="language-python">SYSTEM_PROMPT = &quot;&quot;&quot;You are a strict, impartial grader. You will be given a TASK that an AI agent was asked to do, optional SOURCE MATERIAL, the agent&#x27;s SUBMISSION, and a list of CRITERIA.
+                   grader_results=redact([r.__dict__ for r in results], secrets), usage=usage, events=events,
+                   messages=redact(json.loads(json.dumps(messages, default=str)), secrets), meta=redact(meta, secrets))   # every stored trace part, not only events</code></pre></div><div class="notice"><b>What to notice.</b> After grading, events are scrubbed of the API key; judge cost and tokens are reported <i>separately</i> from the agent's own usage.</div></div><div class="co co-why"><b>Why prefer deterministic graders?</b> A deterministic check gives the same answer every time, so any variation in scores comes from the agent, not the grader. The LLM judge is used only where a rubric is unavoidable (writing quality, faithfulness), and only after being validated.</div><h3>Task mix (50 tasks)</h3><div class="tw"><table><thead><tr><th>Category</th><th>Tasks</th><th>Typical grader</th></tr></thead><tbody><tr><td>code</td><td>8</td><td>pytest with hidden tests</td></tr><tr><td>exact-match</td><td>4</td><td>exact_match</td></tr><tr><td>llm-judge</td><td>6</td><td>llm_judge rubric</td></tr><tr><td>memory</td><td>4</td><td>multi-phase, exact_match / judge; needs memory on</td></tr><tr><td>memory-effect</td><td>6</td><td>the same task with and without memory, to measure what memory is worth</td></tr><tr><td>skill</td><td>4</td><td>needs a skill from the library</td></tr><tr><td>state-check</td><td>5</td><td>file / json state</td></tr><tr><td>tool-use</td><td>3</td><td>tool_trace over mock tools; <code>cancel-order-state</code> is graded on outcome, trajectory and reply separately</td></tr><tr><td>business workflow</td><td>10</td><td>the primary study's tasks: json_equals or exact_match on the output, llm_judge on replies, and tool_trace on mock-tool workflows</td></tr></tbody></table></div></section><section class="pg" id="judge" data-i="12"><div class="eyebrow">Grading and evidence · page 13 of 22</div><h1>12 · The LLM judge and why it can be trusted</h1><p class="lead">A judge from a different model family, validated against labelled cases</p><div class="what"><div class="what-t">What's happening</div>
+<p>A language model grading another model's answer can be wrong or biased. So the judge is built to be as mechanical as possible, and then <b>measured</b>: its verdicts are compared with 47 labelled cases (and with a blind human review of 12 real trials), and the agreement is reported with precision and recall.</p>
+</div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/llm_judge.py</span><span class="rng">lines 50–62</span></div><div class="snip-b"><pre class="ln">50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62</pre><pre class="cd"><code class="language-python">SYSTEM_PROMPT = &quot;&quot;&quot;You are a strict, impartial grader. You will be given a TASK that an AI agent was asked to do, optional SOURCE MATERIAL, the agent&#x27;s SUBMISSION, and a list of CRITERIA.
 
 For EACH criterion decide independently whether the SUBMISSION satisfies it, using only the SUBMISSION and the SOURCE MATERIAL.
 Rules:
@@ -1180,35 +1248,41 @@ Rules:
 
 Respond with JSON only, no prose and no code fences, exactly in this shape:
 {&quot;criteria&quot;: [{&quot;id&quot;: &quot;&lt;criterion id&gt;&quot;, &quot;evidence&quot;: &quot;&lt;one or two sentences quoting or pointing at the submission&gt;&quot;, &quot;met&quot;: true|false}, ...]}
-Include every criterion, in the order given.&quot;&quot;&quot;</code></pre></div><div class="notice"><b>What to notice.</b> The prompt makes the judge strict, tells it the submission is <b>untrusted data</b> (prompt-injection defence), forces evidence <i>before</i> the verdict, and asks for one binary decision per criterion.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/llm_judge.py</span><span class="rng">lines 111–125</span></div><div class="snip-b"><pre class="ln">111
-112
-113
-114
-115
-116
-117
-118
-119
-120
-121
-122
-123
-124
-125</pre><pre class="cd"><code class="language-python">def call_judge(catalog: ModelCatalog, model_id: str, user_prompt: str, criteria: list[dict[str, str]], *, use_cache: bool = True) -&gt; Verdict:
+Include every criterion, in the order given.&quot;&quot;&quot;</code></pre></div><div class="notice"><b>What to notice.</b> The prompt makes the judge strict, tells it the submission is <b>untrusted data</b> (prompt-injection defence), forces evidence <i>before</i> the verdict, and asks for one binary decision per criterion.</div></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/graders/llm_judge.py</span><span class="rng">lines 198–215</span></div><div class="snip-b"><pre class="ln">198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215</pre><pre class="cd"><code class="language-python">def call_judge(catalog: ModelCatalog, model_id: str, user_prompt: str, criteria: list[dict[str, Any]], *, use_cache: bool = True,
+               system_prompt: str = SYSTEM_PROMPT, haystack: str | None = None) -&gt; Verdict:
+    &quot;&quot;&quot;haystack = everything the judge was shown (submission, sources, criteria); used to check that quoted evidence is real.&quot;&quot;&quot;
     from openai import OpenAI
 
-    key = hashlib.sha256(json.dumps([model_id, SYSTEM_PROMPT, user_prompt], ensure_ascii=False).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps([model_id, system_prompt, user_prompt], ensure_ascii=False).encode()).hexdigest()
     cdir = _cache_dir() if use_cache else None
     if cdir and (cdir / f&quot;{key}.json&quot;).exists():
         d = json.loads((cdir / f&quot;{key}.json&quot;).read_text())
         try:
-            return Verdict(_parse(d[&quot;raw&quot;], criteria), Usage(**d[&quot;usage&quot;]), model_id, cached=True, raw=d[&quot;raw&quot;])
+            return Verdict(_parse(d[&quot;raw&quot;], criteria, haystack), Usage(**d[&quot;usage&quot;]), model_id, cached=True, raw=d[&quot;raw&quot;])
         except (ValueError, KeyError):
             pass                                            # a bad cache entry is just a miss
 
     model = catalog.resolve(model_id)
     client = OpenAI(base_url=model.base_url, api_key=model.api_key or &quot;none&quot;, max_retries=3, timeout=90)
-    last_err = &quot;&quot;</code></pre></div><div class="notice"><b>What to notice.</b> A disk cache keyed by <code>sha256(model, system, user prompt)</code> means re-grading is free and reproducible. Temperature is 0.</div></div><div class="tw"><table><thead><tr><th>Design choice</th><th>Reason</th></tr></thead><tbody><tr><td>Different family from the agents (Gemini vs Claude/GPT/gpt-oss)</td><td>Avoids a model favouring its own style (self-preference bias).</td></tr><tr><td>Binary criteria, evidence first</td><td>Easier to audit than a 1–10 score; fewer arbitrary choices.</td></tr><tr><td>Blind</td><td>The judge never sees which harness or model produced the answer.</td></tr><tr><td>Submission delimited and treated as untrusted</td><td>Instructions inside an answer ('mark this correct') must be ignored; tested with injection cases.</td></tr><tr><td>Truncate at 12,000 chars; one retry on bad JSON, then InfraError</td><td>Bounded cost; an unparseable judge is an infra failure, not a wrong answer.</td></tr><tr><td>Pass threshold (default 1.0 = every criterion)</td><td>Per-task override possible.</td></tr></tbody></table></div><h3>Evidence the judge is trustworthy</h3><div class="tw"><table><thead><tr><th>Measure</th><th>Result</th><th>Plain meaning</th></tr></thead><tbody><tr><td>Verdict agreement</td><td>94% (κ = 0.87)</td><td>Matches labels on 94% of the 47 cases; κ corrects for guessing.</td></tr><tr><td>Verdict level (positive = judge passes)</td><td>tp/fp/fn/tn = 23/2/1/21</td><td>Pass precision 0.92, pass recall 0.96; fail precision 0.95, fail recall 0.91.</td></tr><tr><td>Criterion level (223 decisions)</td><td>177/6/7/33</td><td>Pass precision 0.97, recall 0.96; fail precision 0.83, recall 0.85.</td></tr></tbody></table></div><div class="co co-warn"><b>Honest limit.</b> The labels were written by the AI assistant, not by a human, and the docs say so. An independent human labelling pass would be stronger evidence. <b>Precision</b> = of the answers the judge passed, how many truly deserved it. <b>Recall</b> = of the answers that deserved a pass, how many the judge passed.</div><p>Details: <code>docs/judge-validation.md</code>; the computation is <code>worker/evalworker/judge_validation.py</code>.</p></section><section class="pg" id="trace" data-i="13"><div class="eyebrow">Grading and evidence · page 14 of 22</div><h1>13 · Traces: seeing what the agent did</h1><p class="lead">One timeline format for every harness, with secrets removed</p><div class="what"><div class="what-t">What's happening</div>
+    last_err, last_kind = &quot;&quot;, &quot;judge_parse&quot;
+    for attempt in range(2):                                # 1 retry for malformed JSON or unusable evidence</code></pre></div><div class="notice"><b>What to notice.</b> A disk cache keyed by <code>sha256(model, system, user prompt)</code> means re-grading is free and reproducible. Temperature is 0.</div></div><div class="tw"><table><thead><tr><th>Design choice</th><th>Reason</th></tr></thead><tbody><tr><td>Different family from the agents (Gemini vs Claude/GPT/gpt-oss)</td><td>Avoids a model favouring its own style (self-preference bias).</td></tr><tr><td>Binary criteria, evidence first</td><td>Easier to audit than a 1–10 score; fewer arbitrary choices.</td></tr><tr><td>Blind</td><td>The judge never sees which harness or model produced the answer.</td></tr><tr><td>Submission delimited and treated as untrusted</td><td>Instructions inside an answer ('mark this correct') must be ignored; tested with injection cases.</td></tr><tr><td>Truncate at 12,000 chars; one retry on bad JSON, then InfraError</td><td>Bounded cost; an unparseable judge is an infra failure, not a wrong answer.</td></tr><tr><td>Pass threshold (default 1.0 = every criterion)</td><td>Per-task override possible.</td></tr></tbody></table></div><h3>Evidence the judge is trustworthy</h3><div class="tw"><table><thead><tr><th>Measure</th><th>Result</th><th>Plain meaning</th></tr></thead><tbody><tr><td>Verdict agreement, 47 cases (labels by the author)</td><td>94% (κ = 0.87)</td><td>Matches the labels on 94% of the 47 cases; κ corrects for guessing.</td></tr><tr><td>Verdict level (positive = judge passes)</td><td>tp/fp/fn/tn = 23/2/1/21</td><td>Pass precision 0.92, pass recall 0.96; fail precision 0.95, fail recall 0.91.</td></tr><tr><td>Criterion level (223 decisions)</td><td>177/6/7/33</td><td>Pass precision 0.97, recall 0.96; fail precision 0.83, recall 0.85.</td></tr><tr><td>Blind human review of EXP-015 trials: 44 criteria in 12 cases</td><td>First pass 41/44 = 93% (κ = 0.63); after two revised labels 43/44 = 98% (κ = 0.85)</td><td>A person labelled every criterion from a packet that hid the judge's answers. The judge never failed a criterion the person passed; where they differed, the judge was the more lenient reader.</td></tr></tbody></table></div><div class="co co-warn"><b>Honest limits.</b> The 47 cases were labelled by the AI assistant, not by a person. The human review fixes that for 12 real trials from the primary study, but it is small (44 criteria, three tasks, very few &quot;not met&quot;), has one labeller, and two labels were revised after seeing where the judge disagreed, so quote the first-pass figure (κ = 0.63) as the blind one. <b>Precision</b> = of the answers the judge passed, how many truly deserved it. <b>Recall</b> = of the answers that deserved a pass, how many the judge passed.</div><p>Details: <code>docs/judge-validation.md</code> and <code>judge_validation/human_review/</code>; the computation is <code>worker/evalworker/judge_validation.py</code>.</p></section><section class="pg" id="trace" data-i="13"><div class="eyebrow">Grading and evidence · page 14 of 22</div><h1>13 · Traces: seeing what the agent did</h1><p class="lead">One timeline format for every harness, with secrets removed</p><div class="what"><div class="what-t">What's happening</div>
 <p>Each harness produces messages in its own shape. After the run, <code>normalize_messages</code> converts them into one list of <b>events</b>, so the UI and the graders need only understand one format. Secrets are replaced with <code>[REDACTED]</code> before anything is saved.</p>
 </div><div class="tw"><table><thead><tr><th>Event kind</th><th>Meaning</th></tr></thead><tbody><tr><td><code>phase_start</code></td><td>A phase began, with its prompt.</td></tr><tr><td><code>system</code>, <code>user_message</code>, <code>assistant_message</code></td><td>The conversation.</td></tr><tr><td><code>tool_call</code> / <code>tool_result</code></td><td>What the agent asked a tool to do and what came back (with timing). <code>mock: true</code> for mock tools.</td></tr><tr><td><code>memory_read</code> / <code>memory_write</code> / <code>skill_invoked</code></td><td>Semantic events, recognised from the tool calls, used by diagnosis and the UI.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/trace.py</span><span class="rng">lines 22–36</span></div><div class="snip-b"><pre class="ln">22
 23
@@ -1240,7 +1314,7 @@ Include every criterion, in the order given.&quot;&quot;&quot;</code></pre></div
     code = d.get(&quot;exit_code&quot;)
     return isinstance(code, int) and code != 0</code></pre></div><div class="notice"><b>What to notice.</b> Errors are detected by a heuristic on the result text. Hermes answers a removed tool with plain text ('Tool … does not exist in this session'), so that case is flagged explicitly; otherwise a wrong tool name would look like success.</div></div><p>Two copies are stored in <code>trial_traces</code>: <b>events</b> (normalised, redacted, shown in the UI) and <b>messages</b> (raw, for audit). <code>GET /trials/:id</code> returns the result, grader reasoning, retry history, the task and config exactly as run, and the trace.</p></section><section class="pg" id="failures" data-i="14"><div class="eyebrow">Grading and evidence · page 15 of 22</div><h1>14 · What counts as a failure: agent versus infrastructure</h1><p class="lead">The most important rule for a fair comparison</p><div class="what"><div class="what-t">What's happening</div>
 <p>If a provider is down, that says nothing about the agent. If the agent loops forever, that does. The platform separates the two: <b>agent failures are scored</b> (as a low score), <b>infrastructure failures are excluded</b> and reported next to the result so you can see whether one config lost more trials than another.</p>
-</div><div class="tw"><table><thead><tr><th>Situation</th><th>Classified as</th><th>What happens</th></tr></thead><tbody><tr><td>Wrong answer, failed tests</td><td>Agent failure</td><td>Trial is <code>done</code>, score low, passed=false.</td></tr><tr><td>Step limit or token budget reached</td><td>Agent failure</td><td><code>done</code>, outcome <code>step_limit</code> / <code>token_budget</code>.</td></tr><tr><td>Wall-clock timeout</td><td>Agent failure (by design)</td><td><code>done</code>, outcome <code>timeout</code>; state-based graders still see what was written.</td></tr><tr><td>Model returns an error the agent caused</td><td>Agent failure</td><td><code>agent_error</code>.</td></tr><tr><td>429, 5xx, overloaded, network</td><td>Infra, retryable</td><td>Retry with backoff; after max attempts, <code>error</code> (excluded).</td></tr><tr><td>401 / 402 / 403, invalid key, no credits</td><td>Infra, fatal</td><td><code>error</code> immediately; fix the key or credits.</td></tr><tr><td>OpenRouter 402 'in_flight_budget_exhausted'</td><td>Infra, transient</td><td>Treated as a throttle with Retry-After.</td></tr><tr><td>Judge unavailable or unparseable twice</td><td>Infra</td><td>Retry then exclude. Never scored as a wrong answer.</td></tr><tr><td>Worker crash / lost lease</td><td>Infra</td><td>Trial returns to pending, up to max attempts, then <code>lease_expired</code>.</td></tr><tr><td>Runner process dies with no result</td><td>Infra</td><td>Retry as <code>runner_crash</code>.</td></tr><tr><td>Invalid task or config (unknown model, bad mock tool schema)</td><td>Config error</td><td><code>error: config</code>, never retried.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/errors.py</span><span class="rng">lines 25–49</span></div><div class="snip-b"><pre class="ln">25
+</div><div class="tw"><table><thead><tr><th>Situation</th><th>Classified as</th><th>What happens</th></tr></thead><tbody><tr><td>Wrong answer, failed tests</td><td>Agent failure</td><td>Trial is <code>done</code>, score low, passed=false.</td></tr><tr><td>Step limit or token budget reached</td><td>Agent failure</td><td><code>done</code>, outcome <code>step_limit</code> / <code>token_budget</code>.</td></tr><tr><td>Wall-clock timeout</td><td>Agent failure (by design)</td><td><code>done</code>, outcome <code>timeout</code>; state-based graders still see what was written.</td></tr><tr><td>Model returns an error the agent caused</td><td>Agent failure</td><td><code>agent_error</code>.</td></tr><tr><td>429, 5xx, overloaded, network</td><td>Infra, retryable</td><td>Retry with backoff; after max attempts, <code>error</code> (excluded).</td></tr><tr><td>401 / 402 / 403, invalid key, no credits</td><td>Infra, fatal</td><td><code>error</code> immediately; fix the key or credits.</td></tr><tr><td>OpenRouter 402 'in_flight_budget_exhausted'</td><td>Infra, transient</td><td>Treated as a throttle with Retry-After.</td></tr><tr><td>Judge unavailable or unparseable twice</td><td>Infra</td><td>Retry then exclude. Never scored as a wrong answer.</td></tr><tr><td>Worker crash / lost lease</td><td>Infra</td><td>Trial returns to pending, up to max attempts, then <code>lease_expired</code>.</td></tr><tr><td>Runner process dies with no result</td><td>Infra</td><td>Retry as <code>runner_crash</code>.</td></tr><tr><td>Invalid task or config (unknown model, bad mock tool schema)</td><td>Config error</td><td><code>error: config</code>, never retried.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">worker/evalworker/errors.py</span><span class="rng">lines 25–50</span></div><div class="snip-b"><pre class="ln">25
 26
 27
 28
@@ -1264,8 +1338,10 @@ Include every criterion, in the order given.&quot;&quot;&quot;</code></pre></div
 46
 47
 48
-49</pre><pre class="cd"><code class="language-python">_RETRYABLE_MARKERS = (&quot;429&quot;, &quot;rate limit&quot;, &quot;rate_limit&quot;, &quot;timed out&quot;, &quot;timeout&quot;, &quot;connection&quot;, &quot;502&quot;, &quot;503&quot;, &quot;504&quot;,
-                      &quot;overloaded&quot;, &quot;temporarily unavailable&quot;, &quot;server error&quot;, &quot;internal server error&quot;)
+49
+50</pre><pre class="cd"><code class="language-python">_RETRYABLE_MARKERS = (&quot;429&quot;, &quot;rate limit&quot;, &quot;rate_limit&quot;, &quot;timed out&quot;, &quot;timeout&quot;, &quot;connection&quot;, &quot;502&quot;, &quot;503&quot;, &quot;504&quot;,
+                      &quot;overloaded&quot;, &quot;temporarily unavailable&quot;, &quot;server error&quot;, &quot;internal server error&quot;,
+                      &quot;provider returned error&quot;)      # OpenRouter&#x27;s wrapper for a failure at the upstream provider (it arrives as HTTP 400)
 _FATAL_MARKERS = (&quot;401&quot;, &quot;403&quot;, &quot;invalid api key&quot;, &quot;authentication&quot;, &quot;insufficient credits&quot;, &quot;payment required&quot;, &quot;402&quot;)
 
 
@@ -1288,7 +1364,7 @@ def classify_error_text(text: str) -&gt; InfraError | None:
         return InfraError(text, kind=&quot;auth_or_billing&quot;, retryable=False)
     if any(m in t for m in _RETRYABLE_MARKERS):
         return InfraError(text, kind=&quot;provider_transient&quot;, retryable=True)
-    return None</code></pre></div><div class="notice"><b>What to notice.</b> Classification is done by marker strings and exception types in one place, so the rule is easy to read and change.</div></div><div class="co co-why"><b>Why exclude rather than count infra errors as failures?</b> Counting them would punish a config for the provider's bad day and could bias a comparison if one config happened to run during an outage. The analysis reports <code>infra_error_rate</code> per config so a reader can check the exclusion is not lopsided.</div></section><section class="pg" id="stats" data-i="15"><div class="eyebrow">Analysis · page 16 of 22</div><h1>15 · Statistics: from trials to a verdict</h1><p class="lead">Paired differences, confidence intervals and two significance tests</p><div class="what"><div class="what-t">What's happening</div>
+    return None</code></pre></div><div class="notice"><b>What to notice.</b> Classification is done by marker strings and exception types in one place, so the rule is easy to read and change. One special case: OpenRouter's HTTP 402 <code>in_flight_budget_exhausted</code> is a temporary throttle, so it is retried after its <code>Retry-After</code> and not treated as an empty account.</div></div><div class="co co-why"><b>Why exclude rather than count infra errors as failures?</b> Counting them would punish a config for the provider's bad day and could bias a comparison if one config happened to run during an outage. The analysis reports <code>infra_error_rate</code> per config so a reader can check the exclusion is not lopsided.</div></section><section class="pg" id="stats" data-i="15"><div class="eyebrow">Analysis · page 16 of 22</div><h1>15 · Statistics: from trials to a verdict</h1><p class="lead">Paired differences, confidence intervals and two significance tests</p><div class="what"><div class="what-t">What's happening</div>
 <p>Agents are random: the same agent can pass a task today and fail it tomorrow. So we run each task several times, then ask <b>"is the gap between A and B bigger than the randomness could explain?"</b></p>
 <p>The trick that makes this sensitive: <b>pairing</b>. Both configs run the <i>same tasks</i>, so a hard task is hard for both and cancels out when we subtract. We compare per-task differences, not two overall averages.</p>
 </div>
@@ -1427,21 +1503,20 @@ export function zeroDifferenceBound(T: number, level = 0.95): number {
   return 1 - Math.pow(1 - level, 1 / T);
 }</code></pre></div><div class="notice"><b>What to notice.</b> <b>Zero-difference case.</b> If no task differs, a bootstrap would report [0, 0], a claim of certainty the data cannot support. Instead we report the exact bound ('rule of three'): with 95% confidence at most about 3/T of tasks could differ. That is <i>not</i> evidence of equivalence, and the UI says so.</div></div>
 <h3>Warnings the UI shows</h3>
-<div class="tw"><table><thead><tr><th>Condition</th><th>Message</th></tr></thead><tbody><tr><td>fewer than 10 paired tasks</td><td>Intervals are unreliable below about 10 tasks.</td></tr><tr><td>no task differs</td><td>Nothing to estimate an effect from; the interval is the exact bound.</td></tr><tr><td>fewer than 6 tasks differ</td><td>Interval built from so few informative tasks undercovers (simulation: ~82% instead of 95%); rely on exact tests and the per-task table.</td></tr></tbody></table></div><div class="co co-why"><b>Why more trials do not fix everything.</b> More trials per task shrink <i>trial noise</i> (about 1/N). They do <b>not</b> shrink the uncertainty from having sampled only 30 tasks. To tighten the interval further you need more <i>tasks</i>, which is exactly what the noise report's projection shows.</div></section><section class="pg" id="analysis" data-i="16"><div class="eyebrow">Analysis · page 17 of 22</div><h1>16 · How the API builds the analysis</h1><p class="lead">From stored rows to leaderboard, comparisons and cost deltas</p><div class="what"><div class="what-t">What's happening</div>
+<div class="tw"><table><thead><tr><th>Condition</th><th>Message</th></tr></thead><tbody><tr><td>fewer than 10 paired tasks</td><td>Intervals are unreliable below about 10 tasks.</td></tr><tr><td>no task differs</td><td>Nothing to estimate an effect from; the interval is the exact bound.</td></tr><tr><td>fewer than 6 tasks differ</td><td>Interval built from so few informative tasks undercovers (simulation: ~82% instead of 95%); rely on exact tests and the per-task table.</td></tr></tbody></table></div><div class="co co-why"><b>Why more trials do not fix everything.</b> More trials per task shrink <i>trial noise</i> (about 1/N). They do <b>not</b> shrink the uncertainty from having sampled only 50 tasks (ten in the primary study). To tighten the interval further you need more <i>tasks</i>, which is exactly what the noise report's projection shows.</div></section><section class="pg" id="analysis" data-i="16"><div class="eyebrow">Analysis · page 17 of 22</div><h1>16 · How the API builds the analysis</h1><p class="lead">From stored rows to leaderboard, comparisons and cost deltas</p><div class="what"><div class="what-t">What's happening</div>
 <p><code>GET /experiments/:id/analysis</code> reads the finished trials, builds a grid, and produces three things: a <b>leaderboard</b> (every config on its own, with a CI), a <b>paired comparison</b> of each other config against a baseline, and <b>resource deltas</b> (cost, latency, tokens, steps). Everything is computed on request from stored rows, so it always matches the export.</p>
-</div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 25–36</span></div><div class="snip-b"><pre class="ln">25
-26
-27
-28
-29
-30
-31
+</div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 31–42</span></div><div class="snip-b"><pre class="ln">31
 32
 33
 34
 35
-36</pre><pre class="cd"><code class="language-typescript">
-type Grid = Map&lt;string, Map&lt;string, TrialIn[]&gt;&gt;;   // config -&gt; task -&gt; done trials
+36
+37
+38
+39
+40
+41
+42</pre><pre class="cd"><code class="language-typescript">type Grid = Map&lt;string, Map&lt;string, TrialIn[]&gt;&gt;;   // config -&gt; task -&gt; done trials
 function buildGrid(rows: TrialIn[]): Grid {
   const g: Grid = new Map();
   for (const r of rows) {
@@ -1451,24 +1526,23 @@ function buildGrid(rows: TrialIn[]): Grid {
     if (!m.has(r.task_id)) m.set(r.task_id, []);
     m.get(r.task_id)!.push(r);
   }
-  return g;</code></pre></div><div class="notice"><b>What to notice.</b> Only <code>status='done'</code> trials enter the grid. Infra errors never reach the statistics.</div></div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 124–139</span></div><div class="snip-b"><pre class="ln">124
-125
-126
-127
-128
-129
-130
-131
-132
-133
-134
-135
-136
-137
-138
-139</pre><pre class="cd"><code class="language-typescript">}
-
-export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid, tasks: Map&lt;string, TaskMeta&gt;, opts: AnalyzeOpts) {
+  return g;
+}</code></pre></div><div class="notice"><b>What to notice.</b> Only <code>status='done'</code> trials enter the grid. Infra errors never reach the statistics.</div></div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 138–153</span></div><div class="snip-b"><pre class="ln">138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153</pre><pre class="cd"><code class="language-typescript">export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid, tasks: Map&lt;string, TaskMeta&gt;, opts: AnalyzeOpts, finals: Map&lt;string, Map&lt;string, number[]&gt;&gt; = new Map()) {
   const gA = grid.get(baseline.hash) ?? new Map&lt;string, TrialIn[]&gt;();
   const gB = grid.get(candidate.hash) ?? new Map&lt;string, TrialIn[]&gt;();
   const paired = [...gA.keys()].filter((t) =&gt; gB.has(t)).sort();
@@ -1481,55 +1555,74 @@ export function compare(baseline: ConfigMeta, candidate: ConfigMeta, grid: Grid,
   const all = paired.map(mk);
   const subsets = {
     all: pairSubset(all, opts),
-    deterministic: pairSubset(all.filter((c) =&gt; !meta(c.task).judge), opts),</code></pre></div><div class="notice"><b>What to notice.</b> A task is compared only if <b>both</b> configs have at least one scored trial on it; the rest are listed as <code>tasks_excluded</code>. The same machinery runs three times: all tasks, deterministic-only, and judge-only, so you can see whether the LLM judge drives a result.</div></div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 173–190</span></div><div class="snip-b"><pre class="ln">173
-174
-175
-176
-177
-178
-179
-180
-181
-182
-183
-184
-185
-186
-187
-188
-189
-190</pre><pre class="cd"><code class="language-typescript">      steps: resourceDelta(paired, gA, gB, (r) =&gt; r.steps, cheap),
-    },
-  };
-}
-
-export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[], baselineHash: string | undefined, opts: AnalyzeOpts = {}) {
+    deterministic: pairSubset(all.filter((c) =&gt; !meta(c.task).judge), opts),
+    judge: pairSubset(all.filter((c) =&gt; meta(c.task).judge), opts),
+  };</code></pre></div><div class="notice"><b>What to notice.</b> A task is compared only if <b>both</b> configs have at least one scored trial on it; the rest are listed as <code>tasks_excluded</code>. The same machinery runs three times: all tasks, deterministic-only, and judge-only, so you can see whether the LLM judge drives a result.</div></div><div class="snip"><div class="snip-h"><span class="path">api/src/analysis.ts</span><span class="rng">lines 197–213</span></div><div class="snip-b"><pre class="ln">197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213</pre><pre class="cd"><code class="language-typescript">export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[], baselineHash: string | undefined, opts: AnalyzeOpts = {}) {
   const o = { iters: 10000, seed: 1234, ...opts };
   const grid = buildGrid(rows);
+  const finals = new Map(configs.map((c) =&gt; [c.hash, finalizedCells(rows.filter((r) =&gt; r.config_hash === c.hash))]));
   const tmap = new Map(tasks.map((t) =&gt; [t.id, t]));
   const base = configs.find((c) =&gt; c.hash === baselineHash) ?? configs.find((c) =&gt; /base/i.test(c.label)) ?? configs[0];
   const toolTasks = toolTaskRows(grid, configs);
+  const judgeTasks = judgeTaskRows(grid, configs.map((c) =&gt; c.hash));
   return {
     method: {
       ci: &#x27;95% expanded-percentile cluster bootstrap over tasks (paired)&#x27;, bootstrap_iters: o.iters, seed: o.seed,
       paired_test: &#x27;sign-flip randomization test on per-task deltas (exact when &lt;=16 tasks differ)&#x27;,
       secondary_test: &#x27;exact McNemar on per-task majority outcomes&#x27;,
       verdict_rule: &quot;&#x27;better&#x27;/&#x27;worse&#x27; only if the CI excludes 0 AND the paired test rejects at 5%; one without the other is &#x27;borderline&#x27;&quot;,
-      scoring: &quot;only status=&#x27;done&#x27; trials are scored; infrastructure errors are excluded and reported&quot;,</code></pre></div><div class="notice"><b>What to notice.</b> The method block is returned with the numbers (iterations, seed, test names, verdict rule), so every result documents how it was computed.</div></div><div class="tw"><table><thead><tr><th>Output</th><th>Contents</th></tr></thead><tbody><tr><td>Leaderboard</td><td>pass rate and score with CI, task mix (always-pass / always-fail / mixed), outcome counts, infra-error rate, cost per trial and per pass, latency mean/p50/p95, tokens, steps.</td></tr><tr><td>Comparison · pass</td><td>A, B, delta CI, sign-flip p, McNemar table, verdict, noise report, warnings.</td></tr><tr><td>Comparison · per task</td><td>Both pass rates, delta with interval, verdict, score delta, cost A/B. Sorted by size of change.</td></tr><tr><td>Comparison · by category</td><td>Delta per task category (code, memory, …).</td></tr><tr><td>Resources</td><td>Cost, latency, tokens, steps as paired deltas with CIs (cheaper bootstrap, 4,000 draws).</td></tr></tbody></table></div><p>A small in-memory cache keys results by experiment, baseline, iterations, seed and the count and latest finish time of trials, so it refreshes as trials complete.</p></section><section class="pg" id="diagnosis" data-i="17"><div class="eyebrow">Analysis · page 18 of 22</div><h1>17 · Failure diagnosis and contamination check</h1><p class="lead">Why did it fail, and did a pass come from cheating?</p><div class="what"><div class="what-t">What's happening</div>
-<p>A pass rate says <i>how much</i> failed, not <i>why</i>. The diagnosis classifies every failed trial into exactly one cause using ordered rules (first match wins). It also runs a <b>contamination check</b>: a pass on a memory or skill task by a config with that feature <i>off</i> is suspicious.</p>
-</div><div class="snip"><div class="snip-h"><span class="path">api/src/diagnosis.ts</span><span class="rng">lines 31–43</span></div><div class="snip-b"><pre class="ln">31
-32
-33
-34
-35
-36
-37
-38
-39
-40
-41
-42
-43</pre><pre class="cd"><code class="language-typescript">export function classify(t: DiagTrial): { cause: Cause; detail: string } {
+      scoring: &quot;only status=&#x27;done&#x27; trials are scored; infrastructure errors are excluded from agent success and reported&quot;,
+      success_rates: &#x27;agent success = passed / scored trials; end-to-end system success = passed / finalized trials (scored + exhausted infrastructure failures); infrastructure failure rate = infrastructure failures / finalized trials. Per task first, then the macro average over tasks. Pending, running and cancelled trials are in none of them; retried attempts are not extra trials.&#x27;,
+    },</code></pre></div><div class="notice"><b>What to notice.</b> The method block is returned with the numbers (iterations, seed, test names, verdict rule), so every result documents how it was computed.</div></div><div class="tw"><table><thead><tr><th>Output</th><th>Contents</th></tr></thead><tbody><tr><td>Leaderboard</td><td>pass rate and score with CI, task mix (always-pass / always-fail / mixed), outcome counts, infra-error rate, cost per trial and per pass, latency mean/p50/p95, tokens, steps.</td></tr><tr><td>Comparison · pass</td><td>A, B, delta CI, sign-flip p, McNemar table, verdict, noise report, warnings.</td></tr><tr><td>Comparison · per task</td><td>Both pass rates, delta with interval, verdict, score delta, cost A/B. Sorted by size of change.</td></tr><tr><td>Comparison · by category</td><td>Delta per task category (code, memory, …).</td></tr><tr><td>Resources</td><td>Cost, latency, tokens, steps as paired deltas with CIs (cheaper bootstrap, 4,000 draws).</td></tr></tbody></table></div><p>A small in-memory cache keys results by experiment, baseline, iterations, seed and the count and latest finish time of trials, so it refreshes as trials complete.</p></section><section class="pg" id="diagnosis" data-i="17"><div class="eyebrow">Analysis · page 18 of 22</div><h1>17 · Failure diagnosis and contamination check</h1><p class="lead">Why did it fail, and did a pass come from cheating?</p><div class="what"><div class="what-t">What's happening</div>
+<p>A pass rate says <i>how much</i> failed, not <i>why</i>. The diagnosis classifies every failed trial into exactly one of twelve causes using ordered rules (first match wins), covering the five the assignment names: wrong tool, wrong or hallucinated arguments, gave up early, loop or budget exhaustion, and grader disagreement. It also runs a <b>contamination check</b>: a pass on a memory or skill task by a config with that feature <i>off</i> is suspicious.</p>
+</div><div class="snip"><div class="snip-h"><span class="path">api/src/diagnosis.ts</span><span class="rng">lines 82–111</span></div><div class="snip-b"><pre class="ln">82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111</pre><pre class="cd"><code class="language-typescript">export function classify(t: DiagTrial): { cause: Cause; detail: string } {
+  const repeat = t.max_repeat ?? 0;
+  if (repeat &gt;= LOOP_REPEATS) return { cause: &#x27;loop&#x27;, detail: `the same call ${repeat} times${t.outcome &amp;&amp; t.outcome !== &#x27;completed&#x27; ? `, then ${t.outcome.replace(&#x27;_&#x27;, &#x27; &#x27;)}` : &#x27;&#x27;}` };
   if (t.outcome &amp;&amp; t.outcome !== &#x27;completed&#x27;) return { cause: &#x27;limit&#x27;, detail: t.outcome.replace(&#x27;_&#x27;, &#x27; &#x27;) };
   const feat = featureOf(t.category);
   if (feat) {
@@ -1537,18 +1630,28 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
     const used = (t.kinds.memory_read ?? 0) + (t.kinds.memory_write ?? 0) + (t.kinds.skill_invoked ?? 0) &gt; 0;
     return { cause: used ? &#x27;feature_misused&#x27; : &#x27;feature_unused&#x27;, detail: &#x27;&#x27; };
   }
-  const bad = (t.graders ?? []).filter((g) =&gt; !g.passed);
+  const all = t.graders ?? [];
+  const bad = all.filter((g) =&gt; !g.passed);
+  const calls = t.kinds.tool_call ?? 0;
+  const final = (t.final ?? &#x27;&#x27;).trim();
+  if (final &amp;&amp; final.length &lt;= 600 &amp;&amp; calls &lt;= 2 &amp;&amp; GAVE_UP.test(final)) return { cause: &#x27;gave_up&#x27;, detail: `${calls} tool call(s), then: “${clip(final, 90)}”` };
+  const tt = bad.find((g) =&gt; g.grader === &#x27;tool_trace&#x27;);
+  if (tt) { const f = toolFault(tt); return { cause: f.kind === &#x27;args&#x27; ? &#x27;bad_args&#x27; : &#x27;wrong_tool&#x27;, detail: f.detail }; }
+  if (!all.some((g) =&gt; g.grader === &#x27;tool_trace&#x27;) &amp;&amp; t.malformed_last) return { cause: &#x27;bad_args&#x27;, detail: `${t.malformed_calls ?? 1} call(s) with arguments that were not valid JSON, including the last one` };
   const judge = bad.find((g) =&gt; g.grader === &#x27;llm_judge&#x27;);
-  if (judge) return { cause: &#x27;judge_unmet&#x27;, detail: (judge.details?.criteria ?? []).filter((c: any) =&gt; !c.met).map((c: any) =&gt; c.id).join(&#x27;, &#x27;) };
-  return bad.some((g) =&gt; g.grader === &#x27;pytest&#x27;) ? { cause: &#x27;wrong_code&#x27;, detail: &#x27;&#x27; } : { cause: &#x27;wrong_output&#x27;, detail: bad.map((g) =&gt; g.grader).join(&#x27;, &#x27;) };
-}</code></pre></div><div class="notice"><b>What to notice.</b> Rule order matters: budget exhaustion first; then memory/skill tasks (was the feature on? did the agent use it?); then the judge; then hidden tests; otherwise the output simply did not match.</div></div><div class="tw"><table><thead><tr><th>Cause</th><th>Meaning</th></tr></thead><tbody><tr><td>Ran out of budget</td><td>Step, token or time limit.</td></tr><tr><td>Needed memory/skills (off)</td><td>Config could not have known.</td></tr><tr><td>Used memory/skills, still wrong</td><td>Feature on and used, output wrong.</td></tr><tr><td>Had memory/skills, ignored them</td><td>Feature on, never touched.</td></tr><tr><td>Judge: criteria not met</td><td>Names the failed criteria.</td></tr><tr><td>Hidden tests failed</td><td>Code ran, tests failed.</td></tr><tr><td>Output did not match</td><td>File / value / state check failed.</td></tr></tbody></table></div><div class="co co-why"><b>Why contamination matters.</b> An early experiment (EXP-003) showed passes on skill tasks from configs with skills off: the agent could read the skill library from disk. That result is marked contaminated and superseded; the fix is the fail-closed startup check from the isolation page, and the diagnosis now flags such passes (and whether the trace touched a skill file).</div><p>The classifier is a heuristic, not ground truth; the UI says so. It is deliberately simple so a reader can verify any label by reading the trace.</p></section><section class="pg" id="api" data-i="18"><div class="eyebrow">Interfaces · page 19 of 22</div><h1>18 · API surface</h1><p class="lead">Every endpoint and what it does</p><div class="what"><div class="what-t">What's happening</div>
+  const judgePassed = all.some((g) =&gt; g.grader === &#x27;llm_judge&#x27; &amp;&amp; g.passed);
+  const outputBad = bad.filter((g) =&gt; g.grader !== &#x27;llm_judge&#x27; &amp;&amp; g.grader !== &#x27;tool_trace&#x27;);
+  if (judgePassed &amp;&amp; outputBad.length) return { cause: &#x27;grader_disagreement&#x27;, detail: `the judge passed it, but ${outputBad.map((g) =&gt; g.grader).join(&#x27;, &#x27;)} failed` };
+  if (judge) {
+    const unmet = (judge.details?.criteria ?? []).filter((c: any) =&gt; (c.verdict ? c.verdict === &#x27;fail&#x27; : !c.met)).map((c: any) =&gt; (c.required ? `${c.id} (required)` : c.id));
+    const unevaluable = (judge.details?.failure?.required_unevaluable ?? []).map((id: string) =&gt; `${id} (required, could not be evaluated)`);
+    return { cause: &#x27;judge_unmet&#x27;, detail: [...unmet, ...unevaluable].join(&#x27;, &#x27;) };
+  }
+  const kind = (g: { details?: any }) =&gt; ({ missing_artifact: &#x27;missing&#x27;, invalid_artifact: &#x27;unusable path&#x27; } as Record&lt;string, string&gt;)[g.details?.failure_kind] ?? &#x27;&#x27;;
+  return bad.some((g) =&gt; g.grader === &#x27;pytest&#x27;) ? { cause: &#x27;wrong_code&#x27;, detail: &#x27;&#x27; } : { cause: &#x27;wrong_output&#x27;, detail: bad.map((g) =&gt; (kind(g) ? `${g.grader} (${kind(g)})` : g.grader)).join(&#x27;, &#x27;) };
+}</code></pre></div><div class="notice"><b>What to notice.</b> Rule order matters: a loop first (the same call four or more times), then budget exhaustion; then memory/skill tasks (was the feature on? did the agent use it?); then a short refusal (gave up); then the tool-use check (wrong tool or wrong arguments); then unparseable arguments the agent never recovered from; then judge-passed-but-a-check-failed (graders disagree); then the judge; and last the output itself. The first match wins.</div></div><div class="tw"><table><thead><tr><th>Rule</th><th>Cause</th><th>Meaning</th></tr></thead><tbody><tr><td>1</td><td>Stuck in a loop</td><td>The same tool call with the same arguments four or more times, and still not successful. Counts identical calls; it does not read intent.</td></tr><tr><td>2</td><td>Ran out of budget</td><td>Hit the step, token or time limit and the output was not correct.</td></tr><tr><td>3</td><td>Needed memory/skills (off)</td><td>The task needs memory or skills and this config has them off, so the agent could not know.</td></tr><tr><td>3</td><td>Used memory/skills, still wrong</td><td>The feature was on and used, but the output is wrong.</td></tr><tr><td>3</td><td>Had memory/skills, ignored them</td><td>The feature was on, never touched.</td></tr><tr><td>4</td><td>Gave up early</td><td>A normal end with a short reply that says it could not or would not, after at most two tool calls. Looks for refusal wording.</td></tr><tr><td>5</td><td>Wrong tool arguments</td><td>Right tool, wrong arguments: rejected by the tool's schema, or never matching the tool-trace check; or, with no tool-trace check, the last call was not valid JSON and the agent never recovered.</td></tr><tr><td>6</td><td>Wrong tool</td><td>The tool-trace check failed: an expected tool never called, a forbidden one called, calls out of order, or too many unnecessary calls.</td></tr><tr><td>7</td><td>Graders disagree</td><td>The LLM judge passed it but a deterministic output check failed: one of the two is wrong, so read the trial.</td></tr><tr><td>8</td><td>Judge: criteria not met</td><td>The judge failed it; names the unmet criteria.</td></tr><tr><td>9</td><td>Hidden tests failed</td><td>The code ran but failed the hidden unit tests.</td></tr><tr><td>10</td><td>Output did not match</td><td>A file, value, reply or final-state check failed.</td></tr></tbody></table></div><div class="co co-why"><b>Why contamination matters.</b> An early experiment (EXP-003) showed passes on skill tasks from configs with skills off: the agent could read the skill library from disk. That result is marked contaminated and superseded; the fix is the fail-closed startup check from the isolation page, and the diagnosis now flags such passes (and whether the trace touched a skill file).</div><p>The classifier is a heuristic, not ground truth; the UI says so. It is deliberately simple so a reader can verify any label by reading the trace. It was checked by reading samples of each label against its trial, not by a measured precision. Details and limits: <code>docs/failure-causes.md</code>.</p></section><section class="pg" id="api" data-i="18"><div class="eyebrow">Interfaces · page 19 of 22</div><h1>18 · API surface</h1><p class="lead">Every endpoint and what it does</p><div class="what"><div class="what-t">What's happening</div>
 <p>The API is thin: it validates input, reads and writes Postgres, and runs the statistics. There is no authentication; the service is bound to localhost.</p>
-</div><div class="tw"><table><thead><tr><th>Method and path</th><th>Purpose</th></tr></thead><tbody><tr><td><code>GET /health</code></td><td>Liveness.</td></tr><tr><td><code>POST /tasks/sync</code></td><td>Load all <code>tasks/*.yaml</code> as versions.</td></tr><tr><td><code>POST /tasks</code></td><td>Add or edit a task from YAML plus optional mock tools (new version). Returns <code>reverted</code> if it returns to older content.</td></tr><tr><td><code>GET /tasks</code>, <code>/tasks/:id</code>, <code>/tasks/:id/yaml</code></td><td>List (with tool counts), one task, or its editable YAML.</td></tr><tr><td><code>GET /models</code>, <code>/harnesses</code></td><td>Catalog and the harnesses workers registered.</td></tr><tr><td><code>POST /configs</code>, <code>GET /configs</code></td><td>Create a config version; list.</td></tr><tr><td><code>POST /experiments</code></td><td>Create and expand an experiment.</td></tr><tr><td><code>POST /experiments/estimate</code></td><td>Cost and wall-time estimate.</td></tr><tr><td><code>GET /experiments</code>, <code>/experiments/:id</code></td><td>List with progress and cost; one with per-config summary.</td></tr><tr><td><code>GET /experiments/:id/trials</code></td><td>Trials, filterable by config, task, status.</td></tr><tr><td><code>GET /experiments/:id/analysis</code></td><td>Leaderboard and paired comparisons (<code>?baseline=&iters=&seed=</code>).</td></tr><tr><td><code>GET /experiments/:id/diagnosis</code></td><td>Failure causes and contamination.</td></tr><tr><td><code>GET /experiments/:id/export?format=json|csv</code></td><td>One row per trial: config, task, score, tokens, cost, latency, grader results.</td></tr><tr><td><code>POST /experiments/:id/cancel</code></td><td>Marks cancelled and cancels pending trials; running ones finish.</td></tr><tr><td><code>GET /trials/:id</code></td><td>A trial in full, with trace.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">api/src/schemas.ts</span><span class="rng">lines 15–46</span></div><div class="snip-b"><pre class="ln">15
-16
-17
-18
-19
-20
+</div><div class="tw"><table><thead><tr><th>Method and path</th><th>Purpose</th></tr></thead><tbody><tr><td><code>GET /health</code></td><td>Liveness.</td></tr><tr><td><code>POST /tasks/sync</code></td><td>Load all <code>tasks/*.yaml</code> as versions.</td></tr><tr><td><code>POST /tasks</code></td><td>Add or edit a task from YAML plus optional mock tools (new version). Returns <code>reverted</code> if it returns to older content.</td></tr><tr><td><code>GET /tasks</code>, <code>/tasks/:id</code>, <code>/tasks/:id/yaml</code></td><td>List (with tool counts), one task, or its editable YAML.</td></tr><tr><td><code>GET /models</code>, <code>/harnesses</code></td><td>Catalog and the harnesses workers registered.</td></tr><tr><td><code>POST /configs</code>, <code>GET /configs</code></td><td>Create a config version; list.</td></tr><tr><td><code>POST /experiments</code></td><td>Create and expand an experiment.</td></tr><tr><td><code>POST /experiments/estimate</code></td><td>Cost and wall-time estimate.</td></tr><tr><td><code>GET /experiments</code>, <code>/experiments/:id</code></td><td>List with progress and cost; one with per-config summary.</td></tr><tr><td><code>GET /experiments/:id/trials</code></td><td>Trials, filterable by config, task, status.</td></tr><tr><td><code>GET /experiments/:id/analysis</code></td><td>Leaderboard and paired comparisons (<code>?baseline=&iters=&seed=</code>).</td></tr><tr><td><code>GET /experiments/:id/diagnosis</code></td><td>Failure causes and contamination.</td></tr><tr><td><code>GET /experiments/:id/export?format=json|csv</code></td><td>One row per trial: config, task, score, tokens, cost, latency, grader results.</td></tr><tr><td><code>POST /experiments/:id/cancel</code></td><td>Marks cancelled and cancels pending trials; running ones finish.</td></tr><tr><td><code>GET /trials/:id</code></td><td>A trial in full, with trace.</td></tr></tbody></table></div><div class="snip"><div class="snip-h"><span class="path">api/src/schemas.ts</span><span class="rng">lines 20–40</span></div><div class="snip-b"><pre class="ln">20
 21
 22
 23
@@ -1568,13 +1671,7 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
 37
 38
 39
-40
-41
-42
-43
-44
-45
-46</pre><pre class="cd"><code class="language-typescript">export const TaskSchema = z.object({
+40</pre><pre class="cd"><code class="language-typescript">export const TaskSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/i),
   category: z.string().default(&#x27;general&#x27;),
   description: z.string().default(&#x27;&#x27;),
@@ -1588,30 +1685,19 @@ export function analyze(rows: TrialIn[], tasks: TaskMeta[], configs: ConfigMeta[
   // Optional with NO default: a task that does not use them keeps exactly the same content hash as before they existed.
   tools: z.array(MockToolSchema).max(20).optional(),
   disable_builtin_tools: z.union([z.literal(&#x27;all&#x27;), z.array(z.string())]).optional(),
+  initial_state: z.record(z.unknown()).optional(),          // starting state of stateful mock tools
+  // phases: &#x27;separate&#x27; (default, omitted) = each phase is a new session, only memory carries over; &#x27;shared&#x27; = the phases are ONE conversation.
+  session: z.enum([&#x27;separate&#x27;, &#x27;shared&#x27;]).optional(),
 }).refine((t) =&gt; !!t.prompt !== !!t.phases?.length, { message: &#x27;give exactly one of prompt or phases&#x27; })
-  .superRefine((t, ctx) =&gt; { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [&#x27;tools&#x27;] }); });
-
-export const ConfigSchema = z.object({
-  name: z.string().min(1),
-  harness: z.string().min(1),
-  model: z.string().min(1),
-  settings: z.record(z.unknown()).default({}),
-});
-
-export const ExperimentSchema = z.object({
-  name: z.string().min(1),
-  hypothesis: z.string().optional(),
-  n_trials: z.number().int().min(1).max(100),
-  configs: z.array(z.string()).min(1),           // config hashes
-  tasks: z.union([z.literal(&#x27;all&#x27;), z.array(z.string()).min(1)]).default(&#x27;all&#x27;),
-  max_attempts: z.number().int().min(1).max(10).default(3),
-});</code></pre></div><div class="notice"><b>What to notice.</b> Zod schemas are the single gatekeeper for task, config and experiment input. Optional <code>tools</code> / <code>disable_builtin_tools</code> have no defaults so existing hashes stay stable.</div></div><p>The Python worker has a parallel copy of the mock-tool schema rules; a unit test checks the two lists agree.</p></section><section class="pg" id="ui" data-i="19"><div class="eyebrow">Interfaces · page 20 of 22</div><h1>19 · The user interface</h1><p class="lead">Which screen shows what</p><div class="what"><div class="what-t">What's happening</div>
+  .superRefine((t, ctx) =&gt; { for (const message of taskToolProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [&#x27;tools&#x27;] }); })
+  .superRefine((t, ctx) =&gt; { for (const message of taskJudgeProblems(t)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [&#x27;graders&#x27;] }); })
+  .superRefine((t, ctx) =&gt; { for (const message of gradersProblems(t.graders)) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [&#x27;graders&#x27;] }); });</code></pre></div><div class="notice"><b>What to notice.</b> Zod schemas are the single gatekeeper for task, config and experiment input. Optional <code>tools</code>, <code>disable_builtin_tools</code>, <code>initial_state</code> and <code>session</code> have no defaults, so existing task hashes stay stable.</div></div><p>The Python worker has a parallel copy of the mock-tool schema rules; a unit test checks the two lists agree.</p></section><section class="pg" id="ui" data-i="19"><div class="eyebrow">Interfaces · page 20 of 22</div><h1>19 · The user interface</h1><p class="lead">Which screen shows what</p><div class="what"><div class="what-t">What's happening</div>
 <p>The UI is a Vue 3 + TypeScript app with a sidebar and eight screens. It never computes statistics: it displays what the API returns, so numbers cannot drift from the export.</p>
-</div><div class="tw"><table><thead><tr><th>Route</th><th>Screen</th><th>What you do there</th></tr></thead><tbody><tr><td><code>/</code></td><td>Home</td><td>Short how-to-use guide and the main steps.</td></tr><tr><td><code>/dashboard</code></td><td>Dashboard</td><td>What is done, what is running, quick stats.</td></tr><tr><td><code>/tasks</code></td><td>Tasks</td><td>Browse (filter by task name, 20 per page), add or edit a task and its mock tools (saves a new version).</td></tr><tr><td><code>/configs</code></td><td>Configs</td><td>See and create harness × model × settings versions.</td></tr><tr><td><code>/new</code></td><td>New experiment</td><td>Pick configs, tasks, N; see the cost estimate; launch.</td></tr><tr><td><code>/experiments</code></td><td>Experiments</td><td>List with live progress and spend.</td></tr><tr><td><code>/experiments/:id</code></td><td>Experiment</td><td>Tabs: Results (pass rates, trials passed), Compare (all configs side by side against a chosen reference, per-task table, noise), Cost &amp; speed, Tool use (only when the experiment has tool-trace tasks), Diagnosis, Trials, Setup; export buttons.</td></tr><tr><td><code>/trials/:id</code></td><td>Trial inspector</td><td>Step-by-step trace, grader reasoning, retry history, 'mock' tags.</td></tr></tbody></table></div><p>Design: Inter 14 px, primary #004EEB, 260 px sidebar, flat page headers, summary cards, 44 px controls. Project tests: <code>vue-tsc</code>, vitest, and a production build.</p></section><section class="pg" id="repro" data-i="20"><div class="eyebrow">Wrap-up · page 21 of 22</div><h1>20 · Reproducibility and known limits</h1><p class="lead">What is guaranteed, and what is honestly not</p><div class="what"><div class="what-t">What's happening</div>
+</div><div class="tw"><table><thead><tr><th>Route</th><th>Screen</th><th>What you do there</th></tr></thead><tbody><tr><td><code>/</code></td><td>Home</td><td>Short how-to-use guide and the main steps.</td></tr><tr><td><code>/dashboard</code></td><td>Dashboard</td><td>What is done, what is running, quick stats.</td></tr><tr><td><code>/tasks</code></td><td>Tasks</td><td>Browse in a table that scrolls inside its card, with search, sortable columns and 20 per page; add or edit a task and its mock tools (saves a new version).</td></tr><tr><td><code>/configs</code></td><td>Configs</td><td>See and create harness × model × settings versions, with search, sorting and paging like the Tasks page.</td></tr><tr><td><code>/new</code></td><td>New experiment</td><td>Pick configs, tasks, N; see the cost estimate; launch.</td></tr><tr><td><code>/experiments</code></td><td>Experiments</td><td>List with live progress and spend.</td></tr><tr><td><code>/experiments/:id</code></td><td>Experiment</td><td>A tab bar that stays pinned while the content scrolls: Results (pass rates, trials passed), Compare (every config against one <b>baseline</b> picked in the tab bar: agent success and end-to-end success tables with intervals, per-task results, and a Deep Dive card with the second test, run-to-run noise, effect of more trials and change by category), Cost &amp; speed, Tool use (only when the experiment has tool-trace tasks), Judge (only when it has judged tasks), Diagnosis (why trials failed), Trials, Setup; export buttons. Explanations sit behind (i) hover tooltips instead of as extra lines.</td></tr><tr><td><code>/trials/:id</code></td><td>Trial inspector</td><td>A pinned tab bar with Summary (the verdict, task and checks in one card), Step by step (the trace, grader reasoning, retry history, 'mock' tags) and Details.</td></tr></tbody></table></div><p>Design: Inter 14 px, primary #004EEB, 260 px sidebar, flat page headers, summary cards, 44 px controls. Project tests: <code>vue-tsc</code>, vitest, and a production build.</p></section><section class="pg" id="repro" data-i="20"><div class="eyebrow">Wrap-up · page 21 of 22</div><h1>20 · Reproducibility and known limits</h1><p class="lead">What is guaranteed, and what is honestly not</p><div class="what"><div class="what-t">What's happening</div>
 <p>A result is only worth defending if you can say how it was produced and where it might be wrong. This page lists both.</p>
-</div><div class="tw"><table><thead><tr><th>Why a result can be reproduced</th><th>How</th></tr></thead><tbody><tr><td>Exact inputs</td><td>Trials point at task and config <i>hashes</i>; nothing is edited in place.</td></tr><tr><td>Exact method</td><td>Seeded bootstrap and tests; method block returned with every analysis.</td></tr><tr><td>Exact data</td><td><code>/export</code> gives every trial; docs/results keeps the published experiments.</td></tr><tr><td>Exact model prices</td><td>Catalog read on a stated date; cost computed by the platform.</td></tr></tbody></table></div><div class="tw"><table><thead><tr><th>Known limit</th><th>Effect</th></tr></thead><tbody><tr><td>30 tasks, one provider route for most runs</td><td>Intervals are wide; conclusions apply to this task mix, not to agents in general.</td></tr><tr><td>Judge labels were AI-written</td><td>Judge agreement is evidence, not proof; independent human labels would be stronger.</td></tr><tr><td>Temperature 0 is not fully deterministic</td><td>Providers still vary run to run; that variance is what N trials measure.</td></tr><tr><td>Timeouts count against the agent</td><td>A slow provider is indistinguishable from a slow model; noted as a trade-off.</td></tr><tr><td>Isolation is uid + process group, not a VM</td><td>Adequate for this threat model; a hostile agent would need stronger sandboxing.</td></tr><tr><td>Diagnosis is rule-based</td><td>Labels are a guide, not ground truth.</td></tr><tr><td>No authentication, single node</td><td>Meant for a local evaluation, not a shared service.</td></tr></tbody></table></div>
+</div><div class="tw"><table><thead><tr><th>Why a result can be reproduced</th><th>How</th></tr></thead><tbody><tr><td>Exact inputs</td><td>Trials point at task and config <i>hashes</i>; nothing is edited in place.</td></tr><tr><td>Exact method</td><td>Seeded bootstrap and tests; method block returned with every analysis.</td></tr><tr><td>Exact data</td><td><code>/export</code> gives every trial; <code>results/</code> and <code>docs/results/</code> keep the published exports, and all 23 experiments with full traces load into a fresh install.</td></tr><tr><td>Exact model prices</td><td>Catalog read on a stated date; cost computed by the platform.</td></tr></tbody></table></div><div class="tw"><table><thead><tr><th>Known limit</th><th>Effect</th></tr></thead><tbody><tr><td>50 tasks (ten in the primary study), one provider route for most runs</td><td>Intervals are wide; conclusions apply to this task mix, not to agents in general.</td></tr><tr><td>Judge labels: 47 AI-written, 44 criteria human-labelled</td><td>Agreement is evidence, not proof. The human review is small (12 cases, three tasks, one labeller; κ 0.63 on the blind first pass, 0.85 after two labels were revised).</td></tr><tr><td>Temperature 0 is not fully deterministic</td><td>Providers still vary run to run; that variance is what N trials measure.</td></tr><tr><td>Timeouts count against the agent</td><td>A slow provider is indistinguishable from a slow model; noted as a trade-off.</td></tr><tr><td>Isolation is uid + process group, not a VM</td><td>Adequate for this threat model; a hostile agent would need stronger sandboxing.</td></tr><tr><td>Diagnosis is rule-based</td><td>Labels are a guide, not ground truth.</td></tr><tr><td>No authentication, single node</td><td>Meant for a local evaluation, not a shared service.</td></tr></tbody></table></div>
 <h3>Real experiments</h3>
-<div class="tw"><table><thead><tr><th>ID</th><th>What</th><th>Result</th></tr></thead><tbody><tr><td>EXP-004</td><td>Haiku 5.5, 29 tasks (the reported result). H1: Hermes with memory+skills on vs off. H2: Hermes vs Minimal, same model</td><td>H1: +26.9 pp [+10.3, +44.1], p = 0.0078. H2: 0 of 29 tasks differ, so only a bound (about ±9.8 pp), not proof of equivalence. Cost $0.545.</td></tr><tr><td>EXP-003</td><td>Same idea, contaminated (skills readable on disk)</td><td>Superseded; kept as the story of why the startup probe exists.</td></tr><tr><td>EXP-001/002</td><td>Pilots</td><td>Used to shake out the pipeline.</td></tr><tr><td>EXP-006</td><td>Mock-tools demo (refund-order, both harnesses)</td><td>6/6 passed, about $0.003.</td></tr></tbody></table></div><p>More: <code>docs/DESIGN.md</code>, <code>docs/EXPERIMENT.md</code>, <code>docs/stats-validation.md</code>.</p></section><section class="pg" id="glossary" data-i="21"><div class="eyebrow">Wrap-up · page 22 of 22</div><h1>Glossary</h1><p class="lead">Plain-language definitions</p><div class="what"><div class="what-t">What's happening</div><p>Short definitions of every term used on these pages.</p></div><div class="tw"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>Harness</td><td>The engine that runs an agent: prompt, tool loop, memory, skills (Hermes, Minimal).</td></tr><tr><td>Model</td><td>The language model the harness calls (e.g. Claude Haiku 5.5).</td></tr><tr><td>Config</td><td>A harness × model × settings combination, versioned.</td></tr><tr><td>Task</td><td>A prompt (or phases), files, graders and limits.</td></tr><tr><td>Trial</td><td>One run of one task under one config. N trials per task per config.</td></tr><tr><td>Experiment</td><td>A planned comparison: tasks × configs × N.</td></tr><tr><td>Grader</td><td>Code that turns a run into a score and pass/fail.</td></tr><tr><td>LLM judge</td><td>A model that grades against a rubric; validated against labelled cases.</td></tr><tr><td>Lease / heartbeat</td><td>A time-limited claim on a trial, renewed while the worker is alive.</td></tr><tr><td>Infra error</td><td>A platform or provider failure; retried then excluded from scoring.</td></tr><tr><td>Agent failure</td><td>Wrong output, limit or timeout; scored as a failure.</td></tr><tr><td>Pairing</td><td>Comparing both configs on the same tasks so task difficulty cancels.</td></tr><tr><td>Delta</td><td>B minus A for a task or overall. 'pp' = percentage points.</td></tr><tr><td>Cluster bootstrap</td><td>Resampling whole tasks many times to estimate the spread of the average delta.</td></tr><tr><td>CI (confidence interval)</td><td>A range of plausible true effects (95% here).</td></tr><tr><td>p-value</td><td>How often a gap this big would appear if there were no real difference.</td></tr><tr><td>Sign-flip test</td><td>A paired test that randomly flips the sign of per-task deltas to simulate 'no difference'.</td></tr><tr><td>McNemar test</td><td>Paired test on tasks where only one config passes.</td></tr><tr><td>Cohen's κ</td><td>Agreement beyond chance (judge vs labels).</td></tr><tr><td>Precision / recall</td><td>Of judge passes, the share that were right / of true passes, the share the judge caught.</td></tr><tr><td>Mock tool</td><td>A fake, deterministic tool defined inside a task.</td></tr><tr><td>Trace / event</td><td>The normalised step-by-step record of a run.</td></tr><tr><td>Contamination</td><td>A pass that could come from information the config should not have.</td></tr><tr><td>Noise</td><td>Variation from agent randomness (trial noise) and from which tasks were sampled.</td></tr></tbody></table></div></section>
+<div class="tw"><table><thead><tr><th>ID</th><th>What</th><th>Result</th></tr></thead><tbody><tr><td>EXP-015 (primary)</td><td>Same model (Haiku 5.5), harness differs only: Minimal vs Hermes, 10 business-workflow tasks, 10 trials each (200 trials). Question and analysis plan were committed before the run.</td><td>94% vs 92%, difference −2 pp, 95% CI [−8, 0] pp, p = 1.0: <b>within noise</b>. Nine of ten tasks were at ceiling in both arms, so it cannot tell the harnesses apart; it does not show they are equivalent.</td></tr><tr><td>EXP-018 (secondary, model)</td><td>Same harness (Hermes), Haiku 5.5 vs Llama 3.1 8B, same ten tasks, 10 trials each.</td><td>90% vs 17%, difference −73 pp, 95% CI [−100, −39] pp, p = 0.0078: <b>Llama worse</b>. Exploratory; 4 Haiku trials were infrastructure errors and are excluded from success.</td></tr><tr><td>EXP-019 (secondary, memory)</td><td>Same model and harness (Hermes + Haiku), memory off vs on, ten tasks, 10 trials each.</td><td>60% vs 96%, difference +36 pp, 95% CI [+6, +70] pp, p = 0.125: <b>borderline</b> (4 informative tasks). Mostly a mechanism check.</td></tr><tr><td>EXP-004</td><td>Memory and skills on vs off, Haiku 5.5, the original 29 tasks, N = 5.</td><td>H1: +26.9 pp [+10.3, +44.1], p = 0.0078. H2 (Hermes vs Minimal): 0 of 29 tasks differ, so only a bound (about ±9.8 pp). Cost $0.545. Earlier work, kept as supporting evidence.</td></tr><tr><td>EXP-003</td><td>Same idea as EXP-004, contaminated (skills readable on disk).</td><td>Superseded; kept as the story of why the startup probe exists.</td></tr><tr><td>EXP-001/002</td><td>Pilots</td><td>Used to shake out the pipeline and to choose N.</td></tr><tr><td>EXP-006</td><td>Mock-tools demo (refund-order, both harnesses)</td><td>6/6 passed, about $0.003.</td></tr></tbody></table></div><p>More: <code>docs/EXPERIMENT_REPORT.md</code> (the three current studies, with exports in <code>results/</code>), <code>docs/COST_ANALYSIS.md</code>, <code>docs/EXPERIMENT.md</code> (EXP-004), <code>docs/DESIGN.md</code>, <code>docs/stats-validation.md</code>. All 23 experiments are loaded into a fresh install.</p></section><section class="pg" id="glossary" data-i="21"><div class="eyebrow">Wrap-up · page 22 of 22</div><h1>Glossary</h1><p class="lead">Plain-language definitions</p><div class="what"><div class="what-t">What's happening</div><p>Short definitions of every term used on these pages.</p></div><div class="tw"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>Harness</td><td>The engine that runs an agent: prompt, tool loop, memory, skills (Hermes, Minimal).</td></tr><tr><td>Model</td><td>The language model the harness calls (e.g. Claude Haiku 5.5).</td></tr><tr><td>Config</td><td>A harness × model × settings combination, versioned.</td></tr><tr><td>Task</td><td>A prompt (or phases), files, graders and limits.</td></tr><tr><td>Trial</td><td>One run of one task under one config. N trials per task per config.</td></tr><tr><td>Experiment</td><td>A planned comparison: tasks × configs × N.</td></tr><tr><td>Grader</td><td>Code that turns a run into a score and pass/fail.</td></tr><tr><td>LLM judge</td><td>A model that grades against a rubric; validated against labelled cases.</td></tr><tr><td>Lease / heartbeat</td><td>A time-limited claim on a trial, renewed while the worker is alive.</td></tr><tr><td>Infra error</td><td>A platform or provider failure; retried then excluded from scoring.</td></tr><tr><td>Agent failure</td><td>Wrong output, limit or timeout; scored as a failure.</td></tr><tr><td>Pairing</td><td>Comparing both configs on the same tasks so task difficulty cancels.</td></tr><tr><td>Delta</td><td>B minus A for a task or overall. 'pp' = percentage points.</td></tr><tr><td>Cluster bootstrap</td><td>Resampling whole tasks many times to estimate the spread of the average delta.</td></tr><tr><td>CI (confidence interval)</td><td>A range of plausible true effects (95% here).</td></tr><tr><td>p-value</td><td>How often a gap this big would appear if there were no real difference.</td></tr><tr><td>Sign-flip test</td><td>A paired test that randomly flips the sign of per-task deltas to simulate 'no difference'.</td></tr><tr><td>McNemar test</td><td>Paired test on tasks where only one config passes.</td></tr><tr><td>Cohen's κ</td><td>Agreement beyond chance (judge vs labels).</td></tr><tr><td>Precision / recall</td><td>Of judge passes, the share that were right / of true passes, the share the judge caught.</td></tr><tr><td>Mock tool</td><td>A fake, deterministic tool defined inside a task.</td></tr><tr><td>Trace / event</td><td>The normalised step-by-step record of a run.</td></tr><tr><td>Contamination</td><td>A pass that could come from information the config should not have.</td></tr><tr><td>Noise</td><td>Variation from agent randomness (trial noise) and from which tasks were sampled.</td></tr></tbody></table></div></section>
 <div class="pager"><button id="prev">← Previous</button><span id="pos"></span><button id="next">Next →</button></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
