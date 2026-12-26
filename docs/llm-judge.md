@@ -60,7 +60,7 @@ Existing tasks keep their content hash and run with the **byte-identical prompt 
 
 ## Limitations
 
-- The extended prompt (dimensions, tool responses) is **not** covered by the 47-case validation in [docs/judge-validation.md](docs/judge-validation.md); only the legacy prompt is. Treat dimension scores as informative, not validated.
+- The extended prompt (dimensions, tool responses) is **not** covered by the 47-case validation in [docs/judge-validation.md](judge-validation.md); only the legacy prompt is. Treat dimension scores as informative, not validated.
 - Evidence is validated structurally (present, quoted text exists), not for whether it truly justifies the verdict. That is what the judge-validation agreement figures are for.
 - `tool_responses: true` can include output influenced by the agent; name specific mock tools where it matters.
 - Dimension scores are descriptive: few tasks carry each dimension, so no confidence interval or verdict is given.

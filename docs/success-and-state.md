@@ -4,7 +4,7 @@
 
 * **Task success** (`passed`) = every grader marked `required` passed. `required` defaults to **true**; only an explicit `required: false` makes a grader optional. A task needs at least one required grader.
 * **How the run ended** (`outcome`: `completed`, `step_limit`, `token_budget`, `timeout`, `agent_error`) is a separate fact, shown next to the result. A run that was stopped is graded on what it had produced (its files, its final mock state, its reply), so it normally fails because the work is unfinished, but it passes if the work is correct. The executor, API, Diagnosis tab and Trial page all use this definition.
-* Three independent facts are kept apart and never merged: **outcome correctness** (`outcome_passed`: every required grader except `tool_trace`; N/A when there is none), **trajectory success** (`trajectory_passed`: the `tool_trace` verdict; a task may have at most one `tool_trace` grader, list alternatives inside it with `trajectories`) and **response quality** (the judge's dimension scores, see above). Details and denominators: [docs/tool-metrics.md](docs/tool-metrics.md).
+* Three independent facts are kept apart and never merged: **outcome correctness** (`outcome_passed`: every required grader except `tool_trace`; N/A when there is none), **trajectory success** (`trajectory_passed`: the `tool_trace` verdict; a task may have at most one `tool_trace` grader, list alternatives inside it with `trajectories`) and **response quality** (the judge's dimension scores, see above). Details and denominators: [docs/tool-metrics.md](tool-metrics.md).
 
 ## Success rates
 
@@ -72,7 +72,7 @@ graders:
 * **What the agent cannot do**: the only way to touch the state is a declared tool. The expected values live in the grader specs, which are never sent to the model or written anywhere the agent can read; the final state leaves the trial process only in `result.json`, written after the agent stopped, and is stored with the trace (`harness_meta.mock_state`) for inspection.
 * Tasks without `initial_state`, `if_state` or `effects` behave exactly as before. A task whose graders use `state_equals` must have stateful tools (checked on save).
 
-Representative task: [`tasks/cancel-order-state.yaml`](tasks/cancel-order-state.yaml) grades one trial on three independent axes: **outcome** (`state_equals`: ORD-101 is `cancelled`, the other orders untouched), **trajectory** (`tool_trace`: look up, then cancel the right order, never the others) and **response quality** (`llm_judge` with dimensions, grounded on the tool responses). The tests show each can fail while the others pass: an agent that only *claims* the cancellation fails the state check, one that cancels without looking the order up fails only the trajectory.
+Representative task: [`tasks/cancel-order-state.yaml`](../tasks/cancel-order-state.yaml) grades one trial on three independent axes: **outcome** (`state_equals`: ORD-101 is `cancelled`, the other orders untouched), **trajectory** (`tool_trace`: look up, then cancel the right order, never the others) and **response quality** (`llm_judge` with dimensions, grounded on the tool responses). The tests show each can fail while the others pass: an agent that only *claims* the cancellation fails the state check, one that cancels without looking the order up fails only the trajectory.
 
 ### Known limitations
 

@@ -56,7 +56,7 @@ graders:
 - **Hidden.** The fixtures live only in the trial process's memory (never written to the agent's workspace or environment), so the agent sees an answer only by calling the tool. The `reference` of a task (including `tool_calls`) is stripped by the API as before.
 - **In the trace.** Every call and result is an ordinary trace event with its arguments, response, `is_error` and sequence number, plus `mock: true` (a "mock" chip in the trial inspector).
 - **Grading** (`tool_trace`): tool selection and argument correctness (`args` are subset-matched), required ordering, forbidden and unnecessary calls. Score = share of checks passed; the reasoning lists each one. `scope: all` also counts built-in tools.
-- **Trajectory metrics** (per trial, task, config and comparison, and in the exports): tool selection precision and recall, argument accuracy, sequence compliance, and unnecessary, forbidden and invalid calls, each with a stated denominator and `N/A` where it does not apply. They are kept apart from outcome correctness and from cost, and never merged into one score. Definitions: [docs/tool-metrics.md](docs/tool-metrics.md). In the UI: the **Tool use** tab.
+- **Trajectory metrics** (per trial, task, config and comparison, and in the exports): tool selection precision and recall, argument accuracy, sequence compliance, and unnecessary, forbidden and invalid calls, each with a stated denominator and `N/A` where it does not apply. They are kept apart from outcome correctness and from cost, and never merged into one score. Definitions: [docs/tool-metrics.md](tool-metrics.md). In the UI: the **Tool use** tab.
 - **Compatibility.** `tools` and `disable_builtin_tools` are optional with no default, so existing tasks keep the same hash and old experiments keep the version they ran. Editing a task saves a new version.
 
 The sample is `tasks/refund-order.yaml`: a refund workflow with two valid orders of the first two lookups, a decoy tool and a built-in-free setup. The mock-tools demo run (EXP-006, 3 trials on each harness, about $0.003) passed 6 of 6 with identical trajectories.
@@ -65,7 +65,7 @@ The sample is `tasks/refund-order.yaml`: a refund workflow with two valid orders
 1. Write a class in `worker/evalworker/harnesses/` that subclasses `HarnessAdapter` and implements `run_phase(ctx) -> HarnessResult` (see `minimal.py`, about 170 lines, as the smallest example).
 2. Add it to the `HARNESSES` dict in `worker/evalworker/harnesses/__init__.py`.
 
-That is all: the core never names a concrete harness. Contract: normalise token usage so `input_tokens` is the *total* prompt size, raise `InfraError` for provider/platform failures (retried, never scored) and return `exit_reason="agent_error"` for the agent's own failures. [DESIGN.md §2](docs/DESIGN.md) has the interface.
+That is all: the core never names a concrete harness. Contract: normalise token usage so `input_tokens` is the *total* prompt size, raise `InfraError` for provider/platform failures (retried, never scored) and return `exit_reason="agent_error"` for the agent's own failures. [DESIGN.md §2](DESIGN.md) has the interface.
 
 ## Add a model
 Add an entry to `config/models.yaml` (id, provider, prices per 1M tokens). Any OpenAI-compatible endpoint works: use `provider: openai_compatible` with `base_url` and `api_key_env`, or `provider: openrouter`. Then create a config that names it (Configs page, or add it to `config/configs.yaml`). No code changes.
