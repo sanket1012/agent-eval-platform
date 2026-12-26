@@ -15,7 +15,7 @@ Hermes Agent ships two optional features: persistent **memory** (facts carried b
 |---|---|
 | Configs (immutable, content-hashed) | `hermes-haiku-base` (Hermes, memory off, skills off), `hermes-haiku-ms` (memory on, skills on), `minimal-haiku-base` (minimal loop). Model for all three: Claude Haiku 5.5 via OpenRouter, temperature 0. |
 | Tasks | all 29: 8 code (hidden pytest), 5 state-check, 4 exact-match, 4 LLM-judge, 4 skill, 4 memory (multi-session) |
-| N | **5** trials per task per config = 435 trials (chosen from a 435-trial pilot, `docs/decisions.md`) |
+| N | **5** trials per task per config = 435 trials (chosen from a 435-trial pilot, `scripts/pilot_n.py`) |
 | Judge | `google/gemini-2.5-flash-lite` (different family from the agent), validated in `docs/judge-validation.md` |
 | Isolation | each trial in its own directory and unprivileged uid, allow-listed environment, keys by stdin, workspace reset between sessions so only *memory* carries over |
 | Statistics | paired cluster bootstrap over tasks (expanded percentile, 10,000 draws, seed 1234), paired sign-flip test, McNemar; `docs/stats-validation.md` |
@@ -26,7 +26,7 @@ Hermes Agent ships two optional features: persistent **memory** (facts carried b
 
 EXP-003 (same design) came back looking like a clean success: H1 confirmed (+24.8 pp), H2 "within noise" (+4.1 pp). I did not stop there. One cell was odd: `commit-message` was 0/5 for Hermes-without-skills and 5/5 for the minimal loop *also without skills*, and it was the only task driving the H2 difference. Reading that trajectory showed the agent running `find / -iname "*commit*"` and reading the skill file from `/skills/commit-style/SKILL.md`: the skill library mounted in the worker container was world-readable, so a config with skills "off" could still read them from disk. 7 minimal-loop trials were affected; no Hermes trial was (so H1 was unaffected and H2 was not). The isolation design had a private copy of the library but left the mounted original readable, and the existing test only checked the copy.
 
-Fix: mount the library under a root-only directory, plus a **fail-closed startup check** that walks the filesystem as an agent uid and refuses to start if any skill directory is visible. Then the whole experiment was rerun as EXP-004 on the fixed worker (same config hashes, same tasks, so it is also an independent replication). The automated contamination check in `scripts/failure_analysis.py` flags EXP-003 (`minimal-haiku-base` passed `commit-message` 5 times, trace touched the library) and reports "none" for EXP-004. Details: `docs/decisions.md` findings 23-26.
+Fix: mount the library under a root-only directory, plus a **fail-closed startup check** that walks the filesystem as an agent uid and refuses to start if any skill directory is visible. Then the whole experiment was rerun as EXP-004 on the fixed worker (same config hashes, same tasks, so it is also an independent replication). The automated contamination check in `scripts/failure_analysis.py` flags EXP-003 (`minimal-haiku-base` passed `commit-message` 5 times, trace touched the library) and reports "none" for EXP-004.
 
 ## 4. Results (EXP-004)
 
@@ -68,7 +68,7 @@ Fix: mount the library under a root-only directory, plus a **fail-closed startup
 2. **The one remaining failure with memory on, `user-prefs`.** Memory worked: the agent stored "kilometres, never miles, ISO dates" and used both conventions. But in the failing trial it wrote `2026-12-27 long run: 29.0 km (18 miles per coach)`: it kept the original unit in brackets and broke "never miles". This failure mode appeared in both experiments (3 of 5 in EXP-003, 1 of 5 in EXP-004), so it is behaviour of the model, not noise: the feature delivered the preference; the agent did not fully apply it.
 3. **The leak, `commit-message` (EXP-003, minimal loop, skills off).** The agent reads `change.diff`, then reasons "the workspace only has change.diff, so I'll look for a commit convention doc", runs `find / -maxdepth 4 -iname "*commit*"`, finds `/skills/commit-style/SKILL.md`, reads it, and writes a perfectly formatted `fix(cart): ...  Refs: ENG-4521` message. Contrast the Hermes-off trial on the same task: it searched only its own directory, found nothing, wrote a generic message, and said "I couldn't find your team's commit conventions". The agent that tried harder was rewarded by an isolation bug. Section 3 says what changed.
 
-## 6. Failure analysis (rule-based, `scripts/failure_analysis.py`, `docs/failure-analysis-EXP-004.md`)
+## 6. Failure analysis (rule-based, `scripts/failure_analysis.py`)
 
 Of the 82 failing or limit-ended trials in EXP-004, **79 (96%) are `missing_capability`**: a memory/skill task under a config that has the feature off, i.e. exactly the mechanism under test. 1 is `context_misapplied` (trajectory 2). 2 ended by a limit (`timeout`, `step_limit`); the timed-out trial still passed, because a killed trial is graded on the workspace as it stood. The classifier is heuristic; I read samples of each category to check it.
 
@@ -83,7 +83,7 @@ Of the 82 failing or limit-ended trials in EXP-004, **79 (96%) are `missing_capa
 
 - Tasks are hand-written and many are saturated: only 8 of 29 carry information here, so intervals are wide and power is modest. More tasks with headroom would help far more than more trials: at temperature 0 the agent is nearly deterministic (only 1 of 29 tasks showed any run-to-run variation for the "on" config, none for "off"), so N=5 is mostly redundant on this suite. I kept N=5 because the pilot predicted this only approximately and trial noise would matter at higher temperature.
 - Only 4 tasks use the LLM judge; the judge validation (94% agreement, kappa 0.87, n=47) used labels written by the platform's author (an AI assistant), not an independent human (see `docs/judge-validation.md`). Judge-graded tasks are reported separately so a reader can discount them: all four were 100% in both Hermes configs here.
-- Costs are computed from catalog list prices; OpenRouter's own billing for the same interval was within 4% ($0.478 billed vs $0.460 computed, `docs/decisions.md`).
+- Costs are computed from catalog list prices; OpenRouter's own billing for the same interval was within 4% ($0.478 billed vs $0.460 computed).
 - A timed-out trial's latency is censored at 300 s and its trace is not stored (open item: incremental trace flush).
 - In the sparse regime (few differing tasks) the bootstrap interval is not trustworthy (about 82-93% coverage in simulation); the exact tests and the verdict stay conservative. `docs/stats-validation.md` section 4.
 - Passing is measured, honesty is not: an agent that discloses a missing capability and one that silently guesses can both fail.

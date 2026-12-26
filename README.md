@@ -226,7 +226,7 @@ skills/         skill library used by the skill tasks (mounted root-only, see DE
 db/migrations/  schema + sample results (gz)         scripts/   test runners, export-results.sh, failure analysis, pilot/N analysis
 judge_validation/  labelled cases and results for the LLM judge; human_review/ = blind packet drawn from EXP-015 with the owner's labels and score
 results/        exported evidence of the primary study (manifest, summary, per-trial CSV, traces); scripts/make_results.py regenerates it
-docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, decisions.md (engineering log), results/
+docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judge-validation.md, stats-validation.md, results/
 ```
 
 ## Documents
@@ -242,4 +242,3 @@ docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judg
 - [docs/failure-causes.md](docs/failure-causes.md): the Diagnosis tab's failure causes (wrong tool, wrong arguments, gave up, loop or budget, grader disagreement, …), their rules, order and limits
 - [docs/tool-metrics.md](docs/tool-metrics.md): tool-use (trajectory) metrics: definitions, denominators, N/A rules, aggregation
 - [docs/judge-validation.md](docs/judge-validation.md) · [docs/stats-validation.md](docs/stats-validation.md): the evidence behind the judge and the statistics
-- [docs/decisions.md](docs/decisions.md): chronological engineering log; each finding records what running the system revealed

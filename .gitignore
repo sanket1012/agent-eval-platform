@@ -13,3 +13,16 @@ api/node_modules/
 
 # local recordings and recorder tooling (2 GB); not part of the submission repo
 video/
+
+# internal working files: planning, decision log, spike notes, handoff and recording instructions
+# (kept on disk, not part of the submission)
+.DS_Store
+PLAN.md
+docs/decisions.md
+docs/spike-hermes.md
+docs/failure-analysis-EXP-*.md
+docs/HANDOFF.md
+docs/DEMO_RECORDING_INSTRUCTIONS.md
+docs/submission-preparation*.md
+docs/media/
+judge_validation/human_review/labels_template.csv

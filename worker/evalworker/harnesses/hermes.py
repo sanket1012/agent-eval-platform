@@ -1,4 +1,4 @@
-"""Hermes Agent adapter. Drives Hermes through its Python library (see docs/spike-hermes.md for why).
+"""Hermes Agent adapter. Drives Hermes through its Python library.
 
 Runs inside the worker image, which is built FROM the official Hermes image, so `run_agent` is importable there.
 Settings handled: model, toolsets, memory on/off, skills, max steps, temperature (via request_overrides).
