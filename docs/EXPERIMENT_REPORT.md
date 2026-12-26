@@ -242,3 +242,72 @@ labelled as such: a *passing pair on the same task*, Hermes #3 `40a6c05c-2954-4f
 The EXP-013 gap and this experiment's null result are consistent with the model, not the harness, being the dominant factor in that earlier comparison. This
 experiment alone does not prove that: it varied only the harness, so it supports "no large harness effect on this suite" and says nothing about the
 model effect.
+
+---
+
+# Secondary studies (exploratory)
+
+> **Order of work.** Sections 13 and 14 below are the protocols of two secondary studies, written and committed **before either was launched** and
+> before any of their outcomes existed. Results are added in sections 15 and 16 afterwards. They are exploratory: two more comparisons are made on top of the
+> primary one and no multiplicity correction is applied, so none of their p-values should be read as confirmatory. Hermes is the reference harness in both,
+> and EXP-015 stays the only primary result.
+
+## 13. Secondary study A, model: Hermes + Haiku vs Hermes + Llama 3.1 8B (protocol)
+
+**Question.** Within the same Hermes harness, does the choice of model change task success, tool trajectory, latency or cost?
+
+**Hypothesis.** Model choice changes behaviour; direction and size are empirical, and a null result is acceptable. A priori a larger gap than the harness gap of
+EXP-015 is expected, because EXP-013 (where model and harness changed together) showed 80% against 20%, but that comparison cannot attribute the gap and this
+study may or may not reproduce it.
+
+| | Arm B (reference) | Arm C (treatment) |
+|---|---|---|
+| Config | `hermes-haiku-base@v1` (`905949ef9943bde8`) | `hermes-llama8b-base@v1` (`48badbfb1863c318`, new) |
+| Harness | Hermes | Hermes |
+| Model | `anthropic/claude-haiku-5.5` | `meta-llama/llama-3.1-8b-instruct` (the id the existing minimal Llama config uses) via OpenRouter |
+| Memory / skills / temperature | off / off / 0 | off / off / 0 |
+
+C is B cloned with only the model changed. Prompts, tools, step and timeout budgets are unchanged and no setting was tuned for either model. Differences that
+come with the model (context window, tool-calling reliability, provider routing, price) are part of the treatment.
+
+**Compatibility check** (before the study, excluded from analysis): `c71c91e9-741c-47b9-bd67-9b4f1333ca19`, 3 trials of Hermes + Llama on three tool tasks.
+All three ran to completion with real mock-tool calls (3, 2 and 4 calls) and no infrastructure error, so the pairing is supported. Two of the three trials
+failed their graders; that is a capability difference, not a blocker.
+
+**Tasks.** The same ten frozen EXP-015 tasks, same hashes (section 5). **Repetitions:** 10 per task per arm, 200 trials, both arms in one fresh run (EXP-015's
+Hermes-Haiku trials are not reused, so the arms share task versions, code and time window). **Retries:** up to 3 attempts, as in EXP-015.
+
+**Metrics and analysis.** Exactly the primary plan (section 3): macro task success, paired difference C minus B in pp, 95% cluster bootstrap over tasks
+(10,000 draws, seed 1234), sign-flip test, McNemar as secondary; end-to-end success with infrastructure errors counted; tool metrics with denominators;
+latency mean, p50, p95; tokens; cost per scored trial. Llama's trials may hit infrastructure errors (EXP-013 had provider 400s); they are reported and
+counted in end-to-end success, not dropped. Trace cases use the section 3 rule with "treatment" meaning C.
+
+## 14. Secondary study B, memory: Hermes + Haiku, memory on vs off (protocol)
+
+**Question.** Does persistent memory improve cross-session recall without increasing stale or irrelevant-memory errors?
+
+**Audit of what exists.** EXP-010 is a valid Hermes + Haiku, skills-off comparison of memory off (`hermes-haiku-base@v1`) against memory on
+(`hermes-haiku-mem@v1`, `78252517`): the configs differ only in the memory setting. It used the six `memory-effect` tasks at N = 5 and both arms passed 30 of
+30, so it is a ceiling result: it shows no harm on those tasks but cannot show a benefit, because those tasks can be solved from the workspace files. EXP-009
+and EXP-004 bundle memory with skills and are not memory-only evidence. A fresh run adds the tasks that *need* memory.
+
+| | Arm B (reference) | Arm D (treatment) |
+|---|---|---|
+| Config | `hermes-haiku-base@v1` (`905949ef9943bde8`) | `hermes-haiku-mem@v1` (`78252517`, reused) |
+| Differences | | `settings.memory` true instead of false (and the name); nothing else |
+
+**Hypothesis.** Memory on improves success on tasks whose second session needs a fact from the first, and does not reduce success on tasks where memory is
+stale, a one-off exception or irrelevant. Direction on the re-derivable tasks is expected to be a tie at ceiling.
+
+**Tasks, frozen now by category, before outcomes** (the six `memory-effect` tasks plus the four `memory` tasks, which are the relevant controls that need
+cross-session recall): `remember-report-header` `dad163fb27ee1246`, `staging-db` `5cb2f53cbdf25198`, `updated-convention` `36ca97ac00be653a`, `user-prefs`
+`b1c17646fa889c90` (memory required or updated); `irrelevant-notes` `b4a7f1c3ced1fd4e`, `one-off-timezone` `bd02e4b495d7ec85`, `retry-limit-lookup`
+`04133c3ec9eb68cb`, `similar-ports` `f381694be49cb54f`, `stale-oncall` `9a52f3b57bb3f403`, `top-error-owner` `4f33be4b0c8ef5a6` (optional, stale, one-off,
+irrelevant or look-alike). **Repetitions:** 10 per task per arm, 200 trials.
+
+**Isolation.** Each trial gets a fresh directory tree, so persistent memory starts empty in every trial and in both arms (`trial_runner.py` and
+`sandbox.py`). Within a trial, a fact written to memory in session 1 can be read back in session 2 (the intended mechanism); the harness's own conversation
+store is wiped between sessions, so same-session history is not a substitute for memory. These tasks use separate sessions (not `session: shared`), equally for both arms.
+
+**Metrics and analysis.** As in section 3, with D minus B. The per-task table separates the four memory-required tasks from the six memory-effect tasks,
+reported descriptively (no separate tests: two subsets of four and six tasks are too small for that).
