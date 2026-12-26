@@ -10,3 +10,6 @@ judge_validation/.cache/
 ui/node_modules/
 ui/dist/
 api/node_modules/
+
+# local recordings and recorder tooling (2 GB); not part of the submission repo
+video/
