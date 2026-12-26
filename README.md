@@ -157,7 +157,7 @@ cp .env.example .env          # then put your OPENROUTER_API_KEY in .env  (Groq 
 docker compose up --build     # first build takes a few minutes (it downloads Hermes)
 ```
 
-Open **http://localhost:8080**. On first start the API loads the 40 tasks and 7 starter configs, so you can launch an experiment immediately. A fresh database also loads the 10 experiments from this project (`db/migrations/003_sample_results.sql.gz`, with full traces), so the Experiments page and every trajectory are browsable straight away; new experiments continue from EXP-011. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
+Open **http://localhost:8080**. On first start the API loads the 50 tasks and 7 starter configs, so you can launch an experiment immediately. A fresh database also loads all 23 experiments run for this project, including the primary study (EXP-015) and the two secondary studies (EXP-018 model, EXP-019 memory) (`db/migrations/003_sample_results.sql.gz`, with full traces), so the Experiments page and every trajectory are browsable straight away; new experiments continue from EXP-024. The API is on `localhost:3000` (Postgres on `127.0.0.1:55432` for debugging).
 
 A first experiment: **New experiment** → tick `hermes-haiku-base` and `hermes-haiku-ms` → All tasks, N = 5 → Launch. The plan shows the trial count and an estimated cost before anything runs (the full 3-config experiment in this repo cost $0.55). Results appear live; when it finishes open the **Compare** tab.
 
