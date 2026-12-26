@@ -94,9 +94,11 @@ describe('failure classifier: the assignment categories', () => {
       const g = toolTrace([{ check: 'step prepare({"id":1})', ok: false, detail: 'missing (the tool was called 2x, but never with these arguments / a successful result)' }]);
       expect(classify(t({ graders: [g] })).detail).toBe('step prepare({"id":1}): called 2x, never with these arguments');
     });
-    it('arguments that were not valid JSON count when there is no tool-trace check to say otherwise', () => {
-      expect(classify(t({ malformed_calls: 2, graders: [no('file_equals')] })).cause).toBe('bad_args');
-      expect(classify(t({ malformed_calls: 2, graders: [ok('tool_trace'), no('file_equals')] })).cause).toBe('wrong_output');
+    it('arguments that were not valid JSON count only if the agent never recovered, and when no tool-trace check says otherwise', () => {
+      const r = classify(t({ malformed_calls: 2, malformed_last: true, graders: [no('file_equals')] }));
+      expect(r.cause).toBe('bad_args'); expect(r.detail).toMatch(/2 call\(s\).*last one/);
+      expect(classify(t({ malformed_calls: 2, malformed_last: false, graders: [no('file_equals')] })).cause).toBe('wrong_output');   // it recovered
+      expect(classify(t({ malformed_calls: 2, malformed_last: true, graders: [ok('tool_trace'), no('file_equals')] })).cause).toBe('wrong_output');
     });
   });
 

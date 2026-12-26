@@ -15,7 +15,7 @@ export const CAUSES: Record<Cause, { label: string; hint: string }> = {
   feature_misused: { label: 'Used memory/skills, still wrong', hint: 'The feature was on and the agent used it, but the output is still wrong.' },
   feature_unused: { label: 'Had memory/skills, ignored them', hint: 'The feature was on but the agent never touched it.' },
   gave_up: { label: 'Gave up early', hint: 'The run ended normally with a short reply that says the agent could not or would not do the task, after at most two tool calls. Heuristic: it looks for refusal wording, so a long answer that happens to contain such a phrase is not counted.' },
-  bad_args: { label: 'Wrong tool arguments', hint: 'The right tool was called but the arguments were wrong: rejected by the tool\'s schema, not valid JSON, or never matching what the tool-trace check expects.' },
+  bad_args: { label: 'Wrong tool arguments', hint: 'The right tool was called but the arguments were wrong: rejected by the tool\'s schema, or never matching what the tool-trace check expects; or, with no tool-trace check, the agent\'s last tool call had arguments that were not valid JSON (it never recovered).' },
   wrong_tool: { label: 'Wrong tool', hint: 'The tool-trace check failed because an expected tool was never called, a forbidden tool was called, the calls were out of the required order, or there were too many unnecessary calls.' },
   grader_disagreement: { label: 'Graders disagree', hint: 'The LLM judge passed the trial but a deterministic output check (file, value, state, tests) failed. One of the two is wrong, so read the trial before trusting either. Judge-fail with deterministic-pass is not counted here: the judge looks at things the checks cannot, so that is reported as criteria not met.' },
   judge_unmet: { label: 'Judge: criteria not met', hint: 'The LLM judge marked at least one rubric criterion as not met.' },
@@ -29,8 +29,8 @@ export interface DiagTrial {
   graders: { grader: string; passed: boolean; details?: any }[] | null;
   settings: Record<string, unknown>;
   kinds: Record<string, number>; final: string;
-  /** Longest run of identical tool calls, and tool calls whose arguments were not valid JSON. Optional: absent means unknown / none. */
-  max_repeat?: number; malformed_calls?: number;
+  /** Longest run of identical tool calls; tool calls whose arguments were not valid JSON, and whether the agent's last call was one of them (it never recovered). Optional: absent means unknown / none. */
+  max_repeat?: number; malformed_calls?: number; malformed_last?: boolean;
 }
 
 const featureOf = (category: string) => (category === 'memory' ? 'memory' : category === 'skill' ? 'skills' : null);
@@ -96,7 +96,7 @@ export function classify(t: DiagTrial): { cause: Cause; detail: string } {
   if (final && final.length <= 600 && calls <= 2 && GAVE_UP.test(final)) return { cause: 'gave_up', detail: `${calls} tool call(s), then: “${clip(final, 90)}”` };
   const tt = bad.find((g) => g.grader === 'tool_trace');
   if (tt) { const f = toolFault(tt); return { cause: f.kind === 'args' ? 'bad_args' : 'wrong_tool', detail: f.detail }; }
-  if (!all.some((g) => g.grader === 'tool_trace') && (t.malformed_calls ?? 0) > 0) return { cause: 'bad_args', detail: `${t.malformed_calls} call(s) with arguments that were not valid JSON` };
+  if (!all.some((g) => g.grader === 'tool_trace') && t.malformed_last) return { cause: 'bad_args', detail: `${t.malformed_calls ?? 1} call(s) with arguments that were not valid JSON, including the last one` };
   const judge = bad.find((g) => g.grader === 'llm_judge');
   const judgePassed = all.some((g) => g.grader === 'llm_judge' && g.passed);
   const outputBad = bad.filter((g) => g.grader !== 'llm_judge' && g.grader !== 'tool_trace');
