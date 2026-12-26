@@ -280,5 +280,5 @@ The primary study's estimate, actual spend and cost per trial are in [COST_ANALY
 | CIs and a paired test; per-task deltas; noise explicit; cost/latency/tokens beside quality | §6; Compare tab (quality) and Cost & speed tab |
 | Run inspection with full trajectory | Trial page (Summary, Step by step, Details) |
 | One command; ≥ 20 tasks with mixed graders and tasks that discriminate; JSON/CSV export; assumptions documented | README; 40 tasks (the reported experiment ran the original 29); §10 |
-| README, design doc, known limits, cost estimate, one real experiment, video | README; this document §8, §9; EXPERIMENT.md; video: [media/app-tour.mp4](media/app-tour.mp4) |
+| README, design doc, known limits, cost estimate, one real experiment, video | README; this document §8, §9; EXPERIMENT.md; video: submitted separately, not in the repo |
 | **Optional / stretch** | failure analysis (stretch; the Diagnosis tab and `GET /experiments/:id/diagnosis`, rules in `api/src/diagnosis.ts`); add-a-task form (`POST /tasks`); dashboard, home page and estimate endpoint (UX); per-category forest plot; second experiment replication |

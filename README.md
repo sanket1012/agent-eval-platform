@@ -40,9 +40,7 @@ This platform runs the same tasks under different *configs* (harness × model ×
 
 ## Demo video
 
-A five-minute tour of the application: Home, Dashboard, Experiments, New experiment, Configs, Tasks, and the tabs of an experiment.
-
-**[▶ docs/media/app-tour.mp4](docs/media/app-tour.mp4)** (16 MB; [narration script](docs/media/app-tour-script.md), [subtitles](docs/media/app-tour.srt))
+The demo video is submitted separately and is not stored in this repository.
 
 ## Tech stack
 
@@ -233,7 +231,6 @@ docs/           SYSTEM_DESIGN.html (walkthrough), DESIGN.md, EXPERIMENT.md, judg
 
 ## Documents
 
-- [docs/media/app-tour.mp4](docs/media/app-tour.mp4): the application tour video
 - [docs/SYSTEM_DESIGN.html](docs/SYSTEM_DESIGN.html): **step-by-step walkthrough** (open in a browser): one page per topic with a plain-language summary, diagrams, and the real code with file and line numbers. Start here to understand what does what
 - [docs/DESIGN.md](docs/DESIGN.md): architecture, adapter interfaces, data model, isolation and reproduction, graders, statistics and choice of N, **known limits**, **cost formula and actual spend**, assumptions
 - [docs/EXPERIMENT_REPORT.md](docs/EXPERIMENT_REPORT.md): **the primary study** (minimal vs Hermes, same model, 200 trials): protocol, results, tool metrics, traces, limits
