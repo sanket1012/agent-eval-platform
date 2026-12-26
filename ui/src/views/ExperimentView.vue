@@ -80,6 +80,11 @@ onMounted(async () => {
   await refresh(); timer = setInterval(() => { if (running.value) refresh(); }, 6000); });
 onBeforeUnmount(() => clearInterval(timer));
 watch(tab, (t) => { router.replace({ query: { ...route.query, tab: t } }); refresh(); });
+// Links on this page that point at this same page (Per-Task Results -> Trials filtered by task) only change the URL query;
+// the component is reused, so the tab and the filter must follow the query, and the query must follow the filter.
+watch(() => route.query.tab, (q) => { if (q && q !== tab.value) tab.value = q as Tab; });
+watch(() => route.query.task, (q) => { const v = (q as string) ?? ''; if (v !== f.value.task) f.value.task = v; });
+watch(() => f.value.task, (v) => { if (((route.query.task as string) ?? '') !== v) router.replace({ query: { ...route.query, task: v || undefined } }); });
 watch(() => [f.value.config, f.value.task, f.value.status], loadTrials);
 watch(baseline, (b, old) => { if (old !== undefined && b !== analysis.value?.baseline?.hash) loadAnalysis(); });
 
